@@ -6,7 +6,6 @@ import { SEA, seaHand } from "./rest.js";
 const SITE = "https://mohamed3042.github.io/", P = SITE + "flagship-portfolio/";
 // ONE LINE = ONE WORK. object (a name in ORDER), size 1..3, kind, name, line, address ({l} = en or ar). A film gives its id ("#same-pins") instead of the line: its sentence stands in pictures/films.json, once for the whole site. Taking a line away or adding one is all there is to do: places are found by themselves. The order is the order of the list: real apps and dark films first, explainers and the cartoon last.
 const WORKS = [
-  ["trash", 3, "demo", "Reclaim", "Shows what fills your disk. Throws nothing out without your yes.", "يريك ما يملأ جهازك، ولا يرمي شيئًا إلا بإذنك.", SITE + "reclaim-demo/"],
   ["pharaoh", 3, "film", ["Word of Mouth", "من بُق لبُق"], "#word-of-mouth", P + "{l}/films/#word-of-mouth"],
   ["binoculars", 2, "film", "MK Business OS", "#mk-business-os", P + "motion/mk-business-os/?lang={l}"],
   ["musicbox", 2, "film", ["Same Pins", "نفس المسامير"], "#same-pins", P + "{l}/films/#same-pins"],

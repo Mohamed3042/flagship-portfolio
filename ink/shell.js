@@ -13,7 +13,7 @@ const [eName, eLine, eNext, ePage, eSound, eMore] = ["#e-name", "#e-line", "#e-n
 const calm = matchMedia("(prefers-reduced-motion: reduce)"), clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), nap = (ms) => new Promise((r) => setTimeout(r, ms));
 const spring = (o, to, dt, k, d) => { o.v += (k * (to - o.x) - d * o.v) * dt; o.x += o.v * dt; };
 
-const read = (hash) => { let h = hash.replace(/^#/, ""); try { h = decodeURIComponent(h); } catch {} const [id, film] = h.split("="); return { id, film, ok: LIST.includes(id) && film === undefined || ASIDE.includes(id) && (id === "film") === !!film }; };
+const read = (hash) => { let h = hash.replace(/^#/, ""); try { h = decodeURIComponent(h); } catch {} const [id, film] = h.split("="); if (id === "film" && film && !document.getElementById(h)) return { id: "films", ok: true }; return { id, film, ok: LIST.includes(id) && film === undefined || ASIDE.includes(id) && (id === "film") === !!film }; };
 const door = (to) => { if (to.id === "films") to.film ??= history.state?.door; return to; };   // the wall remembers at which door one stood: a reload comes back to it
 const tag = (c) => "#" + c.id + (c.id === "film" ? "=" + c.film : ""), beside = (c) => !!c && ASIDE.includes(c.id);
 const wordOf = (c) => { const k = tag(c).slice(1); return [...page.querySelectorAll("a[data-act]")].find((a) => a.dataset.act === k || a.dataset.of === k) || page.querySelector(c.id === "film" ? 'a[data-act="films"]' : "a[data-act]") || page.querySelector("a[data-act]"); };   // where the ink starts from: its word on the page, or the nearest
