@@ -1,0 +1,1576 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><script src="../motion/shared/arcade-loader.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>THE ALBUM · الألبوم — Spotify Pulse | Mohamed Mahmoud</title>
+<meta name="description" content="THE ALBUM — a scroll-cinema motion study in the language of music culture. Side A: six acts in one photographed room, beside the Cycles plates and live code that build the same claim. Side B: sixty seconds of scroll-scrubbed flight through twelve places, with no cut.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%23191414'/><path d='M10 34h11l5-13 8 26 6-19 4 6h10' fill='none' stroke='%231ED760' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/></svg>">
+<link rel="stylesheet" href="./cinema.css?v=4">
+<style>
+/* ================= THE ALBUM — world sheet ================= */
+:root{
+  --w-bg:#191414;
+  --w-ink:#FFFFFF;
+  --w-accent:#1ED760;             /* green = spine + downbeat only */
+  --w-dim:#8f8a86;
+  --pk:#FF4FA3; --vi:#7B5CFF; --or:#FF7A18; --bl:#4D6BFF; --rd:#FF384E;
+  --w-display:"Avenir Next Condensed","Arial Narrow","Helvetica Neue",Impact,sans-serif;
+  --w-body:"Avenir Next",Seravek,"Gill Sans","Helvetica Neue",ui-sans-serif,system-ui,sans-serif;
+  --w-ui:ui-sans-serif,system-ui,"Helvetica Neue",Arial,sans-serif;
+  --beat:.714s;                    /* 84 BPM */
+}
+html{background:var(--w-bg)}
+body{font-family:var(--w-body)}
+
+/* display voice: sharp condensed caps against soft body */
+.caption h2,.act h2{font-family:var(--w-display);text-transform:uppercase;letter-spacing:.015em;font-weight:800}
+.caption .kick{color:var(--k,var(--w-accent))}
+.act .no{color:var(--k,var(--w-accent))}
+
+/* scenes own their runway */
+.scene[data-scene="pin"]{height:var(--h,230vh)}
+.stage{background:var(--w-bg)}
+.vig{position:absolute;inset:0;pointer-events:none;
+     background:radial-gradient(120% 92% at 50% 42%,transparent 52%,rgba(10,7,7,.55) 100%)}
+[data-scene]:not(.is-live) .stage *{animation-play-state:paused}
+
+/* tactile kit (all local: CSS patterns + one feTurbulence) */
+.tex{position:absolute;inset:0;pointer-events:none;z-index:2}
+.tex--tooth{background:#777;filter:url(#tooth)}                            /* paper tooth */
+.tex--half{background-image:radial-gradient(var(--hc,rgba(255,255,255,.055)) 1px,transparent 1.5px);
+           background-size:8px 8px}                                        /* halftone */
+.tex--scan{background:repeating-linear-gradient(0deg,rgba(0,0,0,.22) 0 1px,transparent 1px 4px)} /* photocopy */
+.tex--groove{background:repeating-radial-gradient(circle at 50% 50%,transparent 0 5px,rgba(255,255,255,.03) 5px 6px)}
+
+canvas.film{position:absolute;inset:0;width:100%;height:100%;display:block}
+
+/* ---------- 01 · PROLOGUE — silence has a line ---------- */
+.sc-pro .title-card{position:absolute;inset:0;display:grid;place-items:center;text-align:center;z-index:4;
+  opacity:clamp(0,calc(var(--p,0)*4 - .55),1);
+  transform:scale(calc(.96 + min(var(--p,0)*2,1)*.04))}
+.sc-pro .title-card h1{font:800 clamp(56px,13vw,168px)/0.94 var(--w-display);text-transform:uppercase;
+  letter-spacing:.02em;text-shadow:0 4px 60px rgba(0,0,0,.6)}
+.sc-pro .title-card .ar-t{display:block;font-size:.42em;font-weight:700;letter-spacing:.06em;margin-top:.18em;
+  color:color-mix(in srgb,var(--w-ink) 82%,transparent)}
+.sc-pro .title-card .sub{margin-top:22px;font:600 clamp(11px,1.4vw,14px)/1.6 var(--w-ui);
+  letter-spacing:.28em;text-transform:uppercase;color:var(--w-dim)}
+.sc-pro .beat-dot{width:11px;height:11px;border-radius:50%;background:var(--w-accent);margin:0 auto 26px;
+  box-shadow:0 0 22px 2px color-mix(in srgb,var(--w-accent) 65%,transparent);
+  animation:beat var(--beat) ease-in-out infinite}
+@keyframes beat{0%,100%{transform:scale(1)}12%{transform:scale(1.45)}30%{transform:scale(1)}}
+
+/* ---------- 02 · needle down ---------- */
+.sc-needle .frame svg{width:min(92vw,80vh);height:auto}
+.sc-needle .platter{animation:spin 9s linear infinite;transform-box:view-box;transform-origin:500px 520px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.sc-needle .arm{transform-box:view-box;transform-origin:822px 168px;
+  transform:rotate(calc(-16deg + min(var(--p,0)*1.25,1)*16deg))}
+.sc-needle .bloom{transform-box:view-box;transform-origin:588px 486px;
+  transform:scale(calc(.35 + var(--p,0)*1));
+  opacity:clamp(0,calc(var(--p,0)*5 - 3.6),1)}
+
+/* ---------- 03 · MAP — quantize ---------- */
+.meter-chip{position:absolute;z-index:4;inset-inline-end:clamp(18px,6vw,84px);top:clamp(74px,12vh,120px);
+  text-align:end;font-family:var(--w-ui)}
+.meter-chip b{font:800 clamp(44px,7vw,88px)/1 var(--w-display);letter-spacing:.02em;
+  font-variant-numeric:tabular-nums;color:var(--mc,var(--w-ink))}
+.meter-chip span{display:block;margin-top:6px;font-size:11px;letter-spacing:.26em;text-transform:uppercase;color:var(--w-dim)}
+.sc-noise{--k:var(--vi)}
+.sc-noise .meter-chip{--mc:#fff}
+
+/* ---------- 04 · MAP — lanes ---------- */
+.sc-lanes{--k:var(--pk)}
+.sc-lanes .frame svg{width:min(96vw,1200px);height:auto;overflow:visible}
+.sc-lanes .lane{transition:none}
+.sc-lanes .lane--bass{transform:translateY(calc((1 - min(var(--p,0)*1.7,1))*118px)) rotate(calc((1 - min(var(--p,0)*1.7,1))*2deg))}
+.sc-lanes .lane--high{transform:translateY(calc((1 - min(var(--p,0)*1.7,1))*-122px)) rotate(calc((1 - min(var(--p,0)*1.7,1))*-2deg))}
+.sc-lanes .lane path{stroke-dasharray:26 10;animation:dashmove calc(var(--beat)*4) linear infinite}
+.sc-lanes .lane--mid path{stroke-dasharray:none;animation:none}
+@keyframes dashmove{to{stroke-dashoffset:-72}}
+.lane-tags{position:absolute;z-index:4;inset-inline-start:clamp(18px,5vw,70px);top:50%;
+  transform:translateY(-50%);display:grid;gap:clamp(34px,9vh,86px);font:700 10.5px/1 var(--w-ui);
+  letter-spacing:.3em;text-transform:uppercase}
+.lane-tags i{font-style:normal;padding:8px 12px;border:1px solid color-mix(in srgb,var(--w-ink) 22%,transparent);
+  border-radius:999px;background:color-mix(in srgb,var(--w-bg) 60%,transparent)}
+
+/* ---------- 04b · the groove canyon (flythrough) ---------- */
+.sc-canyon{--k:var(--or)}
+.sc-canyon .horizon{position:absolute;left:0;right:0;top:50%;height:2px;z-index:2;
+  background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--w-accent) 55%,transparent) 50%,transparent);
+  opacity:clamp(0,calc(var(--p,0)*3),0.8)}
+
+/* ---------- track scenes (black + two accents + white) ---------- */
+.track .caption .kick{--k:var(--a1)}
+.tno{position:absolute;z-index:3;top:clamp(70px,11vh,110px);inset-inline-start:clamp(18px,6vw,84px);
+  font:800 clamp(60px,10vw,128px)/1 var(--w-display);color:transparent;
+  -webkit-text-stroke:1.5px color-mix(in srgb,var(--a1) 75%,transparent);letter-spacing:.02em;
+  opacity:clamp(.15,calc(var(--p,0)*2.4),1)}
+
+/* 05 · T01 consent downbeat (violet + pink, index tabs) */
+.sc-t1{--a1:var(--vi);--a2:var(--pk)}
+.sc-t1 .tabs{position:absolute;top:0;left:0;right:0;display:flex;gap:6px;padding:0 6vw;z-index:2}
+.sc-t1 .tabs i{flex:1;height:26px;border-radius:0 0 9px 9px;background:color-mix(in srgb,var(--a1) 26%,var(--w-bg));
+  border:1px solid color-mix(in srgb,var(--a1) 30%,transparent);border-top:0}
+.sc-t1 .tabs i:nth-child(2n){background:color-mix(in srgb,var(--a2) 20%,var(--w-bg));
+  border-color:color-mix(in srgb,var(--a2) 26%,transparent)}
+.sc-t1 .rig{position:absolute;inset:0;display:grid;grid-template-columns:1fr 1.15fr .8fr;align-items:center;
+  gap:clamp(14px,4vw,54px);padding:14vh 7vw 20vh;z-index:1}
+.pbars{display:grid;gap:14px}
+.pbars i{height:16px;border-radius:8px;width:var(--wd,80%);
+  background:linear-gradient(90deg,color-mix(in srgb,var(--a1) 80%,#000),color-mix(in srgb,var(--a1) 30%,var(--w-bg)));
+  transform:translateX(calc((1 - min(calc(var(--p,0)*2.6 - var(--d)),1))*-46%));
+  opacity:min(calc(var(--p,0)*2.6 - var(--d) + .35),1)}
+.chain{display:grid;gap:16px}
+.chain .step{border:1.5px solid color-mix(in srgb,var(--w-ink) 16%,transparent);border-radius:12px;
+  padding:16px 18px;font-family:var(--w-ui);
+  opacity:clamp(.18,calc(var(--p,0)*3.4 - var(--d)),1);
+  transform:translateY(calc(clamp(0,calc(var(--d) + .35 - var(--p,0)*3.4),1)*16px))}
+.chain .step b{display:block;font:800 15px/1.1 var(--w-display);letter-spacing:.14em;text-transform:uppercase;color:var(--a2)}
+.chain .step small{display:block;margin-top:6px;font-size:11.5px;line-height:1.5;color:var(--w-dim)}
+.zero-fader{justify-self:center;text-align:center;font-family:var(--w-ui)}
+.zero-fader .slot-s{position:relative;width:8px;height:clamp(150px,26vh,240px);margin:0 auto;border-radius:4px;
+  background:color-mix(in srgb,var(--w-ink) 12%,transparent)}
+.zero-fader .cap-s{position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:44px;height:18px;border-radius:5px;
+  background:linear-gradient(180deg,#fff,#cfc9c6);box-shadow:0 3px 12px rgba(0,0,0,.55)}
+.zero-fader .weld{position:absolute;bottom:22px;left:50%;transform:translateX(-50%);width:58px;height:2px;background:var(--a2)}
+.zero-fader b{display:block;margin-top:16px;font:800 clamp(40px,6vw,72px)/1 var(--w-display);color:var(--a2)}
+.zero-fader span{display:block;margin-top:4px;font-size:10.5px;letter-spacing:.24em;text-transform:uppercase;color:var(--w-dim)}
+
+/* 06 · T02 delete is a word (blue + red, tape) */
+.sc-t2{--a1:var(--bl);--a2:var(--rd)}
+.sc-t2 .rig{position:absolute;inset:0;display:grid;grid-template-columns:1.4fr 1fr;align-items:center;
+  gap:clamp(16px,5vw,70px);padding:16vh 7vw 20vh;z-index:1}
+.scanfield{position:relative;height:min(46vh,420px);overflow:hidden;border-radius:10px;
+  background:repeating-linear-gradient(0deg,transparent 0 11px,color-mix(in srgb,var(--a1) 26%,transparent) 11px 14px)}
+.scanfield .sweep{position:absolute;top:0;bottom:0;width:2px;background:#fff;
+  box-shadow:0 0 18px 2px color-mix(in srgb,var(--a1) 70%,transparent);
+  animation:sweep calc(var(--beat)*4) cubic-bezier(.4,0,.6,1) infinite}
+@keyframes sweep{from{left:2%}to{left:98%}}
+.scanfield .found{position:absolute;border:1px solid color-mix(in srgb,var(--a1) 70%,transparent);border-radius:3px;
+  opacity:clamp(0,calc(var(--p,0)*4 - var(--d)),.9)}
+.gate{justify-self:center;text-align:center}
+.gate .frame-r{position:relative;display:grid;place-items:center;width:clamp(200px,24vw,300px);aspect-ratio:1;
+  border:3px solid var(--a2);border-radius:14px;
+  box-shadow:0 0 calc(var(--p,0)*46px) color-mix(in srgb,var(--a2) 40%,transparent),
+             inset 0 0 calc(var(--p,0)*30px) color-mix(in srgb,var(--a2) 18%,transparent)}
+.gate .hasp{position:absolute;top:-34px;width:70px;height:44px;border:6px solid var(--a2);border-bottom:0;
+  border-radius:40px 40px 0 0;transform-origin:8% 100%;
+  transform:rotate(calc(clamp(0,calc(var(--p,0)*10 - 9),1)*-30deg))}
+.gate .word{direction:ltr;font:800 clamp(26px,3.4vw,42px)/1 var(--w-display);letter-spacing:.24em;color:#fff}
+.gate .word i{font-style:normal;display:inline-block;
+  clip-path:inset(0 calc((1 - clamp(0,calc(var(--p,0)*2 - .55),1))*100%) 0 0)}
+.gate .word u{text-decoration:none;display:inline-block;width:.55em;border-bottom:3px solid var(--a2);
+  animation:caret calc(var(--beat)*2) steps(2) infinite;margin-inline-start:4px}
+@keyframes caret{50%{opacity:0}}
+.gate .glabel{margin-top:16px;font:600 10.5px/1.6 var(--w-ui);letter-spacing:.22em;text-transform:uppercase;color:var(--w-dim)}
+.tapeline{position:absolute;left:0;right:0;top:11%;height:26px;z-index:2;opacity:.5;
+  background:repeating-linear-gradient(90deg,color-mix(in srgb,var(--w-ink) 9%,transparent) 0 16px,transparent 16px 26px);
+  border-block:1px dashed color-mix(in srgb,var(--w-ink) 18%,transparent)}
+
+/* 07 · T03 sixty hertz (orange + violet, halftone heat) */
+.sc-t3{--a1:var(--or);--a2:var(--vi)}
+.sc-t3 .frame svg{width:min(74vw,60vh);height:auto;overflow:visible}
+.sc-t3 .tickring{transform-box:view-box;transform-origin:250px 250px;
+  transform:rotate(calc(var(--p,0)*120deg))}
+.sc-t3 .arc{transform-box:view-box;transform-origin:250px 250px;transform:rotate(-90deg);
+  stroke-dashoffset:calc(100 - var(--p,0)*100)}
+.sc-t3 .core{transform-box:view-box;transform-origin:250px 250px;animation:beat var(--beat) ease-in-out infinite}
+.sc-t3 .intent{position:absolute;left:50%;top:50%;width:10px;height:10px;margin:-5px;border-radius:50%;
+  background:var(--a1);box-shadow:0 0 12px color-mix(in srgb,var(--a1) 70%,transparent);
+  animation:intake calc(var(--beat)*3) cubic-bezier(.55,0,.75,.6) infinite}
+.sc-t3 .hold2{transform:rotate(120deg)}.sc-t3 .hold3{transform:rotate(240deg)}
+.sc-t3 .hold{position:absolute;left:50%;top:50%;width:0;height:0}
+@keyframes intake{from{transform:translateY(-30vh);opacity:0}12%{opacity:1}88%{opacity:1}to{transform:translateY(-4vh);opacity:0}}
+.sc-t3 .meter-chip{--mc:var(--a1)}
+
+/* ---------- 08 · green spine ---------- */
+.sc-spine .sheets{position:absolute;inset:0;display:flex;z-index:1}
+.sc-spine .sheets i{flex:1;background:var(--c);opacity:.8;
+  transform:translateY(calc(min(calc(var(--p,0)*1.6 + var(--d)),1)*104%))}
+.sc-spine .pulse-ring{position:absolute;left:50%;top:50%;width:12vmin;height:12vmin;margin:-6vmin;border-radius:50%;
+  border:2px solid var(--w-accent);z-index:2;
+  transform:scale(calc(.4 + var(--p,0)*5));
+  opacity:clamp(0,calc((1 - var(--p,0))*1.4 - .28),.8)}
+.sc-spine .idbeat{position:absolute;left:50%;top:50%;width:14px;height:14px;margin:-7px;border-radius:50%;
+  background:var(--w-accent);z-index:3;box-shadow:0 0 26px 4px color-mix(in srgb,var(--w-accent) 60%,transparent);
+  animation:beat var(--beat) ease-in-out infinite;
+  opacity:clamp(0,calc(var(--p,0)*3 - .5),1)}
+.sc-spine .sideb{position:absolute;inset:0;display:grid;place-items:center;z-index:4;text-align:center;
+  opacity:clamp(0,calc(var(--p,0)*3 - 1.4),1)}
+.sc-spine .sideb b{font:800 clamp(40px,8vw,104px)/1 var(--w-display);text-transform:uppercase;letter-spacing:.04em}
+.sc-spine .sideb span{display:block;margin-top:10px;font:600 11px/1.6 var(--w-ui);letter-spacing:.3em;
+  text-transform:uppercase;color:var(--w-accent)}
+
+/* ---------- 09 · GATE — master fader (signature) ---------- */
+.sc-gate{--k:var(--w-accent)}
+.sc-gate .desk{position:absolute;inset:0;z-index:1;
+  background:repeating-linear-gradient(0deg,transparent 0 3px,rgba(255,255,255,.012) 3px 4px)}
+.sc-gate .db{position:absolute;top:clamp(66px,9vh,110px);left:0;right:0;text-align:center;z-index:4;font-family:var(--w-ui)}
+.sc-gate .db b{font:800 clamp(52px,8vw,104px)/1 var(--w-display);font-variant-numeric:tabular-nums;letter-spacing:.02em}
+.sc-gate .db span{margin-inline-start:10px;font:700 clamp(14px,2vw,22px)/1 var(--w-ui);color:var(--w-dim)}
+.meters{position:absolute;left:50%;bottom:15vh;transform:translateX(-50%);height:54vh;z-index:1;
+  display:flex;align-items:flex-end;gap:clamp(26px,7vw,90px)}
+.meters .m{position:relative;width:clamp(16px,2.6vw,28px);height:100%;border-radius:4px;
+  background:color-mix(in srgb,var(--w-ink) 5%,transparent)}
+.meters .m i{position:absolute;left:0;right:0;bottom:0;border-radius:4px;background:var(--c);
+  height:calc((var(--h0) + (72 - var(--h0)) * min(calc(var(--p,0)*1.18),1)) * 1%);
+  -webkit-mask-image:repeating-linear-gradient(0deg,#000 0 9px,transparent 9px 12px);
+  mask-image:repeating-linear-gradient(0deg,#000 0 9px,transparent 9px 12px)}
+.meters .m u{position:absolute;left:0;right:0;height:3px;border-radius:2px;background:var(--c);
+  bottom:calc((var(--h0) + (72 - var(--h0)) * min(calc(var(--p,0)*1.18),1)) * 1%);
+  box-shadow:0 0 10px color-mix(in srgb,var(--c) 70%,transparent)}
+.fader{position:absolute;left:50%;top:14vh;transform:translateX(-50%);height:62vh;width:10px;z-index:3;
+  border-radius:5px;background:color-mix(in srgb,var(--w-ink) 13%,transparent);
+  box-shadow:inset 0 0 6px rgba(0,0,0,.8)}
+.fader .ticks{position:absolute;inset:0 -26px;
+  background:repeating-linear-gradient(0deg,color-mix(in srgb,var(--w-ink) 22%,transparent) 0 2px,transparent 2px calc(62vh/10));
+  -webkit-mask-image:linear-gradient(90deg,#000 0 22px,transparent 22px calc(100% - 22px),#000 calc(100% - 22px));
+  mask-image:linear-gradient(90deg,#000 0 22px,transparent 22px calc(100% - 22px),#000 calc(100% - 22px))}
+.fader .dbmark{position:absolute;inset-inline-start:-64px;font:700 10px/1 var(--w-ui);letter-spacing:.12em;color:var(--w-dim)}
+.unity-line{position:absolute;left:14%;right:14%;top:calc(14vh + 62vh*.135);height:2px;z-index:2;background:var(--w-accent);
+  box-shadow:0 0 22px 3px color-mix(in srgb,var(--w-accent) 55%,transparent);
+  opacity:clamp(0,calc(var(--p,0)*14 - 13),1)}
+.unity-tag{position:absolute;left:0;right:0;top:calc(14vh + 62vh*.135 + 14px);text-align:center;z-index:4;
+  font:700 11px/1 var(--w-ui);letter-spacing:.3em;text-transform:uppercase;color:var(--w-accent);
+  opacity:clamp(0,calc(var(--p,0)*10 - 9),1)}
+.rider{position:absolute;left:50%;top:calc(14vh + 62vh*.135);z-index:4;width:0;height:0;
+  transform:translateY(calc((1 - var(--p,0)) * 49vh))}
+.rider .cap{position:absolute;left:-33px;top:-13px;width:66px;height:26px;border-radius:7px;
+  background:linear-gradient(180deg,#ffffff,#c9c3c0 55%,#efeae7);
+  box-shadow:0 6px 18px rgba(0,0,0,.65), inset 0 -3px 0 rgba(0,0,0,.25)}
+.rider .cap::before{content:"";position:absolute;left:6px;right:6px;top:11px;height:3px;background:#191414;border-radius:2px}
+.rider .cap::after{content:"";position:absolute;inset:-10px -14px;border-radius:14px;
+  box-shadow:0 0 34px 6px color-mix(in srgb,var(--w-accent) 55%,transparent);
+  opacity:clamp(0,calc(var(--p,0)*14 - 13),1)}
+.rider svg{position:absolute;left:24px;top:-52px;width:clamp(160px,22vw,270px);height:auto;
+  filter:drop-shadow(0 0 18px rgba(123,92,255,.22))}
+.sc-gate .caption{opacity:clamp(0,calc(2.2 - var(--p,0)*3.2),1);transform:none;transition:none}
+.sc-gate.is-live .caption{opacity:clamp(0,calc(2.2 - var(--p,0)*3.2),1)}
+
+/* ---------- 10 · PROVE — data-lit chorus ---------- */
+.sc-chorus{--k:var(--bl)}
+.totals{position:absolute;top:clamp(64px,9vh,104px);left:0;right:0;display:flex;justify-content:center;
+  gap:clamp(18px,5vw,72px);z-index:4;font-family:var(--w-ui);text-align:center;flex-wrap:wrap;padding:0 5vw}
+.totals div b{font:800 clamp(28px,4.6vw,58px)/1 var(--w-display);font-variant-numeric:tabular-nums}
+.totals div span{display:block;margin-top:5px;font-size:10px;letter-spacing:.24em;text-transform:uppercase;color:var(--w-dim)}
+.chorus{position:absolute;left:50%;top:54%;transform:translate(-50%,-50%);width:min(92vw,1180px);z-index:3;
+  display:grid;grid-template-columns:repeat(6,1fr);gap:clamp(6px,1vw,12px);list-style:none;padding:0}
+.chorus .cell{border:1px solid var(--c);border-radius:9px;padding:clamp(7px,1.1vw,13px);
+  background:color-mix(in srgb,var(--c) 9%,var(--w-bg));font-family:var(--w-ui);
+  opacity:clamp(.07,calc(var(--p,0)*36 - var(--i)),1);
+  transform:translateY(calc(clamp(0,calc(var(--i) + 1 - var(--p,0)*36),1)*14px))}
+.chorus .cell b{display:block;font:800 clamp(13px,1.6vw,19px)/1 var(--w-display);color:var(--c)}
+.chorus .cell span{display:block;margin-top:5px;font-size:clamp(8.5px,.85vw,11px);line-height:1.25;
+  letter-spacing:.04em;color:color-mix(in srgb,var(--w-ink) 88%,transparent)}
+.chorus .cell:nth-child(5n+1){--c:var(--pk)}
+.chorus .cell:nth-child(5n+2){--c:var(--vi)}
+.chorus .cell:nth-child(5n+3){--c:var(--or)}
+.chorus .cell:nth-child(5n+4){--c:var(--bl)}
+.chorus .cell:nth-child(5n+5){--c:var(--rd)}
+
+/* ---------- 11 · FINALE ---------- */
+.sc-fin .peel{position:absolute;inset:0;z-index:2;pointer-events:none}
+.sc-fin .peel i{position:absolute;inset:0;opacity:.5;background:var(--c);
+  transform:translateY(calc(min(calc(var(--p,0)*var(--v)),1)*-106%))}
+.sc-fin .endcard{position:absolute;inset:auto 0 clamp(20px,9vh,96px);text-align:center;z-index:4;
+  opacity:clamp(0,calc(var(--p,0)*4 - 2.6),1)}
+.sc-fin .endcard b{font:800 clamp(30px,5.4vw,64px)/1 var(--w-display);text-transform:uppercase;letter-spacing:.03em}
+.sc-fin .endcard span{display:block;margin-top:10px;font:600 11px/1.7 var(--w-ui);letter-spacing:.26em;
+  text-transform:uppercase;color:var(--w-dim)}
+.sc-fin .endbeat{width:10px;height:10px;border-radius:50%;background:var(--w-accent);margin:18px auto 0;
+  box-shadow:0 0 20px 3px color-mix(in srgb,var(--w-accent) 60%,transparent);
+  animation:beat var(--beat) ease-in-out infinite}
+
+/* ---------- LIVE PLATES — the six photographed room heroes (Side A) ----------
+   Same engine as the Cycles plates (.rplate + data-plate); only the scrim and
+   the slate change. The footage is far brighter than a path-traced night
+   interior, so the caption needs a deeper wash under it or the white type sits
+   on a green wall. */
+.scene.rplate.live .rtag{color:color-mix(in srgb,var(--w-accent) 80%,transparent)}
+.scene.rplate.live .stage::after{
+  background:radial-gradient(126% 100% at 50% 44%,transparent 60%,rgba(3,3,5,.52) 100%),
+             linear-gradient(180deg,rgba(3,3,5,.44) 0%,transparent 22% 54%,rgba(3,3,5,.72) 100%)}
+
+/* ---------- SIDE B — the flight ----------
+   Twelve clips share ONE scene and one playhead, so there is no scene boundary
+   between legs and the whole movement scrubs as a single take. The still under
+   the videos is always the current leg's poster: a leg that has not finished
+   loading holds the right frame instead of going black. */
+.flip .no{color:var(--w-accent)}
+.scene.flight .stage{background:#04050a}
+.flightstill{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;z-index:0}
+.flightplate{position:absolute;inset:0;z-index:1;overflow:hidden}
+/* The swap is fast on purpose. A long cross-fade dissolves two legs into each
+   other, and these legs are joined by GRAPHIC MATCHES — a ring becoming a
+   record, a tunnel mouth becoming an earcup — which a dissolve turns to mush.
+   90 ms reads as a cut on motion, and the poster underneath means the swap can
+   never expose black even if the incoming leg is still loading. */
+.flightplate video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;
+  opacity:0;transition:opacity .09s linear;filter:brightness(1.04) saturate(1.03)}
+.flightplate video.on{opacity:1}
+.scene.flight.mode-still .flightplate{display:none}
+.scene.flight .stage::after{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;
+  background:radial-gradient(130% 104% at 50% 44%,transparent 56%,rgba(2,3,8,.62) 100%),
+             linear-gradient(180deg,rgba(2,3,8,.5) 0%,transparent 20% 52%,rgba(2,3,8,.78) 100%)}
+
+/* caption depth: the plate travels, the type drifts — three rates, three planes */
+.legcaps{position:absolute;inset:0;z-index:5;pointer-events:none}
+/* Asymmetric on purpose: the outgoing card clears in 160 ms, the incoming one
+   only starts after that. Symmetric timing put two headlines on top of each
+   other at the same coordinates for a third of a second at every leg change,
+   and two overlapping headlines are unreadable, not a cross-fade. */
+.legcap{position:absolute;max-width:min(560px,82vw);
+  inset-inline-start:clamp(18px,6vw,84px);bottom:clamp(30px,11vh,104px);
+  opacity:0;transform:translateY(20px);transition:opacity .16s ease,transform .16s ease}
+.legcap.on{opacity:1;transform:translateY(calc((.5 - var(--f,.5)) * -22px));
+  transition:opacity .3s ease .16s,transform .3s ease .16s}
+.legcap .kick{font:700 11px/1 var(--w-ui);letter-spacing:.22em;text-transform:uppercase;
+  color:var(--w-accent);margin-bottom:10px}
+.legcap h2{font:800 clamp(26px,4.6vw,46px)/1.08 var(--w-display);text-transform:uppercase;
+  letter-spacing:.015em;text-wrap:balance;text-shadow:0 2px 24px rgba(0,0,0,.6)}
+.legcap p{margin-top:10px;max-width:46ch;font-size:clamp(14px,1.6vw,17px);line-height:1.55;
+  color:color-mix(in srgb,var(--w-ink) 88%,transparent);text-shadow:0 1px 14px rgba(0,0,0,.55)}
+.legcap p b{color:var(--w-accent);font-weight:800;letter-spacing:.02em}
+.legno{position:absolute;z-index:4;top:clamp(70px,11vh,110px);inset-inline-start:clamp(18px,6vw,84px);
+  font:800 clamp(60px,10vw,128px)/1 var(--w-display);color:transparent;letter-spacing:.02em;
+  -webkit-text-stroke:1.5px color-mix(in srgb,var(--w-accent) 55%,transparent);
+  transform:translateY(calc((.5 - var(--f,.5)) * -54px))}
+.legrail{position:absolute;z-index:5;left:50%;transform:translateX(-50%);bottom:clamp(12px,3vh,26px);
+  display:flex;gap:6px}
+.legrail i{width:15px;height:3px;border-radius:2px;transition:background .3s,width .3s;
+  background:color-mix(in srgb,var(--w-ink) 22%,transparent)}
+.legrail i.on{width:28px;background:var(--w-accent)}
+.scene.flight.needs-tap .legrail{opacity:.4}
+
+/* ---------- responsive ---------- */
+@media (max-width:820px){
+  .legno{font-size:54px}
+  .legrail i{width:9px}
+  .legrail i.on{width:18px}
+}
+@media (max-width:820px){
+  .sc-t1 .rig{grid-template-columns:1fr;gap:26px;padding:12vh 8vw 26vh;align-content:center}
+  .pbars i{height:12px}
+  .sc-t2 .rig{grid-template-columns:1fr;gap:30px;padding:12vh 8vw 26vh;align-content:center}
+  .scanfield{height:26vh}
+  .chorus{grid-template-columns:repeat(3,1fr);top:56%}
+  .chorus .cell span{font-size:8.5px}
+  .meters{gap:18px}
+  .lane-tags{gap:26px}
+  .tno{font-size:56px}
+}
+/* ---------- reduced motion: poster states ---------- */
+@media (prefers-reduced-motion: reduce){
+  .sc-pro .title-card{opacity:1;transform:none}
+  .sc-lanes .lane--bass,.sc-lanes .lane--high,.pbars i,.chain .step,.rider,
+  .sc-spine .sheets i,.sc-fin .peel i,.chorus .cell{transform:none !important;opacity:1 !important}
+  .sc-spine .pulse-ring{opacity:.4;transform:scale(2)}
+  .gate .word i{clip-path:none}
+  .meters .m i{height:72%}.meters .m u{bottom:72%}
+  .unity-line,.unity-tag,.sc-spine .idbeat,.sc-fin .endcard{opacity:1}
+  .sc-gate .caption{opacity:1}
+  /* the flight keeps its stills and drops the scrub entirely (mode-still) */
+  .legcap{transition:none}
+  .legcap.on,.legno{transform:none}
+  .flightplate video{transition:none}
+}
+</style>
+</head>
+<body data-film="ALB · REEL 01" data-runtime="700" data-ticks data-letterbox>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <filter id="tooth"><feTurbulence type="fractalNoise" baseFrequency="0.82" numOctaves="2" seed="7" stitchTiles="stitch"/>
+  <feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .05 0"/></filter>
+</svg>
+
+<div class="rail" data-rail aria-hidden="true"><i></i></div>
+
+<header class="chrome">
+  <nav class="grp" aria-label="Back">
+    <a href="./"><span class="L en">Worlds</span><span class="L ar">العوالم</span></a>
+    <a href="../"><span class="L en">Portfolio</span><span class="L ar">الموقع</span></a>
+  </nav>
+  <div class="grp">
+    <button type="button" data-theater="spotify/spotify-film.mp4" data-theater-poster="spotify/spotify-film.jpg"><span class="L en">▸ Side A · 1:20</span><span class="L ar">▸ الوجه أ · ١:٢٠</span></button>
+    <button type="button" data-theater="spotify/live/sideb-flight.mp4" data-theater-poster="spotify/live/sideb-flight.jpg"><span class="L en">▸ Side B · 1:00</span><span class="L ar">▸ الوجه ب · ١:٠٠</span></button>
+    <button type="button" data-lang-toggle aria-pressed="false">
+      <span class="L en">عربي</span><span class="L ar">English</span>
+    </button>
+  </div>
+</header>
+
+<main>
+
+  <!-- 00 · STUDIO IDENT -->
+  <section class="scene ident" data-scene="pin" data-slate="Studio ident" style="--h:200vh" aria-label="Studio ident">
+    <div class="stage">
+      <div class="beam" aria-hidden="true"></div>
+      <div class="card">
+        <div class="mark" aria-hidden="true"><i></i></div>
+        <p class="word"><span class="L en">Mohamed Mahmoud Pictures</span><span class="L ar">استوديو محمد محمود</span></p>
+        <p class="pres"><span class="L en">presents · a scroll-cinema production</span><span class="L ar">يقدّم · إنتاج سينما التمرير</span></p>
+        <p class="film-title"><span class="L en">The Album</span><span class="L ar">الألبوم</span></p>
+      </div>
+      <div class="iris" aria-hidden="true"></div>
+    </div>
+  </section>
+
+<!-- ============ SIDE A · the room, photographed ============
+     One clip per act, always the FIRST surface of that act: photograph, then
+     the Cycles plate that solves the same claim, then the code that draws it
+     live. The room never changes; only the camera and the act do. -->
+
+<section class="scene rplate live" data-scene="pin" data-slate="Side A/1 · Silence arrival" style="height:300vh"
+         data-plate="spotify/live/room01-silence-recut.mp4" data-plate-poster="spotify/live/room01-silence-recut.jpg"
+         aria-label="Photographed room — silence arrival">
+  <div class="stage">
+    <p class="rtag"><span class="L en">LIVE PLATE · SIDE A/1 · 150 FRAMES · 1600×670 · SCOPE 2.39:1</span><span class="L ar">لقطة حيّة · الوجه أ/١ · ١٥٠ إطارًا · ١٦٠٠×٦٧٠ · سكوب ٢٫٣٩:١</span></p>
+    <div class="caption">
+      <p class="kick"><span class="L en">Prologue · The room, photographed</span><span class="L ar">البرولوج · الغرفة، مصوَّرة</span></p>
+      <h2><span class="L en">Before anyone puts a record on</span><span class="L ar">قبل أن يضع أحدٌ أسطوانة</span></h2>
+      <p><span class="L en">One room, six moves, and the film never leaves it. This is the first: the dark resolving into shelves, a wall, a deck — and the mark waiting up there like a held breath.</span><span class="L ar">غرفةٌ واحدة، وستُّ حركات، ولا يغادرها الفيلم أبدًا. هذه أولاها: العتمة تتحوّل رفوفًا وجدارًا وجهازًا — والعلامةُ تنتظر في الأعلى كنَفَسٍ محبوس.</span></p>
+    </div>
+  </div>
+</section>
+
+<section class="scene rplate" data-scene="pin" data-slate="Shot 4 · the needle comes down" style="height:300vh"
+         data-plate="spotify/shots/s04-arm.mp4" data-plate-poster="spotify/shots/s04-arm.jpg"
+         aria-label="Rendered plate">
+  <div class="stage">
+    <p class="rtag"><span class="L en">144 FRAMES · 1280×536 · 65→85 MM · f/4</span><span class="L ar">١٤٤ إطارًا · ١٢٨٠×٥٣٦ · ٦٥→٨٥ مم · f/4</span></p>
+    <div class="caption">
+      <p class="kick"><span class="L en">Rendered · Cycles path trace</span><span class="L ar">عرضٌ مُصيَّر · تتبُّع مسار Cycles</span></p>
+      <h2><span class="L en">The needle comes down</span><span class="L ar">الإبرة تنزل</span></h2>
+      <p><span class="L en">The groove is real relief — a sine of the radius driving the surface normal — so the specular sweep across the record is doing exactly what light does on vinyl. Contact lands on the downbeat.</span><span class="L ar">الأخدود نتوءٌ حقيقي — جيبُ نصف القطر يقود مُتَّجهَ السطح — فيفعل الوميضُ المنساب على الأسطوانة ما يفعله الضوء على الفينيل تمامًا. ويقع التلامس على النبضة الأولى.</span></p>
+    </div>
+  </div>
+</section>
+
+
+
+
+
+
+  <!-- 01 · PROLOGUE — silence has a line -->
+  <section class="scene sc-pro" data-scene="pin" style="--h:270vh" data-slate="Silence has a line" aria-label="Prologue — silence has a line">
+    <div class="stage">
+      <canvas class="film" id="cv-pulse" aria-hidden="true"></canvas>
+      <div class="title-card">
+        <div>
+          <div class="beat-dot" aria-hidden="true"></div>
+          <h1>The Album<span class="ar-t">الألبوم</span></h1>
+          <p class="sub">
+            <span class="L en">Spotify Pulse — six acts in one room, and a side you fall through</span>
+            <span class="L ar">سبوتيفاي پَلس — ستة فصول في غرفة واحدة، ووجهٌ تسقط فيه</span>
+          </p>
+        </div>
+      </div>
+      <div class="vig"></div>
+      <div class="caption">
+        <div class="kick"><span class="L en">Prologue · Silence / Pulse</span><span class="L ar">البرولوج · صمت / نبض</span></div>
+        <h2><span class="L en">Silence has a line</span><span class="L ar">للصمت خطٌّ واحد</span></h2>
+        <p><span class="L en">Out of the dark studio field, a flat line waits. One green heartbeat claims the silence.</span>
+           <span class="L ar">من حقل الاستوديو المعتم ينتظر خطٌّ مستقيم، ونبضة خضراء واحدة تستولي على الصمت.</span></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 02 · needle down -->
+  
+<section class="scene rplate" data-scene="pin" data-slate="Shot 2 · one beat crosses" style="height:300vh"
+         data-plate="spotify/shots/s02-pulse.mp4" data-plate-poster="spotify/shots/s02-pulse.jpg"
+         aria-label="Rendered plate — Shot 2 · one beat crosses">
+  <div class="stage">
+    <p class="rtag"><span class="L en">120 FRAMES · 1280×536 · 85→105 MM · f/4</span><span class="L ar">١٢٠ إطارًا · ١٢٨٠×٥٣٦ · ٨٥→١٠٥ مم · f/4</span></p>
+    <div class="caption">
+      <p class="kick"><span class="L en">Rendered · 105 mm on the wall</span><span class="L ar">مُصيَّر · ١٠٥ مم على الجدار</span></p>
+      <h2><span class="L en">One beat crosses the line</span><span class="L ar">نبضةٌ واحدة تعبر الخطّ</span></h2>
+      <p><span class="L en">The heartbeat is a moving emitter, not a texture: it lights the concrete it passes and goes dark again. Everything the wall does is the wall answering a light.</span><span class="L ar">النبضةُ باعثُ ضوءٍ متحرك لا نقشةٌ مرسومة: تُضيء الخرسانةَ التي تمرّ بها ثم تخبو. وكلُّ ما يفعله الجدارُ هو ردُّه على ضوء.</span></p>
+    </div>
+  </div>
+</section>
+<section class="scene rplate live" data-scene="pin" data-slate="Side A/2 · Contact turntable" style="height:300vh"
+         data-plate="spotify/live/room02-contact-recut.mp4" data-plate-poster="spotify/live/room02-contact-recut.jpg"
+         aria-label="Photographed room — the camera descends to the record">
+  <div class="stage">
+    <p class="rtag"><span class="L en">LIVE PLATE · SIDE A/2 · 150 FRAMES · 1600×670 · SCOPE 2.39:1</span><span class="L ar">لقطة حيّة · الوجه أ/٢ · ١٥٠ إطارًا · ١٦٠٠×٦٧٠ · سكوب ٢٫٣٩:١</span></p>
+    <div class="caption">
+      <p class="kick"><span class="L en">Prologue · Contact, for real</span><span class="L ar">البرولوج · التلامس، حقيقةً</span></p>
+      <h2><span class="L en">All the way down to the record</span><span class="L ar">نزولًا حتى الأسطوانة</span></h2>
+      <p><span class="L en">The longest move in the room set. A wide of the whole lounge that never cuts — it just keeps descending until the platter fills the frame and one green streak crosses the vinyl.</span><span class="L ar">أطولُ حركةٍ في لقطات هذه الغرفة. لقطةٌ واسعةٌ للصالة لا تُقطع أبدًا — بل تظلّ تهبط حتى يملأ القرصُ الإطار، ويعبر الفينيلَ خطٌّ أخضر واحد.</span></p>
+    </div>
+  </div>
+</section>
+<section class="scene sc-needle" data-scene="pin" style="--h:240vh" data-slate="Needle down" aria-label="Needle down">
+    <div class="stage">
+      <div class="frame">
+        <svg viewBox="0 0 1000 760" role="img" aria-label="A vinyl groove and a tonearm descending to contact">
+          <g class="platter" fill="none" stroke="#ffffff">
+            <circle cx="500" cy="520" r="140" stroke-opacity=".05" stroke-width="6"/>
+            <circle cx="500" cy="520" r="162" stroke-opacity=".04" stroke-width="5"/>
+            <circle cx="500" cy="520" r="184" stroke-opacity=".06" stroke-width="6"/>
+            <circle cx="500" cy="520" r="206" stroke-opacity=".09" stroke-width="4"/>
+            <circle cx="500" cy="520" r="226" stroke-opacity=".04" stroke-width="6"/>
+            <circle cx="500" cy="520" r="248" stroke-opacity=".05" stroke-width="5"/>
+            <circle cx="500" cy="520" r="268" stroke-opacity=".07" stroke-width="4"/>
+            <circle cx="500" cy="520" r="290" stroke-opacity=".04" stroke-width="6"/>
+            <circle cx="500" cy="520" r="312" stroke-opacity=".05" stroke-width="5"/>
+            <circle cx="500" cy="520" r="332" stroke-opacity=".08" stroke-width="4"/>
+            <circle cx="500" cy="520" r="354" stroke-opacity=".04" stroke-width="6"/>
+            <circle cx="500" cy="520" r="374" stroke-opacity=".05" stroke-width="5"/>
+            <circle cx="500" cy="520" r="394" stroke-opacity=".06" stroke-width="4"/>
+            <circle cx="500" cy="520" r="412" stroke-opacity=".1" stroke-width="2" stroke-dasharray="3 14"/>
+            <path d="M 300 380 A 245 245 0 0 1 640 330" stroke-opacity=".1" stroke-width="26" stroke-linecap="round"/>
+            <circle cx="500" cy="520" r="9" fill="#fff" stroke="none"/>
+            <circle cx="500" cy="336" r="4" fill="#ffffff" fill-opacity=".35" stroke="none"/>
+          </g>
+          <g class="arm">
+            <path d="M822 168 L600 452" stroke="#e9e5e2" stroke-width="11" stroke-linecap="round"/>
+            <path d="M600 452 L588 478" stroke="#e9e5e2" stroke-width="14" stroke-linecap="round"/>
+            <path d="M588 478 L588 492" stroke="#ffffff" stroke-width="4" stroke-linecap="round"/>
+            <rect x="836" y="120" width="34" height="52" rx="10" fill="#241d1d" stroke="#4a413f" stroke-width="2"/>
+            <circle cx="822" cy="168" r="26" fill="#241d1d" stroke="#5a504d" stroke-width="3"/>
+          </g>
+          <g class="bloom" fill="none" stroke="#1ED760">
+            <circle cx="588" cy="486" r="26" stroke-width="3"/>
+            <circle cx="588" cy="486" r="52" stroke-width="1.5" stroke-opacity=".5"/>
+            <circle cx="588" cy="486" r="6" fill="#1ED760" stroke="none"/>
+          </g>
+        </svg>
+      </div>
+      <div class="tex tex--groove"></div>
+      <div class="vig"></div>
+      <div class="caption">
+        <div class="kick"><span class="L en">Prologue · Contact</span><span class="L ar">البرولوج · التلامس</span></div>
+        <h2><span class="L en">Needle down</span><span class="L ar">الإبرة تلامس</span></h2>
+        <p><span class="L en">An arm crosses the dark. The needle descends — and contact lands exactly on the downbeat.</span>
+           <span class="L ar">ذراعٌ تعبر العتمة، والإبرة تنزل — ويقع التلامس تمامًا على النبضة الأولى.</span></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ACT I -->
+  
+<section class="scene rplate" data-scene="pin" data-slate="Shot 5 · contact at cartridge scale" style="height:300vh"
+         data-plate="spotify/shots/s05-needle.mp4" data-plate-poster="spotify/shots/s05-needle.jpg"
+         aria-label="Rendered plate — Shot 5 · contact at cartridge scale">
+  <div class="stage">
+    <p class="rtag"><span class="L en">168 FRAMES · 1280×536 · 90→125 MM · f/9</span><span class="L ar">١٦٨ إطارًا · ١٢٨٠×٥٣٦ · ٩٠→١٢٥ مم · f/9</span></p>
+    <div class="caption">
+      <p class="kick"><span class="L en">Rendered · 125 mm at f/9</span><span class="L ar">مُصيَّر · ١٢٥ مم عند f/9</span></p>
+      <h2><span class="L en">Contact, at cartridge scale</span><span class="L ar">التلامس، بمقياس الحاملة</span></h2>
+      <p><span class="L en">The arm is solved, not posed: the bearing sits 33.9 mm above the playing surface because that is where a 0.238 m arm has to sit for the stylus to reach the groove at all.</span><span class="L ar">الذراعُ محسوبةٌ لا موضوعة: المحملُ يعلو سطحَ العزف ٣٣٫٩ مم، لأنّ ذراعًا طولها ٠٫٢٣٨ م لا تبلغ الأخدودَ إلا من هناك.</span></p>
+    </div>
+  </div>
+</section>
+<section class="act" style="--k:var(--vi)">
+    <div>
+      <div class="no"><span class="L en">Act I — Map</span><span class="L ar">الفصل الأول — الخريطة</span></div>
+      <h2><span class="L en">Find the groove</span><span class="L ar">اعثر على الإيقاع</span></h2>
+      <p><span class="L en">Noise auditions. The beat decides — every layer quantizes to 84 BPM or leaves the record.</span>
+         <span class="L ar">الضجيج يتقدّم للتجربة، والإيقاع يحسم — كل طبقة تنضبط على ٨٤ نبضة في الدقيقة أو تغادر الأسطوانة.</span></p>
+    </div>
+  </section>
+
+  <section class="scene rplate live" data-scene="pin" data-slate="Side A/3 · Groove runway" style="height:300vh"
+           data-plate="spotify/live/room03-runway-recut.mp4" data-plate-poster="spotify/live/room03-runway-recut.jpg"
+           aria-label="Photographed room — a column of green climbs the wall">
+    <div class="stage">
+      <p class="rtag"><span class="L en">LIVE PLATE · SIDE A/3 · 150 FRAMES · 1600×670 · SCOPE 2.39:1</span><span class="L ar">لقطة حيّة · الوجه أ/٣ · ١٥٠ إطارًا · ١٦٠٠×٦٧٠ · سكوب ٢٫٣٩:١</span></p>
+      <div class="caption" style="--k:var(--vi)">
+        <p class="kick"><span class="L en">Act I · The runway</span><span class="L ar">الفصل الأول · المدرج</span></p>
+        <h2><span class="L en">The beat arrives before the camera does</span><span class="L ar">النبضة تصل قبل الكاميرا</span></h2>
+        <p><span class="L en">A column of green climbs from the table to the wall while the camera tracks past the console. The light is what moves here; the room only lets it.</span><span class="L ar">عمودٌ أخضر يصعد من الطاولة إلى الجدار بينما تنساب الكاميرا أمام الخزانة. الضوءُ هو ما يتحرك هنا، والغرفةُ تدعه فحسب.</span></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 03 · MAP — quantize -->
+  <section class="scene sc-noise" data-scene="pin" style="--h:250vh" data-slate="Quantize" aria-label="Map — noise quantizes to the beat">
+    <div class="stage">
+      <canvas class="film" id="cv-noise" aria-hidden="true"></canvas>
+      <div class="tex tex--tooth"></div>
+      <div class="meter-chip" aria-label="Tempo settling to 84 BPM">
+        <b data-counter data-from="139" data-to="84">139</b>
+        <span><span class="L en">BPM · settling</span><span class="L ar">نبضة/دقيقة · تستقر</span></span>
+      </div>
+      <div class="vig"></div>
+      <div class="caption" style="--k:var(--vi)">
+        <div class="kick"><span class="L en">Map · Quantize</span><span class="L ar">الخريطة · تكميم</span></div>
+        <h2><span class="L en">Noise auditions for the beat</span><span class="L ar">الضجيج يتقدّم لاختبار الإيقاع</span></h2>
+        <p><span class="L en">Scattered signals drift until the grid answers. What survives is rhythm; what resists is gone.</span>
+           <span class="L ar">إشارات مبعثرة تهيم حتى تجيب الشبكة. ما ينجو يصير إيقاعًا، وما يقاوم يختفي.</span></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 04 · MAP — lanes -->
+  
+<section class="scene rplate" data-scene="pin" data-slate="Shot 7 · the grid answers" style="height:300vh"
+         data-plate="spotify/shots/s07-quantize.mp4" data-plate-poster="spotify/shots/s07-quantize.jpg"
+         aria-label="Rendered plate — Shot 7 · the grid answers">
+  <div class="stage">
+    <p class="rtag"><span class="L en">192 FRAMES · 1280×536 · 50→70 MM · f/4</span><span class="L ar">١٩٢ إطارًا · ١٢٨٠×٥٣٦ · ٥٠→٧٠ مم · f/4</span></p>
+    <div class="caption">
+      <p class="kick"><span class="L en">Rendered · forty-six motes</span><span class="L ar">مُصيَّر · ستٌّ وأربعون ذرّة</span></p>
+      <h2><span class="L en">Noise auditions, the grid answers</span><span class="L ar">الضجيجُ يتقدّم، والشبكةُ تُجيب</span></h2>
+      <p><span class="L en">Scattered emitters drift over the platter until the beat lands, then take their places in a ring turning with the record. What resists the grid scales to nothing — on the downbeat, not near it.</span><span class="L ar">بواعثُ متناثرة تسبح فوق القرص حتى تحلَّ النبضة، فتأخذ مواضعها في حلقةٍ تدور مع الأسطوانة. وما يقاوم الشبكةَ يتلاشى — على النبضة تمامًا، لا قربها.</span></p>
+    </div>
+  </div>
+</section>
+<section class="scene sc-lanes" data-scene="pin" style="--h:240vh" data-slate="Three lanes" aria-label="Map — three lanes separate">
+    <div class="stage">
+      <div class="frame">
+        <svg viewBox="0 0 1200 600" role="img" aria-label="Three tangled waveforms separating into bass, mid and high lanes">
+          <g class="lane lane--bass" fill="none">
+            <path d="M0 460 C 100 380, 200 540, 300 460 S 500 380 600 460 S 800 540 900 460 S 1100 380 1200 460"
+                  stroke="#FF4FA3" stroke-width="24" stroke-linecap="round" opacity=".9"/>
+          </g>
+          <g class="lane lane--mid" fill="none">
+            <path d="M0 300 C 80 250, 160 350, 240 300 S 400 250 480 300 S 640 350 720 300 S 880 250 960 300 S 1120 350 1200 300"
+                  stroke="#FFFFFF" stroke-width="12" stroke-linecap="round"/>
+          </g>
+          <g class="lane lane--high" fill="none">
+            <path d="M0 140 C 50 110, 100 170, 150 140 S 250 110 300 140 S 400 170 450 140 S 550 110 600 140 S 700 170 750 140 S 850 110 900 140 S 1000 170 1050 140 S 1150 110 1200 140"
+                  stroke="#FF7A18" stroke-width="7" stroke-linecap="round" opacity=".95"/>
+          </g>
+        </svg>
+      </div>
+      <div class="lane-tags" aria-hidden="true">
+        <i style="color:#FF7A18"><span class="L en">High</span><span class="L ar">الحاد</span></i>
+        <i style="color:#fff"><span class="L en">Mid</span><span class="L ar">الوسط</span></i>
+        <i style="color:#FF4FA3"><span class="L en">Bass</span><span class="L ar">الجهير</span></i>
+      </div>
+      <div class="tex tex--tooth"></div>
+      <div class="vig"></div>
+      <div class="caption">
+        <div class="kick"><span class="L en">Map · Lanes</span><span class="L ar">الخريطة · المسارات</span></div>
+        <h2><span class="L en">Every project claims a lane</span><span class="L ar">كل مشروع يحجز مساره</span></h2>
+        <p><span class="L en">Bass, mids, highs — tangled lines pull apart into three clean channels, each with room to speak.</span>
+           <span class="L ar">الجهير والوسط والحاد — خطوط متشابكة تفترق إلى ثلاث قنوات نقية، لكلٍّ منها متّسع ليتكلم.</span></p>
+      </div>
+    </div>
+  </section>
+
+<!-- 04b · MAP — the groove canyon -->
+  
+<section class="scene sc-canyon" data-scene="pin" data-slate="The groove canyon" style="--h:270vh" aria-label="Map — flying down the groove">
+    <div class="stage">
+      <canvas class="film" id="cv-canyon" aria-hidden="true"></canvas>
+      <div class="horizon" aria-hidden="true"></div>
+      <div class="meter-chip" aria-label="Bars travelled">
+        <b data-counter data-from="0" data-to="16">0</b>
+        <span><span class="L en">bars · one take</span><span class="L ar">مازورة · لقطة واحدة</span></span>
+      </div>
+      <div class="tex tex--half" style="--hc:rgba(30,215,96,.05)"></div>
+      <div class="vig"></div>
+      <div class="caption">
+        <div class="kick"><span class="L en">Map · The canyon</span><span class="L ar">الخريطة · الوادي</span></div>
+        <h2><span class="L en">Fly down the groove</span><span class="L ar">حلِّق في الأخدود</span></h2>
+        <p><span class="L en">The camera drops between the two waveform walls and rides the record inward — sixteen bars in one unbroken take, a green marker on every downbeat.</span>
+           <span class="L ar">تهبط الكاميرا بين جداري الموجة وتركب الأسطوانة نحو الداخل — ست عشرة مازورة في لقطة واحدة متصلة، وعلامة خضراء على كل نبضة أولى.</span></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ACT II -->
+
+<!-- ============ RENDERED PLATE · Shot 2 · the groove ============ -->
+
+<section class="scene rplate" data-scene="pin" data-slate="Shot 9 · inside the groove" style="height:300vh"
+         data-plate="spotify/shots/s09-canyon.mp4" data-plate-poster="spotify/shots/s09-canyon.jpg"
+         aria-label="Rendered plate — Shot 9 · inside the groove">
+  <div class="stage">
+    <p class="rtag"><span class="L en">240 FRAMES · 1280×536 · 30→38 MM · f/2.8</span><span class="L ar">٢٤٠ إطارًا · ١٢٨٠×٥٣٦ · ٣٠→٣٨ مم · f/2.8</span></p>
+    <div class="caption">
+      <p class="kick"><span class="L en">Rendered · forty-six metres</span><span class="L ar">مُصيَّر · ستةٌ وأربعون مترًا</span></p>
+      <h2><span class="L en">Sixteen bars in one unbroken take</span><span class="L ar">ستَّ عشرة مازورةً في لقطةٍ واحدة</span></h2>
+      <p><span class="L en">The walls are not a picture of a waveform — they are the waveform, built vertex by vertex along the length so they modulate down the trench and stay flat up its height. A green marker fires on every downbeat as the lens passes it.</span><span class="L ar">الجدرانُ ليست صورةً لموجة — هي الموجةُ نفسها، مبنيّةً رأسًا رأسًا على امتداد الطول، فتتموّج في اتجاه المسير وتستوي في اتجاه الارتفاع. وعند كل نبضةٍ أولى تشتعل علامةٌ خضراء لحظةَ مرور العدسة.</span></p>
+    </div>
+  </div>
+</section>
+<section class="scene rplate" data-scene="pin" data-slate="Shot 6 · the groove" style="height:300vh"
+         data-plate="spotify/shots/s06-groove.mp4" data-plate-poster="spotify/shots/s06-groove.jpg"
+         aria-label="Rendered plate 2">
+  <div class="stage">
+    <p class="rtag"><span class="L en">168 FRAMES · 1280×536 · 100→135 MM · f/11</span><span class="L ar">١٦٨ إطارًا · ١٢٨٠×٥٣٦ · ١٠٠→١٣٥ مم · f/11</span></p>
+    <div class="caption">
+      <p class="kick"><span class="L en">Shot 2 · 78→108 mm macro</span><span class="L ar">اللقطة ٢ · ماكرو ٧٨→١٠٨ مم</span></p>
+      <h2><span class="L en">Close enough to see the relief</span><span class="L ar">قريبًا بما يكفي لرؤية النتوء</span></h2>
+      <p><span class="L en">The groove is a sine of the radius driving the surface normal, so the specular sweep across it is doing exactly what light does on vinyl — not a texture pretending to.</span><span class="L ar">الأخدود جيبُ نصف القطر يقود مُتَّجهَ السطح، فيفعل الوميضُ المنساب عليه ما يفعله الضوء على الفينيل تمامًا — لا نقشةً تتظاهر بذلك.</span></p>
+    </div>
+  </div>
+</section>
+
+  <section class="act" style="--k:var(--pk)">
+    <div>
+      <div class="no"><span class="L en">Act II — Build</span><span class="L ar">الفصل الثاني — البناء</span></div>
+      <h2><span class="L en">The visual mixtape</span><span class="L ar">الشريط البصري</span></h2>
+      <p><span class="L en">Each project cuts a track: black, two colors, white — and one truth it refuses to break.</span>
+         <span class="L ar">كل مشروع يسجّل مقطوعته: أسود ولونان وأبيض — وحقيقة واحدة يرفض أن يكسرها.</span></p>
+    </div>
+  </section>
+
+  <section class="scene rplate live" data-scene="pin" data-slate="Side A/4 · Build workstation" style="height:300vh"
+           data-plate="spotify/live/room04-build-recut.mp4" data-plate-poster="spotify/live/room04-build-recut.jpg"
+           aria-label="Photographed room — the desk becomes the subject">
+    <div class="stage">
+      <p class="rtag"><span class="L en">LIVE PLATE · SIDE A/4 · 150 FRAMES · 1600×670 · SCOPE 2.39:1</span><span class="L ar">لقطة حيّة · الوجه أ/٤ · ١٥٠ إطارًا · ١٦٠٠×٦٧٠ · سكوب ٢٫٣٩:١</span></p>
+      <div class="caption" style="--k:var(--pk)">
+        <p class="kick"><span class="L en">Act II · The desk</span><span class="L ar">الفصل الثاني · المكتب</span></p>
+        <h2><span class="L en">Where the work actually happens</span><span class="L ar">حيث يجري العمل فعلًا</span></h2>
+        <p><span class="L en">Every other take treats the desk as furniture at the edge of a wide. This one makes it the subject and stays there — screen, keys, and the deck still turning behind them.</span><span class="L ar">كلُّ اللقطات الأخرى تعامل المكتبَ كأثاثٍ على حافة الإطار. هذه تجعله الموضوعَ وتبقى عنده — شاشةٌ ولوحةُ مفاتيح، والجهازُ لا يزال يدور خلفهما.</span></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 05 · TRACK 01 — consent downbeat -->
+  <section class="scene track sc-t1" data-scene="pin" style="--h:260vh" data-slate="T01 · Consent downbeat" aria-label="Track 01 — Consent Downbeat">
+    <div class="stage">
+      <div class="tabs" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="tno" aria-hidden="true">01</div>
+      <div class="rig">
+        <div class="pbars" aria-hidden="true">
+          <i style="--wd:88%;--d:.1"></i><i style="--wd:64%;--d:.3"></i><i style="--wd:96%;--d:.5"></i>
+          <i style="--wd:52%;--d:.7"></i><i style="--wd:78%;--d:.9"></i>
+        </div>
+        <div class="chain">
+          <div class="step" style="--d:.7">
+            <b><span class="L en">Match</span><span class="L ar">مطابقة</span></b>
+            <small><span class="L en">Profile grooves score against the posting</span><span class="L ar">أخاديد الملف تُقيَّم مقابل الإعلان</span></small>
+          </div>
+          <div class="step" style="--d:1.15">
+            <b><span class="L en">Draft</span><span class="L ar">مسودّة</span></b>
+            <small><span class="L en">A tailored draft assembles on the beat</span><span class="L ar">مسودّة مُفصَّلة تُبنى على الإيقاع</span></small>
+          </div>
+          <div class="step" style="--d:1.6">
+            <b><span class="L en">Hold</span><span class="L ar">توقُّف</span></b>
+            <small><span class="L en">Everything waits for a human downbeat</span><span class="L ar">كل شيء ينتظر نبضة الإنسان</span></small>
+          </div>
+        </div>
+        <div class="zero-fader">
+          <div class="slot-s"><span class="weld" aria-hidden="true"></span><span class="cap-s" aria-hidden="true"></span></div>
+          <b>0</b>
+          <span><span class="L en">Auto-sends</span><span class="L ar">إرسال تلقائي</span></span>
+        </div>
+      </div>
+      <div class="vig"></div>
+      <div class="caption">
+        <div class="kick"><span class="L en">Build · Track 01 · Career Autopilot</span><span class="L ar">البناء · المقطوعة ٠١ · كارير أوتوبايلوت</span></div>
+        <h2><span class="L en">Consent downbeat</span><span class="L ar">نبضة الموافقة</span></h2>
+        <p><span class="L en">Matches score, drafts assemble — and the send fader is welded at zero auto-sends. The last beat is always human.</span>
+           <span class="L ar">التطابق يُقيَّم والمسودّات تُبنى — أمّا مِقبض الإرسال فمُثبَّت عند صفر إرسال تلقائي. النبضة الأخيرة بشرية دائمًا.</span></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 06 · TRACK 02 — delete is a word -->
+  
+<section class="scene rplate" data-scene="pin" data-slate="Shot 10 · Track 01 · the send fader" style="height:300vh"
+         data-plate="spotify/shots/s10-t01.mp4" data-plate-poster="spotify/shots/s10-t01.jpg"
+         aria-label="Rendered plate — Shot 10 · Track 01 · the send fader">
+  <div class="stage">
+    <p class="rtag"><span class="L en">168 FRAMES · 1280×536 · 85→110 MM · f/6.3</span><span class="L ar">١٦٨ إطارًا · ١٢٨٠×٥٣٦ · ٨٥→١١٠ مم · f/6.3</span></p>
+    <div class="caption">
+      <p class="kick"><span class="L en">Rendered · Track 01</span><span class="L ar">مُصيَّر · المقطع الأول</span></p>
+      <h2><span class="L en">Seven faders ride. The eighth does not.</span><span class="L ar">سبعةُ مقابضَ ترتفع. والثامنُ لا.</span></h2>
+      <p><span class="L en">The send fader is welded at zero and its lamp stays red for the whole shot. Nothing on this bench sends without a human, and the shot refuses to show it happening.</span><span class="L ar">مقبضُ الإرسال ملحومٌ عند الصفر، ومصباحه أحمرُ طوال اللقطة. لا شيءَ على هذه الطاولة يُرسِل بلا إنسان، واللقطةُ ترفض أن تُظهر عكسَ ذلك.</span></p>
+    </div>
+  </div>
+</section>
+<section class="scene track sc-t2" data-scene="pin" style="--h:260vh" data-slate="T02 · Delete is a word" aria-label="Track 02 — Delete Is a Word">
+    <div class="stage">
+      <div class="tapeline" aria-hidden="true"></div>
+      <div class="tno" aria-hidden="true">02</div>
+      <div class="rig">
+        <div class="scanfield" aria-hidden="true">
+          <span class="sweep"></span>
+          <span class="found" style="left:8%;top:12%;width:22%;height:10%;--d:.4"></span>
+          <span class="found" style="left:44%;top:30%;width:14%;height:8%;--d:.7"></span>
+          <span class="found" style="left:66%;top:16%;width:26%;height:12%;--d:1"></span>
+          <span class="found" style="left:14%;top:52%;width:30%;height:9%;--d:1.3"></span>
+          <span class="found" style="left:58%;top:60%;width:18%;height:11%;--d:1.6"></span>
+          <span class="found" style="left:30%;top:78%;width:24%;height:9%;--d:1.9"></span>
+        </div>
+        <div class="gate">
+          <div class="frame-r">
+            <span class="hasp" aria-hidden="true"></span>
+            <div class="word"><i>DELETE</i><u aria-hidden="true"></u></div>
+          </div>
+          <div class="glabel"><span class="L en">Typed by hand · nothing moves without it</span><span class="L ar">تُكتب باليد · لا شيء يتحرك من دونها</span></div>
+        </div>
+      </div>
+      <div class="vig"></div>
+      <div class="caption">
+        <div class="kick"><span class="L en">Build · Track 02 · Reclaim</span><span class="L ar">البناء · المقطوعة ٠٢ · ريكلَيم</span></div>
+        <h2><span class="L en">Delete is a word</span><span class="L ar">الحذف كلمة</span></h2>
+        <p><span class="L en">Discovery is instant; destruction is not. The red gate opens only for a word typed by a human hand.</span>
+           <span class="L ar">الاكتشاف لحظي، أمّا المحو فلا. البوابة الحمراء لا تُفتح إلا بكلمة تكتبها يدٌ بشرية.</span></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 07 · TRACK 03 — sixty hertz -->
+  
+<section class="scene rplate" data-scene="pin" data-slate="Shot 11 · Track 02 · the red gate" style="height:300vh"
+         data-plate="spotify/shots/s11-t02.mp4" data-plate-poster="spotify/shots/s11-t02.jpg"
+         aria-label="Rendered plate — Shot 11 · Track 02 · the red gate">
+  <div class="stage">
+    <p class="rtag"><span class="L en">168 FRAMES · 1280×536 · 85→112 MM · f/6.3</span><span class="L ar">١٦٨ إطارًا · ١٢٨٠×٥٣٦ · ٨٥→١١٢ مم · f/6.3</span></p>
+    <div class="caption">
+      <p class="kick"><span class="L en">Rendered · Track 02</span><span class="L ar">مُصيَّر · المقطع الثاني</span></p>
+      <h2><span class="L en">The red gate needs a hand</span><span class="L ar">البوابةُ الحمراء تنتظر يدًا</span></h2>
+      <p><span class="L en">One key travels three and a half millimetres. The gate brightens and holds amber — it never turns green on its own. Discovery is instant here; destruction waits for a typed word.</span><span class="L ar">مفتاحٌ واحد يهبط ثلاثةً ونصفَ مليمتر. تتوهّج البوابةُ وتثبت عند الكهرماني — ولا تصير خضراءَ من تلقاء نفسها. الاكتشافُ هنا فوريّ، أمّا الهدمُ فينتظر كلمةً تُكتب.</span></p>
+    </div>
+  </div>
+</section>
+<section class="scene track sc-t3" data-scene="pin" style="--h:260vh" data-slate="T03 · Sixty hertz" aria-label="Track 03 — Sixty Hertz">
+    <div class="stage">
+      <div class="tno" aria-hidden="true">03</div>
+      <div class="frame">
+        <svg viewBox="0 0 500 500" role="img" aria-label="A sixty-tick simulation ring closing to full">
+          <circle class="tickring" cx="250" cy="250" r="205" pathLength="60" fill="none"
+                  stroke="#FF7A18" stroke-width="12" stroke-dasharray="0.55 0.45" opacity=".9"/>
+          <circle class="arc" cx="250" cy="250" r="160" pathLength="100" fill="none"
+                  stroke="#7B5CFF" stroke-width="7" stroke-linecap="round" stroke-dasharray="100"/>
+          <circle cx="250" cy="250" r="120" fill="none" stroke="#ffffff" stroke-opacity=".07" stroke-width="1.5"/>
+          <circle class="core" cx="250" cy="250" r="11" fill="#FFFFFF"/>
+        </svg>
+      </div>
+      <span class="hold" aria-hidden="true"><span class="intent"></span></span>
+      <span class="hold hold2" aria-hidden="true"><span class="intent" style="animation-delay:-.7s"></span></span>
+      <span class="hold hold3" aria-hidden="true"><span class="intent" style="animation-delay:-1.4s"></span></span>
+      <div class="meter-chip" aria-label="Sixty simulation ticks per second">
+        <b data-counter data-from="0" data-to="60">0</b>
+        <span><span class="L en">Hz · authoritative sim</span><span class="L ar">هرتز · محاكاة حاكمة</span></span>
+      </div>
+      <div class="tex tex--half" style="--hc:rgba(255,122,24,.07)"></div>
+      <div class="vig"></div>
+      <div class="caption">
+        <div class="kick"><span class="L en">Build · Track 03 · Polyblast Arena</span><span class="L ar">البناء · المقطوعة ٠٣ · بوليبلاست أرينا</span></div>
+        <h2><span class="L en">Sixty hertz of truth</span><span class="L ar">ستون هرتزًا من الحقيقة</span></h2>
+        <p><span class="L en">Intent pulses in, the simulation is the only authority, presentation follows — offline bots only.</span>
+           <span class="L ar">النبضات تدخل بنيّة اللاعب، والمحاكاة هي السلطة الوحيدة، ثم يأتي العرض — روبوتات دون اتصال فقط.</span></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 08 · green spine -->
+  
+<section class="scene rplate" data-scene="pin" data-slate="Shot 12 · Track 03 · sixty hertz" style="height:300vh"
+         data-plate="spotify/shots/s12-t03.mp4" data-plate-poster="spotify/shots/s12-t03.jpg"
+         aria-label="Rendered plate — Shot 12 · Track 03 · sixty hertz">
+  <div class="stage">
+    <p class="rtag"><span class="L en">144 FRAMES · 1280×536 · 62→85 MM · f/4</span><span class="L ar">١٤٤ إطارًا · ١٢٨٠×٥٣٦ · ٦٢→٨٥ مم · f/4</span></p>
+    <div class="caption">
+      <p class="kick"><span class="L en">Rendered · Track 03</span><span class="L ar">مُصيَّر · المقطع الثالث</span></p>
+      <h2><span class="L en">Sixty hertz, sampled at twenty-four</span><span class="L ar">ستون هرتزًا، مُلتقَطةً عند أربعةٍ وعشرين</span></h2>
+      <p><span class="L en">The rack meters step on a fixed 60 Hz clock while the camera runs at 24 fps, so what you see is the shimmer a real sampled meter gives — the beat between two clocks, not motion eased to look nice.</span><span class="L ar">مؤشراتُ الرفّ تخطو على ساعةٍ ثابتة عند ٦٠ هرتز والكاميرا تدور عند ٢٤ إطارًا، فما تراه هو ارتعاشُ مقياسٍ حقيقيٍّ مُلتقَط — الفرقُ بين ساعتين، لا حركةٌ مُنعّمة لتبدو جميلة.</span></p>
+    </div>
+  </div>
+</section>
+<section class="scene sc-spine" data-scene="pin" style="--h:200vh" data-slate="Side B · green spine" aria-label="Green spine — accents drain, identity resets">
+    <div class="stage">
+      <div class="sheets" aria-hidden="true">
+        <i style="--c:#FF4FA3;--d:0"></i><i style="--c:#7B5CFF;--d:.12"></i><i style="--c:#FF7A18;--d:.24"></i>
+        <i style="--c:#4D6BFF;--d:.36"></i><i style="--c:#FF384E;--d:.48"></i>
+      </div>
+      <div class="pulse-ring" aria-hidden="true"></div>
+      <div class="idbeat" aria-hidden="true"></div>
+      <div class="sideb">
+        <div>
+          <b><span class="L en">Side B</span><span class="L ar">الوجه ب</span></b>
+          <span><span class="L en">One pulse says: identity</span><span class="L ar">نبضة واحدة تقول: الهوية</span></span>
+        </div>
+      </div>
+      <div class="vig"></div>
+    </div>
+  </section>
+
+  <!-- ACT III -->
+  <section class="act">
+    <div>
+      <div class="no"><span class="L en">Act III — Gate</span><span class="L ar">الفصل الثالث — البوابة</span></div>
+      <h2><span class="L en">Master</span><span class="L ar">الماستر</span></h2>
+      <p><span class="L en">Suspense by subtraction. The colors go quiet, the room holds its breath for one hand.</span>
+         <span class="L ar">التشويق بالحذف. تصمت الألوان، وتحبس الغرفة أنفاسها من أجل يدٍ واحدة.</span></p>
+    </div>
+  </section>
+
+  <section class="scene rplate live" data-scene="pin" data-slate="Side A/5 · Gate lounge" style="height:300vh"
+           data-plate="spotify/live/room05-lounge-recut.mp4" data-plate-poster="spotify/live/room05-lounge-recut.jpg"
+           aria-label="Photographed room — a patient track along the lounge wall">
+    <div class="stage">
+      <p class="rtag"><span class="L en">LIVE PLATE · SIDE A/5 · 150 FRAMES · 1600×670 · SCOPE 2.39:1</span><span class="L ar">لقطة حيّة · الوجه أ/٥ · ١٥٠ إطارًا · ١٦٠٠×٦٧٠ · سكوب ٢٫٣٩:١</span></p>
+      <div class="caption">
+        <p class="kick"><span class="L en">Act III · The long wall</span><span class="L ar">الفصل الثالث · الجدار الطويل</span></p>
+        <h2><span class="L en">A camera that passes things and never stops</span><span class="L ar">كاميرا تمرّ ولا تقف</span></h2>
+        <p><span class="L en">Headphones, posters, the neon script, a guitar. The gate act is suspense by subtraction, so the move is patient and arrives nowhere on purpose.</span><span class="L ar">سمّاعات، وملصقات، وخطٌّ نيونيّ، وقيثارة. فصلُ البوابة تشويقٌ بالحذف، فالحركةُ صبورةٌ ولا تصل إلى شيءٍ عن قصد.</span></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 09 · GATE — ride the master fader (signature) -->
+  <section class="scene sc-gate" data-scene="pin" style="--h:360vh" data-slate="The master fader" aria-label="Gate — ride the master fader to unity">
+    <div class="stage">
+      <div class="desk" aria-hidden="true"></div>
+      <div class="db" aria-label="Master level rising to zero decibels">
+        <b data-counter data-from="-24.0" data-to="0.0">-24.0</b><span>dB</span>
+      </div>
+      <div class="meters" aria-hidden="true">
+        <span class="m" style="--h0:31;--c:#FF4FA3"><i></i><u></u></span>
+        <span class="m" style="--h0:64;--c:#7B5CFF"><i></i><u></u></span>
+        <span class="m" style="--h0:18;--c:#FF7A18"><i></i><u></u></span>
+        <span class="m" style="--h0:55;--c:#4D6BFF"><i></i><u></u></span>
+        <span class="m" style="--h0:42;--c:#FF384E"><i></i><u></u></span>
+      </div>
+      <div class="unity-line" aria-hidden="true"></div>
+      <div class="fader" aria-hidden="true">
+        <span class="ticks"></span>
+        <span class="dbmark" style="top:12%">0</span>
+        <span class="dbmark" style="top:40%">−12</span>
+        <span class="dbmark" style="top:70%">−24</span>
+        <span class="dbmark" style="bottom:0">−∞</span>
+      </div>
+      <div class="rider" aria-hidden="true">
+        <span class="cap"></span>
+        <svg viewBox="0 0 300 150">
+          <path d="M300 52 L168 46 C130 44 104 52 90 66 C77 80 79 96 96 102 L120 108 C103 113 99 127 116 131 L178 139 C224 144 300 132 300 132 Z"
+                fill="#0f0b0b" stroke="rgba(255,255,255,.2)" stroke-width="2"/>
+          <path d="M120 108 C138 106 154 106 166 109 M116 131 C140 131 160 129 174 126"
+                fill="none" stroke="rgba(255,255,255,.09)" stroke-width="2"/>
+        </svg>
+      </div>
+      <div class="unity-tag"><span class="L en">0 dB · Unity — the mix sits down</span><span class="L ar">٠ ديسيبل · الوحدة — يستقر المزيج</span></div>
+      <div class="vig"></div>
+      <div class="caption">
+        <div class="kick"><span class="L en">Gate · Master fader</span><span class="L ar">البوابة · مِقبض الماستر</span></div>
+        <h2><span class="L en">Ride the fader to unity</span><span class="L ar">قُد المِقبض إلى الوحدة</span></h2>
+        <p><span class="L en">Five channels wait at different heights. One hand rises — and the whole mix sits down into place.</span>
+           <span class="L ar">خمس قنوات تنتظر على ارتفاعات مختلفة. يدٌ واحدة تصعد — فيستقرّ المزيج كله في مكانه.</span></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ACT IV -->
+
+<!-- ============ RENDERED PLATE · Shot 3 · the stylus ============ -->
+<section class="scene rplate" data-scene="pin" data-slate="Shot 13 · the master fader" style="height:300vh"
+         data-plate="spotify/shots/s13-master.mp4" data-plate-poster="spotify/shots/s13-master.jpg"
+         aria-label="Rendered plate 3">
+  <div class="stage">
+    <p class="rtag"><span class="L en">216 FRAMES · 1280×536 · 62→105 MM · f/5.6</span><span class="L ar">٢١٦ إطارًا · ١٢٨٠×٥٣٦ · ٦٢→١٠٥ مم · f/5.6</span></p>
+    <div class="caption">
+      <p class="kick"><span class="L en">Shot 3 · 84→118 mm macro</span><span class="L ar">اللقطة ٣ · ماكرو ٨٤→١١٨ مم</span></p>
+      <h2><span class="L en">The colours leave the room</span><span class="L ar">الألوانُ تغادر الغرفة</span></h2>
+      <p><span class="L en">The longest lens in the film, wide open. The arm descends, the stylus meets the lead-in, and the green answers at the exact frame of contact — not before it.</span><span class="L ar">أطولُ عدسةٍ في الفيلم، مفتوحةً على آخرها. تهبط الذراع، ويلاقي الإبرةُ أخدودَ الدخول، فيجيب الأخضر في إطار التلامس بالضبط — لا قبله.</span></p>
+    </div>
+  </div>
+</section>
+
+  <section class="act" style="--k:var(--bl)">
+    <div>
+      <div class="no"><span class="L en">Act IV — Prove</span><span class="L ar">الفصل الرابع — البرهان</span></div>
+      <h2><span class="L en">Proof / Chorus</span><span class="L ar">البرهان / الكورس</span></h2>
+      <p><span class="L en">The chorus is data-lit: every track returns exactly as big as its evidence.</span>
+         <span class="L ar">الكورس مضاء بالبيانات: كل مقطوعة تعود بحجم دليلها تمامًا.</span></p>
+    </div>
+  </section>
+
+  <section class="scene rplate live" data-scene="pin" data-slate="Side A/6 · Chorus finale" style="height:300vh"
+           data-plate="spotify/live/room06-chorus-recut.mp4" data-plate-poster="spotify/live/room06-chorus-recut.jpg"
+           aria-label="Photographed room — the frame opens to the whole room">
+    <div class="stage">
+      <p class="rtag"><span class="L en">LIVE PLATE · SIDE A/6 · 150 FRAMES · 1600×670 · SCOPE 2.39:1</span><span class="L ar">لقطة حيّة · الوجه أ/٦ · ١٥٠ إطارًا · ١٦٠٠×٦٧٠ · سكوب ٢٫٣٩:١</span></p>
+      <div class="caption" style="--k:var(--bl)">
+        <p class="kick"><span class="L en">Act IV · Everything at once</span><span class="L ar">الفصل الرابع · كلُّ شيءٍ دفعةً واحدة</span></p>
+        <h2><span class="L en">The frame opens instead of pushing</span><span class="L ar">الإطار ينفتح بدل أن يندفع</span></h2>
+        <p><span class="L en">The chorus is the return of everything that left, so this act gets the only take that opens out rather than closing in — desk, deck, sofa and mark in one breath.</span><span class="L ar">الكورس عودةُ كلِّ ما غاب، لذلك يأخذ هذا الفصل اللقطةَ الوحيدة التي تنفتح بدل أن تضيق — المكتبُ والجهازُ والأريكةُ والعلامة في نَفَسٍ واحد.</span></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 10 · PROVE — data-lit chorus -->
+  <section class="scene sc-chorus" data-scene="pin" style="--h:310vh" data-slate="Data-lit chorus" aria-label="Prove — thirty tracks return as a data-lit chorus">
+    <div class="stage">
+      <div class="totals">
+        <div><b data-counter data-from="0" data-to="30">0</b>
+          <span><span class="L en">Tracks</span><span class="L ar">مقطوعة</span></span></div>
+        <div><b data-counter data-from="0" data-to="396">0</b>
+          <span><span class="L en">Clips scored</span><span class="L ar">لقطة مُوقَّعة</span></span></div>
+        <div><b>33:00</b>
+          <span><span class="L en">Runtime</span><span class="L ar">مدة العرض</span></span></div>
+        <div><b>84</b>
+          <span><span class="L en">BPM, one tempo</span><span class="L ar">نبضة/دقيقة، إيقاع واحد</span></span></div>
+      </div>
+      <ul class="chorus">
+        <li class="cell" style="--i:0"><b>01</b><span>Five Pressings</span></li>
+        <li class="cell" style="--i:1"><b>02</b><span>Consent Downbeat</span></li>
+        <li class="cell" style="--i:2"><b>03</b><span>Chain of Custody</span></li>
+        <li class="cell" style="--i:3"><b>04</b><span>Offline Mode</span></li>
+        <li class="cell" style="--i:4"><b>05</b><span>Stage &amp; Feed</span></li>
+        <li class="cell" style="--i:5"><b>06</b><span>Fold to Press</span></li>
+        <li class="cell" style="--i:6"><b>07</b><span>Fit the Page</span></li>
+        <li class="cell" style="--i:7"><b>08</b><span>True Size</span></li>
+        <li class="cell" style="--i:8"><b>09</b><span>0.84 Signal</span></li>
+        <li class="cell" style="--i:9"><b>10</b><span>Delete Is a Word</span></li>
+        <li class="cell" style="--i:10"><b>11</b><span>Long Chorus</span></li>
+        <li class="cell" style="--i:11"><b>12</b><span>Sixty Hertz</span></li>
+        <li class="cell" style="--i:12"><b>13</b><span>No False Close</span></li>
+        <li class="cell" style="--i:13"><b>14</b><span>Synthetic Store</span></li>
+        <li class="cell" style="--i:14"><b>15</b><span>Archive Engine</span></li>
+        <li class="cell" style="--i:15"><b>16</b><span>Retry on Beat</span></li>
+        <li class="cell" style="--i:16"><b>17</b><span>Identity Never Repeats</span></li>
+        <li class="cell" style="--i:17"><b>18</b><span>Local Ledger</span></li>
+        <li class="cell" style="--i:18"><b>19</b><span>Human Invite</span></li>
+        <li class="cell" style="--i:19"><b>20</b><span>Load Paths</span></li>
+        <li class="cell" style="--i:20"><b>21</b><span>Production Green</span></li>
+        <li class="cell" style="--i:21"><b>22</b><span>Seam in Tune</span></li>
+        <li class="cell" style="--i:22"><b>23</b><span>Three Tools, One Hand</span></li>
+        <li class="cell" style="--i:23"><b>24</b><span>Provenance Remix</span></li>
+        <li class="cell" style="--i:24"><b>25</b><span>Open Session</span></li>
+        <li class="cell" style="--i:25"><b>26</b><span>Records Under Terrain</span></li>
+        <li class="cell" style="--i:26"><b>27</b><span>Curated Export</span></li>
+        <li class="cell" style="--i:27"><b>28</b><span>Private Reprise</span></li>
+        <li class="cell" style="--i:28"><b>29</b><span>Evidence Before Sent</span></li>
+        <li class="cell" style="--i:29"><b>30</b><span>Seven Identities</span></li>
+      </ul>
+      <div class="tex tex--half"></div>
+      <div class="vig"></div>
+      <div class="caption">
+        <div class="kick"><span class="L en">Prove · Chorus</span><span class="L ar">البرهان · الكورس</span></div>
+        <h2><span class="L en">The chorus is data-lit</span><span class="L ar">الكورس مضاء بالبيانات</span></h2>
+        <p><span class="L en">Thirty tracks return as bounded proof — nothing louder than its evidence, nothing quieter than its work.</span>
+           <span class="L ar">ثلاثون مقطوعة تعود برهانًا محدودًا — لا شيء أعلى صوتًا من دليله، ولا أخفض من عمله.</span></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- FINALE divider -->
+
+<section class="scene rplate live" data-scene="pin" data-slate="Side A/7 · Needle-up runout" style="height:300vh"
+         data-plate="spotify/live/room07-needle-up-recut.mp4" data-plate-poster="spotify/live/room07-needle-up-recut.jpg"
+         aria-label="Live plate — Side A/7 · Needle-up runout">
+  <div class="stage">
+    <p class="rtag"><span class="L en">LIVE PLATE · SIDE A/7 · 150 FRAMES · 1280×660 · SCOPE 1.94:1</span><span class="L ar">لقطة حيّة · الوجه أ/٧ · ١٥٠ إطارًا · ١٢٨٠×٦٦٠ · سكوب ١٫٩٤:١</span></p>
+    <div class="caption">
+      <p class="kick"><span class="L en">Side A · Needle up</span><span class="L ar">الوجه أ · رفع الإبرة</span></p>
+      <h2><span class="L en">Lift off and let it run</span><span class="L ar">ارتفعْ ودعها تدور</span></h2>
+      <p><span class="L en">The camera cranes away while the record keeps turning. Three practicals, one per accent, and a shutter open long enough that the rotation smears exactly as film would.</span><span class="L ar">ترتفع الكاميرا مبتعدةً بينما تواصل الأسطوانة دورانها. ثلاثةُ مصادرَ عملية، واحدٌ لكل لون، وغالقٌ مفتوحٌ بما يكفي ليُلطِّخ الدورانَ تمامًا كما يفعل الفيلم.</span></p>
+    </div>
+  </div>
+</section>
+
+  <section class="act">
+    <div>
+      <div class="no"><span class="L en">Finale</span><span class="L ar">الختام</span></div>
+      <h2><span class="L en">Outro / Heartbeat</span><span class="L ar">الخاتمة / نبضة القلب</span></h2>
+      <p><span class="L en">Layers peel in reverse arrangement. The needle rises. What remains is the first thing you heard.</span>
+         <span class="L ar">تنسلخ الطبقات بترتيبٍ معكوس، وترتفع الإبرة. وما يبقى هو أول ما سمعت.</span></p>
+    </div>
+  </section>
+
+  <!-- 11 · FINALE — silence, reconstructed -->
+  <section class="scene sc-fin" data-scene="pin" style="--h:270vh" data-slate="Needle up" aria-label="Finale — the groove narrows to a heartbeat">
+    <div class="stage">
+      <canvas class="film" id="cv-fin" aria-hidden="true"></canvas>
+      <div class="peel" aria-hidden="true">
+        <i style="--c:rgba(123,92,255,.14);--v:2.4"></i>
+        <i style="--c:rgba(255,79,163,.12);--v:1.7"></i>
+        <i style="--c:rgba(77,107,255,.10);--v:1.25"></i>
+      </div>
+      <div class="endcard">
+        <b><span class="L en">The Album</span><span class="L ar">الألبوم</span></b>
+        <span><span class="L en">Runs back to silence · loops on the same beat</span><span class="L ar">يعود إلى الصمت · ويدور على النبضة نفسها</span></span>
+        <div class="endbeat" aria-hidden="true"></div>
+      </div>
+      <div class="vig"></div>
+      <div class="caption">
+        <div class="kick"><span class="L en">Finale · Needle up</span><span class="L ar">الختام · ارتفاع الإبرة</span></div>
+        <h2><span class="L en">Silence, reconstructed</span><span class="L ar">الصمت مُعادًا بناؤه</span></h2>
+        <p><span class="L en">The groove narrows to a line, the line to a pulse — and the heartbeat remains.</span>
+           <span class="L ar">يضيق الأخدود حتى يصير خطًّا، والخط حتى يصير نبضًا — وتبقى نبضة القلب.</span></p>
+      </div>
+    </div>
+  </section>
+
+<!-- ============ THE FLIP ============ -->
+  <section class="act flip" aria-label="Intermission — turn the record over">
+    <div>
+      <div class="no"><span class="L en">Intermission</span><span class="L ar">استراحة</span></div>
+      <h2><span class="L en">Turn it over</span><span class="L ar">اقلبِ الأسطوانة</span></h2>
+      <p><span class="L en">Side A was the room where the work gets done. Side B is the sixty seconds inside the headphones — one scroll, twelve places, and not one cut between them.</span>
+         <span class="L ar">الوجه (أ) كان الغرفةَ التي يُصنع فيها العمل. أمّا الوجه (ب) فهو الستون ثانية داخل السمّاعات — تمريرةٌ واحدة، واثنا عشر مكانًا، وبلا قطعٍ واحدٍ بينها.</span></p>
+    </div>
+  </section>
+
+  <!-- ============ SIDE B · THE FLIGHT ============
+       One scene, one playhead, twelve clips. --p across this whole pinned
+       runway is the position in the movement; the controller at the bottom of
+       the page turns it into (leg, time-in-leg) and double-buffers two videos
+       so there is never a scene boundary to fall through. Each .legcap carries
+       its own clip + poster, so the cut is authored here, not in the script. -->
+  <section class="scene flight" id="flight" data-scene="pin" style="--h:1180vh"
+           data-slate="Side B · the flight" aria-label="Side B — a continuous scroll-scrubbed flight through twelve places">
+    <div class="stage">
+      <img class="flightstill" src="spotify/live/j01-portal.jpg" alt="" aria-hidden="true" decoding="async">
+      <div class="flightplate" aria-hidden="true">
+        <video muted playsinline preload="none" disablepictureinpicture></video>
+        <video muted playsinline preload="none" disablepictureinpicture></video>
+      </div>
+      <div class="legno" aria-hidden="true">01</div>
+      <div class="legcaps">
+        <div class="legcap on" data-clip="spotify/live/j01-portal.mp4" data-poster="spotify/live/j01-portal.jpg">
+          <p class="kick"><span class="L en">Side B · 01 · The portal</span><span class="L ar">الوجه ب · ٠١ · البوابة</span></p>
+          <h2><span class="L en">The wall opens</span><span class="L ar">الجدار ينفتح</span></h2>
+          <p><span class="L en">The mark that has been on that wall for six acts turns out to be a door.</span><span class="L ar">العلامةُ التي ظلّت على ذلك الجدار ستةَ فصولٍ تبيَّن أنها باب.</span></p>
+        </div>
+        <div class="legcap" data-clip="spotify/live/j02-equalizer.mp4" data-poster="spotify/live/j02-equalizer.jpg">
+          <p class="kick"><span class="L en">Side B · 02 · The equaliser tunnel</span><span class="L ar">الوجه ب · ٠٢ · نفق المُعادِل</span></p>
+          <h2><span class="L en">Everything in here is a level</span><span class="L ar">كلُّ شيءٍ هنا مستوى</span></h2>
+          <p><span class="L en">Inside, the walls keep score. Sixty bars a second, and every one of them is you.</span><span class="L ar">في الداخل، الجدرانُ تُحصي. ستون عمودًا في الثانية، وكلُّ واحدٍ منها أنت.</span></p>
+        </div>
+        <div class="legcap" data-clip="spotify/live/j03-playlist.mp4" data-poster="spotify/live/j03-playlist.jpg">
+          <p class="kick"><span class="L en">Side B · 03 · The infinite playlist</span><span class="L ar">الوجه ب · ٠٣ · القائمة اللانهائية</span></p>
+          <h2><span class="L en">Every playlist ever made</span><span class="L ar">كلُّ قائمةٍ صُنعت يومًا</span></h2>
+          <p><span class="L en">A corridor with no end to it, and a moon at the end of it anyway.</span><span class="L ar">ممرٌّ بلا نهاية، وفي نهايته قمرٌ رغم ذلك.</span></p>
+        </div>
+        <div class="legcap" data-clip="spotify/live/j04-city.mp4" data-poster="spotify/live/j04-city.jpg">
+          <p class="kick"><span class="L en">Side B · 04 · Soundwaves city</span><span class="L ar">الوجه ب · ٠٤ · مدينة الموجات</span></p>
+          <h2><span class="L en">The city runs on it</span><span class="L ar">المدينةُ تعمل به</span></h2>
+          <p><span class="L en">The mark hangs over the towers and pours one green avenue straight down the middle of them.</span><span class="L ar">العلامةُ تعلو الأبراج وتصبُّ جادّةً خضراء واحدة في منتصفها تمامًا.</span></p>
+        </div>
+        <div class="legcap" data-clip="spotify/live/j05-parallax.mp4" data-poster="spotify/live/j05-parallax.jpg">
+          <p class="kick"><span class="L en">Side B · 05 · The parallax world</span><span class="L ar">الوجه ب · ٠٥ · عالم الاختلاف</span></p>
+          <h2><span class="L en">The avenue folds</span><span class="L ar">الجادّةُ تنطوي</span></h2>
+          <p><span class="L en">Down is not where you left it. Stairs become ceilings, and you keep falling forward.</span><span class="L ar">لم يعد الأسفلُ حيث تركتَه. تصير السلالمُ سقوفًا، وتظلُّ تسقط إلى الأمام.</span></p>
+        </div>
+        <div class="legcap" data-clip="spotify/live/j06-vinyl.mp4" data-poster="spotify/live/j06-vinyl.jpg">
+          <p class="kick"><span class="L en">Side B · 06 · The vinyl dimension</span><span class="L ar">الوجه ب · ٠٦ · بُعد الفينيل</span></p>
+          <h2><span class="L en">It was a record the whole time</span><span class="L ar">كانت أسطوانةً طوال الوقت</span></h2>
+          <p><span class="L en">From above, the world has a spindle and a tonearm. Then the camera drops all the way to the surface.</span><span class="L ar">من الأعلى، للعالمِ محورٌ وذراعُ عزف. ثم تهبط الكاميرا إلى السطح تمامًا.</span></p>
+        </div>
+        <div class="legcap" data-clip="spotify/live/j07-highway.mp4" data-poster="spotify/live/j07-highway.jpg">
+          <p class="kick"><span class="L en">Side B · 07 · The groove highway</span><span class="L ar">الوجه ب · ٠٧ · طريق الأخدود</span></p>
+          <h2><span class="L en">The groove is a road</span><span class="L ar">الأخدودُ طريق</span></h2>
+          <p><span class="L en"><b>The drop.</b> For six shots the world moved because you were flying. Here something else is moving, and it is faster than you are.</span><span class="L ar"><b>السقطة.</b> ستُّ لقطاتٍ تحرّك فيها العالمُ لأنك كنت تطير. وهنا شيءٌ آخر يتحرك، وهو أسرع منك.</span></p>
+        </div>
+        <div class="legcap" data-clip="spotify/live/j08-listener.mp4" data-poster="spotify/live/j08-listener.jpg">
+          <p class="kick"><span class="L en">Side B · 08 · The listener</span><span class="L ar">الوجه ب · ٠٨ · المستمع</span></p>
+          <h2><span class="L en">Eight centimetres from an ear</span><span class="L ar">على بُعد ثمانية سنتيمترات من أذن</span></h2>
+          <p><span class="L en">The mouth of the tunnel was an earcup. All of this has been happening beside somebody's head.</span><span class="L ar">فمُ النفق كان صيوانَ سمّاعة. كلُّ هذا كان يجري بجوار رأسِ أحدهم.</span></p>
+        </div>
+        <div class="legcap" data-clip="spotify/live/j09-pupil.mp4" data-poster="spotify/live/j09-pupil.jpg">
+          <p class="kick"><span class="L en">Side B · 09 · Through the pupil</span><span class="L ar">الوجه ب · ٠٩ · عبر البؤبؤ</span></p>
+          <h2><span class="L en">Out through the pupil</span><span class="L ar">خروجًا من البؤبؤ</span></h2>
+          <p><span class="L en">Into deep space, where records orbit as planets — and the one you land on has the same road running across it.</span><span class="L ar">إلى الفضاء السحيق، حيث تدور الأسطواناتُ كالكواكب — وتلك التي تحطُّ عليها يمتدُّ فوقها الطريقُ ذاته.</span></p>
+        </div>
+        <div class="legcap" data-clip="spotify/live/j10-pullback.mp4" data-poster="spotify/live/j10-pullback.jpg">
+          <p class="kick"><span class="L en">Side B · 10 · The pull-back</span><span class="L ar">الوجه ب · ١٠ · الانسحاب</span></p>
+          <h2><span class="L en">The sky was a turntable</span><span class="L ar">كانت السماءُ جهازَ عزف</span></h2>
+          <p><span class="L en">One figure alone on a black plain. The camera lifts, and the aurora turns out to have a tonearm resting on it.</span><span class="L ar">شخصٌ واحد وحيدٌ على سهلٍ أسود. ترتفع الكاميرا، فإذا بالشفقِ تستقرُّ عليه ذراعُ عزف.</span></p>
+        </div>
+        <div class="legcap" data-clip="spotify/live/j11-return.mp4" data-poster="spotify/live/j11-return.jpg">
+          <p class="kick"><span class="L en">Side B · 11 · The return</span><span class="L ar">الوجه ب · ١١ · العودة</span></p>
+          <h2><span class="L en">The islands were furniture</span><span class="L ar">كانت الجزرُ أثاثًا</span></h2>
+          <p><span class="L en">The dream folds back into a room, and the moon becomes a lamp on somebody's shelf.</span><span class="L ar">يعود الحلمُ غرفةً، ويصير القمرُ مصباحًا على رفِّ أحدهم.</span></p>
+        </div>
+        <div class="legcap" data-clip="spotify/live/j12-line.mp4" data-poster="spotify/live/j12-line.jpg">
+          <p class="kick"><span class="L en">Side B · 12 · One line</span><span class="L ar">الوجه ب · ١٢ · خطٌّ واحد</span></p>
+          <h2><span class="L en">Back to one line</span><span class="L ar">عودةٌ إلى خطٍّ واحد</span></h2>
+          <p><span class="L en">The glass runs out, and everything you fell through collapses into a single waveform — which is exactly where the film started.</span><span class="L ar">ينفد الزجاج، فينهار كلُّ ما سقطتَ فيه إلى موجةٍ واحدة — وهي بالضبط حيث بدأ الفيلم.</span></p>
+        </div>
+      </div>
+      <div class="legrail" aria-hidden="true"><i class="on"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="vig"></div>
+    </div>
+  </section>
+
+  <!-- ============ RUNOUT ============ -->
+  <section class="act" aria-label="Runout groove">
+    <div>
+      <div class="no"><span class="L en">Runout groove</span><span class="L ar">أخدود الخروج</span></div>
+      <h2><span class="L en">Both sides end on the same line</span><span class="L ar">كِلا الوجهين ينتهي بالخطِّ نفسه</span></h2>
+      <p><span class="L en">Side A ends with a needle lifting off a record. Side B ends with everything you fell through collapsing into one waveform. It is the line the film opened on, and it is still the only thing in the frame.</span>
+         <span class="L ar">الوجه (أ) ينتهي برفع الإبرة عن أسطوانة. والوجه (ب) ينتهي بانهيار كلِّ ما سقطتَ فيه إلى موجةٍ واحدة. إنه الخطُّ الذي افتُتح به الفيلم، وما زال الشيءَ الوحيدَ في الإطار.</span></p>
+    </div>
+  </section>
+
+<!-- END CREDITS -->
+  <section class="scene credits" data-scene="pin" data-slate="End credits" style="--h:320vh" aria-label="End credits">
+    <div class="stage">
+      <div class="roll">
+        <p class="sec"><span class="L en">Mohamed Mahmoud Pictures</span><span class="L ar">استوديو محمد محمود</span></p>
+        <h3><span class="L en">The Album</span><span class="L ar">الألبوم</span></h3>
+        <dl class="duo">
+          <dt><span class="L en">Written, directed &amp; produced</span><span class="L ar">كتابة وإخراج وإنتاج</span></dt><dd><span class="L en">Mohamed Mahmoud</span><span class="L ar">محمد محمود</span></dd>
+          <dt><span class="L en">Production method</span><span class="L ar">أسلوب الإنتاج</span></dt><dd><span class="L en">Spec-driven, AI-assisted</span><span class="L ar">مواصفات مكتوبة بمساعدة الذكاء الاصطناعي</span></dd>
+          <dt><span class="L en">Side A · the room</span><span class="L ar">الوجه أ · الغرفة</span></dt><dd><span class="L en">7 photoreal room plates and 10 Blender Cycles plates on this page; theater master: 11 Cycles plates (1,920 frames, 1:20, path-traced); plus live canvas + CSS scenes</span><span class="L ar">٧ لقطات فوتوغرافية للغرفة و١٠ لقطات Blender Cycles في هذه الصفحة؛ نسخة المسرح: ١١ لقطة Cycles (١٩٢٠ إطارًا، ١:٢٠، بتتبُّع المسار)؛ مع مشاهد حيّة بالـcanvas وCSS</span></dd>
+          <dt><span class="L en">Side B · the flight</span><span class="L ar">الوجه ب · الرحلة</span></dt><dd><span class="L en">12 clips, 1,800 frames, 1:00 — one scene, one scroll playhead, no cut</span><span class="L ar">١٢ لقطة، ١٨٠٠ إطار، ١:٠٠ — مشهدٌ واحد ورأسُ قراءةٍ واحد يقوده التمرير، بلا قطع</span></dd>
+          <dt><span class="L en">Pipeline</span><span class="L ar">خط الإنتاج</span></dt><dd><span class="L en">Keyframes: GPT-Image · Motion: Wan · Plates: Blender Cycles, OptiX, AgX · Engine: cinema.js v4 · No audio anywhere</span><span class="L ar">اللقطات المفتاحية: GPT-Image · الحركة: Wan · اللوحات: Blender Cycles وOptiX وAgX · المحرك: cinema.js v4 · بلا صوت في أي موضع</span></dd>
+          <dt><span class="L en">Tempo</span><span class="L ar">الإيقاع</span></dt><dd><span class="L en">84 BPM — one tempo, every layer</span><span class="L ar">٨٤ نبضة في الدقيقة — إيقاعٌ واحد لكل الطبقات</span></dd>
+          <dt><span class="L en">Languages</span><span class="L ar">اللغتان</span></dt><dd>English · العربية</dd>
+        </dl>
+        <p class="fine"><span class="L en">An unaffiliated fan tribute and motion-design study. The generated footage depicts the Spotify logomark; Spotify and its marks belong to Spotify AB, which has not endorsed or reviewed any of this. No official artwork, interface or audio was used as a source. The send fader stays welded at zero auto-sends — here and in the real systems.</span><span class="L ar">تحيّةٌ من معجب ودراسةُ تصميمٍ حركي، بلا أي انتساب. تُظهر اللقطاتُ المولَّدة شعارَ سبوتيفاي؛ وسبوتيفاي وعلاماتها ملكٌ لشركة Spotify AB التي لم تُقرّ أيًّا من هذا ولم تراجعه. ولم يُستخدَم أيُّ عملٍ فني أو واجهة أو صوت رسمي مصدرًا. ويبقى مِقبض الإرسال مُثبَّتًا عند صفر إرسالٍ تلقائي — هنا وفي الأنظمة الحقيقية.</span></p>
+        <p><a href="./" style="color:var(--w-accent)"><span class="L en">◂ Back to the Worlds lobby</span><span class="L ar">◂ العودة إلى بهو العوالم</span></a></p>
+        <p class="fin"><span class="L en">FIN</span><span class="L ar">تمّت</span></p>
+      </div>
+      <div class="vig" aria-hidden="true"></div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="disclosure">
+  <p>
+    <span class="L en">THE ALBUM is an original music-culture motion study by Mohamed Mahmoud, built from live code
+    (CSS, SVG, canvas), Blender Cycles renders, and AI-generated footage — keyframes by GPT-Image, motion by Wan.
+    It is an <strong>unaffiliated fan tribute</strong>: the generated footage depicts the Spotify logomark, and
+    Spotify and its marks belong to Spotify AB, which has neither endorsed nor reviewed this page. No official
+    artwork, interface or audio was used as a source, and the page has no audio at all.
+    <a href="../">Back to the portfolio</a>.</span>
+    <span class="L ar">«الألبوم» دراسة حركية أصلية في ثقافة الموسيقى لمحمد محمود، مبنيّة من شيفرةٍ حيّة
+    (CSS وSVG وCanvas)، ومن لقطات Blender Cycles، ومن مشاهد مولَّدة بالذكاء الاصطناعي — لقطاتٌ مفتاحية بـGPT-Image
+    وحركةٌ بـWan. وهي <strong>تحيّةٌ من معجب بلا أي انتساب</strong>: تُظهر اللقطاتُ المولَّدة شعارَ سبوتيفاي، وسبوتيفاي
+    وعلاماتها ملكٌ لشركة Spotify AB التي لم تُقرّ هذه الصفحة ولم تراجعها. ولم يُستخدَم أيُّ عملٍ فني أو واجهة أو صوت
+    رسمي مصدرًا، والصفحة بلا صوتٍ إطلاقًا.
+    <a href="../">العودة إلى الموقع</a>.</span>
+  </p>
+</footer>
+
+<script src="./cinema.js?v=6"></script>
+<script>
+(() => {
+  'use strict';
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const DPR = Math.min(devicePixelRatio || 1, 2);
+  const BEAT = 714.285; /* ms — 84 BPM */
+
+  const units = []; /* {cv, ctx, scene, draw, w, h} */
+  const P = (scene) => parseFloat(scene.style.getPropertyValue('--p') || '0');
+
+  const add = (id, draw) => {
+    const cv = document.getElementById(id);
+    if (!cv) return;
+    const u = { cv, ctx: cv.getContext('2d'), scene: cv.closest('[data-scene]'), draw, w: 0, h: 0 };
+    units.push(u);
+  };
+
+  const size = (u) => {
+    const r = u.cv.getBoundingClientRect();
+    const w = Math.max(1, Math.round(r.width * DPR));
+    const h = Math.max(1, Math.round(r.height * DPR));
+    if (w !== u.cv.width || h !== u.cv.height) { u.cv.width = w; u.cv.height = h; }
+    u.w = w; u.h = h;
+  };
+
+  /* heartbeat packet: smooth EKG-ish shape from gaussians */
+  const g = (x, s) => Math.exp(-(x * x) / (2 * s * s));
+  const ekg = (d) => -1.05 * g(d, .16) + .38 * g(d - .55, .22) + .22 * g(d + .62, .3);
+
+  const drawPulseLine = (ctx, w, h, y, head, amp, t) => {
+    ctx.lineWidth = 2 * DPR;
+    ctx.strokeStyle = 'rgba(255,255,255,.92)';
+    ctx.beginPath();
+    const scale = Math.min(w * .16, 260 * DPR);
+    for (let x = 0; x <= w; x += 3 * DPR) {
+      const d = (x - head) / scale;
+      const yy = y + ekg(d) * amp;
+      x === 0 ? ctx.moveTo(x, yy) : ctx.lineTo(x, yy);
+    }
+    ctx.stroke();
+    /* green core around the packet head — the downbeat */
+    ctx.save();
+    ctx.strokeStyle = '#1ED760';
+    ctx.lineWidth = 3 * DPR;
+    ctx.shadowColor = 'rgba(30,215,96,.85)';
+    ctx.shadowBlur = 16 * DPR;
+    ctx.beginPath();
+    for (let x = Math.max(0, head - scale * 1.4); x <= Math.min(w, head + scale * 1.1); x += 3 * DPR) {
+      const d = (x - head) / scale;
+      const yy = y + ekg(d) * amp;
+      (x <= Math.max(0, head - scale * 1.4) + 3 * DPR) ? ctx.moveTo(x, yy) : ctx.lineTo(x, yy);
+    }
+    ctx.stroke();
+    ctx.restore();
+  };
+
+  /* 01 — prologue: silence acquires one pulse */
+  add('cv-pulse', (u, t, p) => {
+    const { ctx, w, h } = u;
+    ctx.clearRect(0, 0, w, h);
+    const y = h * .5;
+    const head = reduced ? w * .62 : ((t * .22 * DPR) % (w * 1.35)) - w * .15;
+    const beatEnv = reduced ? 1 : Math.pow(1 - ((t % BEAT) / BEAT), 2.4);
+    const amp = (h * .045 + p * h * .1) * (0.72 + .28 * beatEnv);
+    ctx.globalAlpha = .16; /* echo of the previous pass */
+    drawPulseLine(ctx, w, h, y, head - w * .38, amp * .5, t);
+    ctx.globalAlpha = 1;
+    drawPulseLine(ctx, w, h, y, head, amp, t);
+  });
+
+  /* 03 — MAP: noise ticks quantize to the beat grid */
+  const rnd = (i) => { const s = Math.sin(i * 127.1) * 43758.5453; return s - Math.floor(s); };
+  const easeIO = (x) => x < .5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
+  add('cv-noise', (u, t, p) => {
+    const { ctx, w, h } = u;
+    ctx.clearRect(0, 0, w, h);
+    const cols = 16, N = 230;
+    const e = easeIO(Math.min(p * 1.25, 1));
+    /* faint beat grid rises with progress */
+    ctx.strokeStyle = 'rgba(255,255,255,' + (0.05 * e) + ')';
+    ctx.lineWidth = 1 * DPR;
+    for (let c = 0; c <= cols; c++) {
+      const x = (c / cols) * w;
+      ctx.beginPath(); ctx.moveTo(x, h * .1); ctx.lineTo(x, h * .9); ctx.stroke();
+    }
+    for (let i = 0; i < N; i++) {
+      const rx = rnd(i), ry = rnd(i + .7), rl = rnd(i + 1.3);
+      const col = Math.floor(rx * cols);
+      const targetX = ((col + .5) / cols) * w;
+      const jitter = reduced ? 0 : (1 - e) * Math.sin(t * .0021 + i * 1.7) * 34 * DPR;
+      const x = rx * w + (targetX - rx * w) * e + jitter;
+      const y = h * .12 + ry * h * .76;
+      const rawLen = (10 + rl * 66) * DPR;
+      const qLen = Math.max(10 * DPR, Math.round(rawLen / (16 * DPR)) * 16 * DPR);
+      const len = rawLen + (qLen - rawLen) * e;
+      const white = i % 9 === 0;
+      ctx.strokeStyle = white ? 'rgba(255,255,255,.9)'
+        : (i % 2 ? 'rgba(123,92,255,' : 'rgba(77,107,255,') + (0.32 + .45 * e) + ')';
+      ctx.lineWidth = (white ? 3 : 2) * DPR;
+      ctx.beginPath(); ctx.moveTo(x, y - len / 2); ctx.lineTo(x, y + len / 2); ctx.stroke();
+    }
+  });
+
+  /* 11 — finale: groove spiral narrows to a heartbeat line */
+  add('cv-fin', (u, t, p) => {
+    const { ctx, w, h } = u;
+    ctx.clearRect(0, 0, w, h);
+    const cx = w / 2, cy = h / 2;
+    const spiralA = Math.max(0, 1 - p * 1.35);
+    if (spiralA > 0.01) {
+      const turns = 2 + 11 * spiralA;
+      const maxR = Math.min(w, h) * .42;
+      ctx.strokeStyle = 'rgba(255,255,255,' + (0.16 * spiralA) + ')';
+      ctx.lineWidth = 1.6 * DPR;
+      ctx.beginPath();
+      const steps = 560;
+      for (let s = 0; s <= steps; s++) {
+        const th = (s / steps) * turns * Math.PI * 2 + (reduced ? 0 : t * .00012);
+        const r = 26 * DPR + (maxR - 26 * DPR) * (s / steps);
+        const x = cx + Math.cos(th) * r, y = cy + Math.sin(th) * r * .96;
+        s === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    }
+    const lineA = Math.min(1, .2 + p * 1.1);
+    const beatEnv = reduced ? 1 : Math.pow(1 - ((t % BEAT) / BEAT), 2.4);
+    const amp = h * .06 * Math.min(1, p * 1.3) * (0.7 + .3 * beatEnv);
+    const head = reduced ? w * .5 : w * .5 + Math.sin(t * .0004) * w * .02;
+    ctx.globalAlpha = lineA;
+    drawPulseLine(ctx, w, h, cy, head, amp, t);
+    ctx.globalAlpha = 1;
+  });
+
+  /* 04b — the groove canyon: mirrored waveform walls, dolly-in */
+  add('cv-canyon', (u, t, p) => {
+    const { ctx, w, h } = u;
+    ctx.clearRect(0, 0, w, h);
+    const cy = h / 2;
+    const travel = p * 16;                       /* bars travelled */
+    const layers = [[.28, .5, 'rgba(255,79,163,'], [.5, .75, 'rgba(123,92,255,'], [.8, 1, 'rgba(255,255,255,']];
+    for (const [depth, gain, col] of layers) {
+      const seg = 26 * DPR / depth;
+      const off = (travel * 260 * DPR * depth) % seg;
+      const amp = h * .3 * depth * gain;
+      ctx.lineWidth = (depth >= .8 ? 2.4 : 1.5) * DPR;
+      ctx.strokeStyle = col + (0.16 + .5 * depth) + ')';
+      for (const dir of [-1, 1]) {
+        ctx.beginPath();
+        for (let x = -seg; x <= w + seg; x += seg) {
+          const i = Math.round((x + off) / seg) + (travel * 260 * DPR * depth - off) / seg;
+          const hgt = (0.25 + .75 * rnd(i * (dir === 1 ? 1.7 : 2.3))) * amp;
+          const y = cy + dir * (h * .08 / depth + hgt);
+          const xx = x - off;
+          x === -seg ? ctx.moveTo(xx, y) : ctx.lineTo(xx, y);
+        }
+        ctx.stroke();
+      }
+    }
+    /* downbeat pillars: one per bar, marching toward the lens */
+    const barGap = w / 4;
+    const shift = (travel % 1) * barGap;
+    for (let b = 0; b < 6; b++) {
+      const x = w - b * barGap + shift - barGap;
+      if (x < -20 || x > w + 20) continue;
+      const near = x / w;
+      ctx.strokeStyle = 'rgba(30,215,96,' + (0.18 + .5 * near) + ')';
+      ctx.lineWidth = (1 + 2 * near) * DPR;
+      ctx.shadowColor = 'rgba(30,215,96,.7)'; ctx.shadowBlur = 10 * near * DPR;
+      ctx.beginPath(); ctx.moveTo(x, cy - h * .3 * near - h * .06);
+      ctx.lineTo(x, cy + h * .3 * near + h * .06); ctx.stroke();
+      ctx.shadowBlur = 0;
+    }
+  });
+
+  units.forEach(size);
+  addEventListener('resize', () => units.forEach(size), { passive: true });
+
+  let raf = 0;
+  const frame = (t) => {
+    raf = 0;
+    let any = false;
+    for (const u of units) {
+      if (u.scene && u.scene.classList.contains('is-live')) {
+        any = true;
+        u.draw(u, t, Math.min(1, Math.max(0, P(u.scene))));
+      }
+    }
+    if (any && !reduced) raf = requestAnimationFrame(frame);
+  };
+  const kick = () => { if (!raf) raf = requestAnimationFrame(frame); };
+  addEventListener('scroll', kick, { passive: true });
+
+  if (reduced) { /* static posters */
+    units.forEach(u => u.draw(u, 0, u.cv.id === 'cv-fin' ? .9 : .6));
+  } else {
+    kick();
+    /* first paint even before any scroll/IO settles */
+    setTimeout(kick, 120);
+  }
+})();
+
+/* ════════════════════════════════════════════════════════════════════
+   SIDE B — the flight.
+   Twelve clips, one scene, one playhead. The scene's --p is the position
+   in the whole movement, not in one clip: leg = floor(p*12), and the time
+   inside that leg is the fraction. Two <video> elements are double-
+   buffered — the one showing the current leg is seeked, the other is armed
+   with the leg the scroll is heading towards — so the sixty seconds scrub
+   as a single take with no scene boundary to fall through.
+
+   The cut is authored in the HTML: each .legcap carries its own clip and
+   poster. This script never names a file.
+
+   Two modes:
+     scrub  every motion-capable viewport — scroll drives currentTime
+     still  prefers-reduced-motion — posters only, no video, no scrub
+
+   Phone follows the same contract as desktop: a still finger means a still
+   frame, and reversing the gesture reverses the footage. No branch calls
+   play(); the host's byte ranges make every currentTime write seekable.
+   ════════════════════════════════════════════════════════════════════ */
+(() => {
+  'use strict';
+  const scene = document.getElementById('flight');
+  if (!scene) return;
+  const caps = [...scene.querySelectorAll('.legcap')];
+  const vids = [...scene.querySelectorAll('.flightplate video')];
+  const pips = [...scene.querySelectorAll('.legrail i')];
+  const still = scene.querySelector('.flightstill');
+  const legno = scene.querySelector('.legno');
+  const N = caps.length;
+  if (!N || vids.length < 2) return;
+  const LEGS = caps.map(c => ({ clip: c.dataset.clip, poster: c.dataset.poster }));
+
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const solo = new URLSearchParams(location.search).has('solo');
+  const MODE = reduced ? 'still' : 'scrub';
+  scene.classList.add('mode-' + MODE);
+
+  const clamp01 = v => v < 0 ? 0 : v > 1 ? 1 : v;
+  const slots = vids.map(v => ({ v, leg: -1, ready: false, seeking: false, want: -1 }));
+  let shown = -1, lastLeg = -1, dir = 1, lastP = 0;
+
+  const arm = (s, leg) => {
+    if (s.leg === leg) return s;
+    s.leg = leg; s.ready = false; s.seeking = false; s.want = -1;
+    s.v.poster = LEGS[leg].poster;
+    s.v.src = LEGS[leg].clip;
+    s.v.load();
+    return s;
+  };
+  const seek = (s, t) => {
+    if (!s.ready) return;
+    if (s.seeking) { s.want = t; return; }
+    if (Math.abs(s.v.currentTime - t) < 0.012) return;
+    s.seeking = true;
+    try { s.v.currentTime = t; } catch { s.seeking = false; }
+  };
+  slots.forEach(s => {
+    s.v.addEventListener('loadedmetadata', () => { s.ready = true; paint(); });
+    s.v.addEventListener('seeked', () => {
+      s.seeking = false;
+      if (s.want >= 0) { const t = s.want; s.want = -1; seek(s, t); }
+    });
+    /* a leg that will not load leaves its poster standing — never a black hole */
+    s.v.addEventListener('error', () => { s.ready = false; s.v.classList.remove('on'); }, true);
+  });
+  const slotFor = leg => {
+    for (const s of slots) if (s.leg === leg) return s;
+    return arm(slots[shown === 0 ? 1 : 0], leg);
+  };
+  const show = s => {
+    const k = slots.indexOf(s);
+    if (k === shown) return;
+    shown = k;
+    slots.forEach(o => o.v.classList.toggle('on', o === s));
+  };
+  const setLeg = i => {
+    if (i === lastLeg) return;
+    lastLeg = i;
+    caps.forEach((c, k) => c.classList.toggle('on', k === i));
+    pips.forEach((p, k) => p.classList.toggle('on', k === i));
+    if (legno) legno.textContent = String(i + 1).padStart(2, '0');
+    if (still) still.src = LEGS[i].poster;   /* the floor under the videos */
+  };
+
+  function paint() {
+    const p = clamp01(parseFloat(scene.style.getPropertyValue('--p') || '0'));
+    if (p > lastP + 1e-4) dir = 1; else if (p < lastP - 1e-4) dir = -1;
+    lastP = p;
+    const g = Math.min(p, 0.999999) * N;
+    const i = Math.floor(g), f = g - i;
+    setLeg(i);
+    scene.style.setProperty('--f', f.toFixed(4));   /* caption + numeral parallax */
+    if (MODE === 'still') return;
+    const s = slotFor(i);
+    show(s);
+    if (s.ready) {
+      const d = s.v.duration || 5;
+      seek(s, Math.min(d - 0.04, Math.max(0, f * d)));
+    }
+    const nb = i + dir;                              /* prefetch where we are going */
+    if (nb >= 0 && nb < N) {
+      const other = slots[1 - slots.indexOf(s)];
+      if (other.leg !== nb) arm(other, nb);
+    }
+  }
+
+  let tick = false, fallback = 0;
+  const onScroll = () => {
+    if (tick) return;
+    tick = true;
+    requestAnimationFrame(() => { tick = false; paint(); });
+    // same safety the engine carries: rAF is frozen in a hidden or embedded
+    // webview, and without this the flight sticks on leg 01 while the page
+    // scrolls past it. Measured: document.hidden === true, rAF never fires,
+    // timers still do.
+    clearTimeout(fallback);
+    fallback = setTimeout(() => { if (tick) { tick = false; paint(); } }, 120);
+  };
+  addEventListener('scroll', onScroll, { passive: true });
+  addEventListener('resize', onScroll, { passive: true });
+  if (solo) {
+    /* the QA harness sets --p once and never scrolls; keep painting until the
+       leg has metadata, then a couple more so the seek lands */
+    let n = 0;
+    const hold = setInterval(() => { paint(); if (++n > 60) clearInterval(hold); }, 100);
+  }
+  paint();
+})();
+</script>
+<script src="../motion/spotify-return.js"></script>
+</body>
+</html>
