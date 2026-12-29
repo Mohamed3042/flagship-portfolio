@@ -1,0 +1,60 @@
+// Job Orbit. You type what you do; real ads fall as steel tags into the sieve. Two shakes throw out the doubles and the old ones; the jaw prints a ticket and sends nothing.
+import { plane, inside, inBox, bounds, card, canvas, seeded, spring, add, mul, norm, soft } from './kit.js';
+import { ticket } from './bench.js';
+let c, st, data, field, job, tags, tray, tex, G, pull, jaw, shake, sx, sy, last, over, per, energy, dir, card_, hint, heard, motion, big = 1, near = 0;
+const TW = .0105, TH = .0062, rnd = seeded(11), clean = s => s.toLowerCase().normalize('NFKC').replace(/[ًٌٍَُِّْـ]/g, '').replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/[^\p{L}\p{N} ]/gu, ' ').replace(/\s+/g, ' ').trim();
+// steel tags, four kinds of wear on one picture
+function steel() { const e = canvas(512, 256), x = e.getContext('2d'); for (let k = 0; k < 4; k++) { const ox = k % 2 * 256, oy = (k >> 1) * 128; x.save(); x.translate(ox, oy); x.beginPath(); x.roundRect(6, 6, 244, 116, 16); x.arc(34, 64, 11, 0, 7, true); x.fillStyle = `rgb(${188 + k * 12},${186 + k * 12},${186 + k * 12})`; x.fill('evenodd'); x.clip('evenodd'); for (let i = 0; i < 70; i++) { x.fillStyle = `rgba(${i % 3 ? 20 : 255},${i % 3 ? 14 : 255},${i % 3 ? 14 : 255},${rnd() * .16})`; x.fillRect(rnd() * 250, rnd() * 122, 4 + rnd() * 70, 1 + rnd() * 3); } x.fillStyle = 'rgba(24,18,18,.75)'; for (let l = 0; l < 3; l++) { let a = 62; while (a < 226) { const w = 6 + rnd() * 26; x.fillRect(a, 32 + l * 26, w, 9); a += w + 7; } } x.lineWidth = 5; x.strokeStyle = 'rgba(255,255,255,.5)'; x.strokeRect(8, 8, 240, 112); x.restore(); } return c.g.colour(e, null, true); }
+function match(s) {                                         // the closest job that Job Orbit has counted
+  const q = clean(s); if (!q) return null; let best = null, score = 0; for (const r of data.roles) for (const a0 of r.a) { const a = clean(a0); if (!a) continue; let v = a === q ? 100 : a.length > 2 && (` ${q} `).includes(` ${a} `) ? 60 + a.length : q.length > 2 && a.includes(q) ? 40 + q.length / a.length * 20 : 0; if (!v && q.length > 3) { const w = q.split(' '), z = a.split(' '); v = w.filter(i => i.length > 3 && z.some(j => j.startsWith(i) || i.startsWith(j) && j.length > 3)).length * 22; } if (v > score) { score = v; best = r; } } return score > 20 ? { r: best, exact: score > 55 } : null;
+}
+function rain(n) {
+  const [raw, once, fresh] = n, count = Math.ceil(raw / per); big = c.clamp(Math.sqrt(100 / count), 1, 2.3); const keep1 = Math.ceil(once / per), keep2 = Math.ceil(fresh / per), id = [...Array(count).keys()]; for (let i = count - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [id[i], id[j]] = [id[j], id[i]]; }
+  tags = id.map((k, i) => { const a = rnd() * 6.283, tx = (rnd() + rnd() - 1) * .92, ty = (rnd() + rnd() - 1) * .90; return { s: k < keep2 ? 2 : k < keep1 ? 1 : 0, wait: i / count * Math.min(2.6, .5 + count / 220), x: (rnd() - .5) * .5, y: .72 + rnd() * .2, z: .30, vz: 0, tx, ty, a, tilt: [(rnd() - .5) * .55, (rnd() - .5) * .55], k: Math.floor(rnd() * 4), rest: .0015 + rnd() * .006 + .010 * Math.max(0, 1 - Math.hypot(tx, ty)) * rnd() * Math.min(1, count / 300), spin: (rnd() - .5) * 14, on: 0, gone: 0 }; });
+}
+async function start(text) {
+  text = text.trim().slice(0, 40); if (!text) { field.focus(); return; } data ||= await (await fetch(c.here + 'roles.json')).json(); if (over) return; const m = match(text), n = m ? m.r.n : data.all; per = m ? 1 : 10; job = { job: text, n, as: m?.exact || !m ? '' : m.r[c.L], all: !m }; card_ = null; rain(n); st = 'fall'; heard = 0; energy = 0; field.blur(); jaw.to = 0;
+  if (!m) c.say(c.T.orbit.all); else if (!m.exact) c.say(c.T.orbit.near(m.r[c.L])); c.later(!m || !m.exact ? 1900 : 0, () => c.say(c.T.orbit.ads(n[0]))); c.later(3600, () => { if (st === 'fall') { st = 'once'; hint = 0; } });
+}
+function drop(level) { let k = 0; for (const t of tags) if (!t.gone && t.s < level) { t.gone = .001 + rnd() * .5; k++; } c.snd.play('tagsfall', { gain: .8 }); c.snd.play('sieve', { gain: .5 }); return k; }
+function shaken() {
+  energy = 0; if (st === 'once') { drop(1); st = 'wait'; c.say(c.T.orbit.twin(job.n[1])); c.later(1500, () => { st = 'fresh'; }); } else if (st === 'fresh') { drop(2); st = 'wait'; c.say(c.T.orbit.old(job.n[2])); c.later(2100, () => { st = 'jaw'; c.turns([c.T.orbit.pull, c.T.orbit.date, job.all ? c.T.orbit.ten : c.T.orbit.tag]); }); }
+}
+function shut() { if (st !== 'jaw') return; st = 'done'; card_ = null; c.snd.play('press', { gain: 1, wet: .5 }); shake = 1; c.trace('job-orbit', { job: job.job, n: job.n }); c.later(520, () => { near = 3.4; card_ = ticket(c, { job: job.job, n: job.n }); jaw.to = 0; c.snd.play('ratchet', { gain: .4 }); const told = () => c.turns([c.T.orbit.shut, c.T.orbit.date, c.T.orbit.again], 3600); if (c.tall) { c.say('', true); c.later(3000, told); } else told(); }); }
+const onTray = p => inBox(p, c.box('rim'), .03), jawAt = () => { const a = c.box('card'), b = c.at('grip'), e = c.at('grip', 1); return [...a, b, e]; };
+export default {
+  red: true, plate: () => 'orbit', title: () => 'Job Orbit',
+  enter(ctx) {
+    c = ctx; over = false; near = 0; st = 'ask'; tags = []; per = 1; job = null; energy = 0; dir = 0; shake = 0; sx = { x: 0, v: 0 }; sy = { x: 0, v: 0 }; jaw = { x: 0, v: 0, to: 0 }; pull = 0; last = null; card_ = null; tex = steel(); const q = [0, 1, 2, 3].map(i => c.pos('tray', i)); tray = plane(q); G = null; const h = c.here + 'sounds/';
+    c.snd.have({ tag1: h + 'tag1.mp3', tag2: h + 'tag2.mp3', tag3: h + 'tag3.mp3', tagsfall: h + 'tagsfall.mp3', sieve: h + 'sieve.mp3', press: h + 'press.mp3', ratchet: h + 'ratchet.mp3', key: h + 'key.mp3' }); fetch(h.replace('sounds/', 'roles.json')).then(r => r.json()).then(d => { data = d; }, () => {});
+    c.sayLabel('Job Orbit'); c.turns([c.T.orbit.ask, c.T.orbit.like, c.T.stays]); const old = c.store.get()['job-orbit']; if (old) card_ = ticket(c, old);
+    field = c.field(c.T.orbit.field, 'tape', { on: v => { if (st === 'done' || st === 'jaw') { st = 'ask'; tags = []; } c.say(v || c.T.orbit.ask, true); c.snd.play('key', { gain: .5, rate: .9 + Math.random() * .2 }); }, done: v => start(v) });
+    c.hand('rim', c.T.orbit.tray, 'rim', () => { if (st === 'ask' && field.value.trim()) return start(field.value); if (st === 'once' || st === 'fresh') { sx.v += 1.2; shaken(); } }); c.hand('card', c.T.orbit.jaw, 'card', () => { if (st === 'jaw') { jaw.to = 1; c.later(260, shut); } }); const w = c.works.works?.['job-orbit']; c.hand('label', `${c.T.ui.open} Job Orbit`, 'label', null, w?.link || 'https://orbit.mkcloudapp.com');
+    motion = e => { const a = e.accelerationIncludingGravity; if (!a || st !== 'once' && st !== 'fresh') return; const v = Math.abs((a.x || 0) - (motion.x || 0)); motion.x = a.x || 0; if (v > 7) { sx.v += v * .02; energy += v * .02; if (energy > 1.5) shaken(); } }; if (c.may?.('motion')) addEventListener('devicemotion', motion);
+  },
+  leave() { over = true; removeEventListener('devicemotion', motion); c.g.drop(tex); },
+  down(_, p) {
+    if (st === 'ask' && field.value.trim() && !inBox(p, c.box('tape'), .02)) return start(field.value); if (st === 'ask' || st === 'done') { if (inBox(p, c.box('tape'), .02)) { field.focus(); return; } if (st === 'done' && onTray(p)) { c.say(c.T.orbit.ask); field.value = ''; field.focus(); return; } }
+    if ((st === 'once' || st === 'fresh' || st === 'fall') && onTray(p)) { pull = 1; last = p; dir = 0; c.askMotion?.(); return; } if (st === 'jaw' && inBox(p, jawAt(), .05)) { pull = 2; last = p; return; } if (inBox(p, c.box('tape'), .02) && st !== 'fall') { field.focus(); return; } c.ring(p.x, p.y, .7); c.snd.play('drip', { gain: .25 });
+  },
+  move(_, p, held) {
+    if (!held || !pull) { if (c.fine) c.cursor(inBox(p, c.box('tape'), .01) ? 'text' : onTray(p) && (st === 'once' || st === 'fresh') || st === 'jaw' && inBox(p, jawAt(), .03) ? 'grab' : ''); return; }
+    if (pull === 1) { const d = p.x - last.x, s = Math.sign(d); sx.x = c.clamp(sx.x + d * .55, -.014, .014); energy += Math.abs(d) * 2.2; if (s && s !== dir) { dir = s; energy += .10; c.snd.play('sieve', { gain: .34, rate: .95 + Math.random() * .15 }); for (const t of tags) if (t.on && !t.gone) { t.vz = .12 + rnd() * .3; t.a += (rnd() - .5) * .8; t.tx = c.clamp(t.tx + (rnd() - .5) * .09 + s * .02, -.95, .95); t.ty = c.clamp(t.ty + (rnd() - .5) * .07, -.95, .95); } } last = p; if (energy > 1.15 && (st === 'once' || st === 'fresh')) shaken(); }
+    else { const b = bounds(jawAt()), k = (b[3] - b[1]) * .60; jaw.to = c.clamp(jaw.to + (p.y - last.y) / k); if (Math.floor(jaw.to * 9) !== Math.floor((jaw.was || 0) * 9)) { c.snd.play('ratchet', { gain: .22, rate: 1.1 - jaw.to * .3, dur: .12 }); jaw.was = jaw.to; } last = p; if (jaw.to > .93) { jaw.to = 1; pull = 0; c.later(90, shut); } }
+  },
+  up() { if (pull === 2 && st === 'jaw') jaw.to = 0; pull = 0; last = null; },
+  frame(_, dt, t) {
+    if (near > 0) { near -= dt; const q = bounds(c.box('card')); c.eye.tz = c.tall ? 2.05 : 1.55; c.eye.tx = (q[0] + q[2]) / 2; c.eye.ty = (q[1] + q[3]) / 2; const l = bounds(c.box('tape')), w = c.S.view[2] * c.eye.z / c.eye.tz; if (l[2] - l[0] < w * .96) c.eye.tx = Math.min(c.eye.tx, l[0] - w * .02 + w / 2); if (near <= 0) { c.eye.tz = 1; c.eye.tx = c.eye.ty = .5; } }
+    energy *= Math.exp(-dt * .5); spring(sx, 0, dt, pull === 1 ? 60 : 420, pull === 1 ? 8 : 9); shake *= Math.exp(-dt * 7); spring(jaw, jaw.to, dt, jaw.to === 1 ? 260 : 60, jaw.to === 1 ? 20 : 11); jaw.x = c.clamp(jaw.x, 0, 1.02); const b = bounds(c.box('rim'));
+    c.S.push = [{ x: (b[0] + b[2]) / 2, y: (b[1] + b[3]) / 2, r: (b[2] - b[0]) * c.S.asp * .60, ry: (b[3] - b[1]) * .95, core: .72, dx: sx.x, dy: Math.abs(sx.x) * .2 }]; if (shake > .02) { c.eye.sy = Math.sin(t * 70) * shake * .004; } else c.eye.sy = 0;
+    let n = 0; for (const k of tags) { if (k.wait > 0) { k.wait -= dt; continue; } if (k.gone) { k.gone += dt; if (k.gone > .5) { k.z -= dt * (.25 + (k.gone - .5)); } continue; } k.vz -= 3.4 * dt; k.z += k.vz * dt; if (!k.on) { const f = Math.min(1, dt * 3.2); k.x += (k.tx - k.x) * f; k.y += (k.ty - k.y) * f; k.a += k.spin * dt; } else { k.x += (k.tx - k.x) * dt * 14; k.y += (k.ty - k.y) * dt * 14; } if (k.z < k.rest) { if (!k.on) { k.on = 1; n++; } k.z = k.rest; k.vz = k.vz < -.5 ? -k.vz * .22 : 0; } }
+    heard -= dt; if (n && heard <= 0) { heard = .028; c.snd.play(['tag1', 'tag2', 'tag3'], { gain: Math.min(.55, .16 + n * .05), rate: .9 + Math.random() * .4, pan: (Math.random() - .5) * .5, wet: .2 }); }
+  },
+  draw(_, t) {
+    const g = c.g, cam = c.cam(), P = tray, U = norm(P.u), V = norm(P.v), list = [], low = [], off = sx.x * 2.2; if (card_) g.decal(card_, c.box('card'));
+    for (const k of tags) { if (k.wait > 0 || k.z < -.05) continue; const m = add(P.at(k.x, k.y, k.z), U, off), ca = Math.cos(k.a), sa = Math.sin(k.a), wob = k.on ? 1 : 2.4, u0 = add(mul(U, ca), V, sa), v0 = add(mul(U, -sa), V, ca), nn = norm(add(add(P.n, u0, k.tilt[0] * wob), v0, k.tilt[1] * wob)), u = mul(norm(add(u0, P.n, -k.tilt[0] * wob)), TW * big), v = mul(norm(add(v0, P.n, -k.tilt[1] * wob)), TH * big), l = c.lit(m, nn, .62), s = Math.pow(Math.max(0, Math.sin(k.tilt[0] * 9 + k.tilt[1] * 7 + sx.x * 160 + t * .25)), 14) * 1.1; const fade = k.gone > .5 ? Math.max(0, 1 + k.z / .05) : 1; (k.z < 0 ? low : list).push([k.z, card(m, u, v, [l[0] + s * c.S.red, l[1] + s * .012, l[2] + s * .016], fade, [k.k % 2 * .5, (k.k >> 1) * .5, .5, .5])]); }
+    if (list.length) { const w = Math.min(1, list.length / 60); g.cards(soft(g), cam, [card(P.at(0, 0, .001), mul(P.u, 1.05), mul(P.v, 1.05), [0, 0, 0], .30 * w)]); } list.sort((a, b) => a[0] - b[0]); g.cards(tex, cam, [...low, ...list].map(a => a[1]));
+    const f = c.plate_.parts.jaw; if (f && jaw.x > .004) { const n = f.tex.length - 1, i = Math.min(n - .0001, Math.max(0, jaw.x) * n), a = Math.floor(i); g.plate(f.tex[a], { crop: f.crop, b: f.tex[a + 1] || f.tex[a], mix: i - a }); }
+  },
+  get state() { return { st, tags: tags.filter(t => !t.gone).length, on: tags.filter(t => t.on).length, job, jaw: jaw.x, energy }; }, _type: s => start(s), _shake: shaken, _shut: () => { jaw.to = 1; shut(); },
+};

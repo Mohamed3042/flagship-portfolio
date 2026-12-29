@@ -1,0 +1,155 @@
+{
+ "v": 1,
+ "about": "Works that have a machine on this bench but are not in ../works/works.json yet. As soon as the list knows one, the list wins (also show:false).",
+ "order": [
+  "mk-farm",
+  "mk-cinema",
+  "mk-cleaner"
+ ],
+ "works": {
+  "mk-farm": {
+   "kind": "app",
+   "show": true,
+   "name": {
+    "en": "MK Farm",
+    "ar": "MK Farm"
+   },
+   "line": {
+    "en": "A sheep farm's whole day, in Arabic, on one phone.",
+    "ar": "يوم المزرعة كله، بالعربي، على تليفون واحد."
+   },
+   "link": "https://mohamed3042.github.io/mk-farm-prototype/",
+   "poster": "",
+   "loop": "",
+   "film": "",
+   "proof": []
+  },
+  "mk-cinema": {
+   "kind": "site",
+   "show": true,
+   "name": {
+    "en": "MK Cinema",
+    "ar": "MK Cinema"
+   },
+   "line": {
+    "en": "A dark hall. The only light in it is the film.",
+    "ar": "قاعة ضلمة، والنور الوحيد فيها هو الفيلم."
+   },
+   "link": "https://mohamed3042.github.io/mk-cinema/?demo",
+   "poster": "",
+   "loop": "",
+   "film": "",
+   "proof": []
+  },
+  "mk-cleaner": {
+   "kind": "app",
+   "show": true,
+   "name": {
+    "en": "MK Cleaner",
+    "ar": "MK Cleaner"
+   },
+   "line": {
+    "en": "Shows what eats the disk and what can go safely.",
+    "ar": "يوريك إيه اللي واكل المساحة، وإيه اللي يمشي بأمان."
+   },
+   "link": "",
+   "poster": "",
+   "loop": "",
+   "film": "",
+   "proof": []
+  }
+ },
+ "films": {
+  "job-orbit": {
+   "line": {
+    "en": "The job hunt bursts into pieces, far out in space.",
+    "ar": "البحث عن وظيفة ينفجر قطعًا في الفضاء."
+   },
+   "length": "2:00"
+  },
+  "montage-pro": {
+   "line": {
+    "en": "A cutting room at night, from the first clip to the last.",
+    "ar": "غرفة مونتاج في الليل، من أول لقطة إلى آخر لقطة."
+   },
+   "length": "2:45"
+  },
+  "mk-voice": {
+   "line": {
+    "en": "Nine dark rooms: a vase that is two faces, a bulging floor.",
+    "ar": "تسع غرف مظلمة: مزهرية هي في الحقيقة وجهان، وأرض تنتفخ."
+   },
+   "length": "1:30"
+  },
+  "mk-tones": {
+   "line": {
+    "en": "Somebody hums, and the hum turns into notes.",
+    "ar": "شخص يدندن، فتتحوّل الدندنة إلى نوتات."
+   },
+   "length": "2:15"
+  },
+  "ess": {
+   "line": {
+    "en": "An offer goes up like a building: plan, scaffolding, stamp.",
+    "ar": "عرض يُبنى كما يُبنى بيت: مخطط، ثم سقالة، ثم ختم."
+   },
+   "length": "2:30"
+  },
+  "mk-editor": {
+   "line": {
+    "en": "A flat sheet folds itself into a box of basil.",
+    "ar": "ورقة مسطّحة تنطوي وحدها، فتصير علبة ريحان."
+   },
+   "length": "1:45"
+  },
+  "mk-suite": {
+   "line": {
+    "en": "Eighteen small pictures on a wall, and each is an app.",
+    "ar": "ثماني عشرة صورة على جدار، وكل صورة تطبيق."
+   },
+   "length": "3:00"
+  },
+  "mk-downloader": {
+   "line": {
+    "en": "One file comes in over sixteen lines at once.",
+    "ar": "ملف واحد ينزل على ستة عشر خطًا في وقت واحد."
+   },
+   "length": "2:15"
+  },
+  "mk-business-os": {
+   "line": {
+    "en": "An office with a sunrise, spotlights and a safe inside.",
+    "ar": "مكتب في داخله شروق وكشّافات وخزنة."
+   },
+   "length": "2:30"
+  },
+  "talent-atlas": {
+   "line": {
+    "en": "A hiring desk, page by page, until a person decides.",
+    "ar": "مكتب توظيف، صفحةً بعد صفحة، حتى يقرّر إنسان."
+   },
+   "length": "2:05"
+  },
+  "mk-marketplace": {
+   "line": {
+    "en": "A phone lies under a magnifying glass before it changes hands.",
+    "ar": "هاتف تحت العدسة المكبّرة قبل أن ينتقل إلى صاحب جديد."
+   },
+   "length": "2:15"
+  },
+  "mk-educate": {
+   "line": {
+    "en": "A teacher's notebook fills up in Arabic, line by line.",
+    "ar": "دفتر معلّم يمتلئ بالعربية سطرًا بعد سطر."
+   },
+   "length": "2:30"
+  },
+  "cake-studio": {
+   "line": {
+    "en": "A graduation photo gets printed to go on a cake.",
+    "ar": "صورة تخرّج تُطبع لتوضع على كيكة."
+   },
+   "length": "3:30"
+  }
+ }
+}

@@ -1,0 +1,50 @@
+// The films. One strip, every film a picture on it; you pull it through the gate by hand. What stands in the gate plays on the screen; touch the screen and the whole film runs.
+import { plane, bounds, inBox, canvas, image, film, cover, white, mix, bear, cast } from './kit.js';
+import { project } from '../gl.js';
+let c, list, s, v, held, last, vid, still, whole, over, bed, gate, base, holes, idle, shown, tick, screen, dark, pics, moved, first, wait;
+const at = () => c.clamp(Math.round(s), 0, list.length - 1), cur = () => list[at()], LEN = () => c.tall ? .148 : .176;   // one picture with its edge, in metres
+function strip() {                                          // the bare film: nearly black, with holes along both edges
+  const e = canvas(256, 256), x = e.getContext('2d'); x.fillStyle = 'rgb(26,15,14)'; x.fillRect(0, 0, 256, 256); x.fillStyle = '#fff'; const tall = c.tall; for (let i = 0; i < 4; i++) for (const k of [0, 1]) { x.beginPath(); const a = 18 + i * 64, b = k ? 226 : 10; tall ? x.roundRect(k ? 230 : 8, a, 18, 28, 5) : x.roundRect(a, b, 28, 20, 5); x.fill(); } return c.g.colour(e, null, true);
+}
+function show(now) {                                        // the film in the gate goes to the screen
+  const w = cur(); if (!w || shown === w.id && !now) return; shown = w.id; whole = false; vid?.stop(); vid = null; still = null; const id = w.id; image(c.g, w.poster).then(t => { if (shown === id) still = t; }); if (w.loop && !c.quiet) { vid = film(c.g, w.loop, { bad() { vid = null; } }); vid.play(); }
+  c.trace('films', { id }); c.sayLabel(c.T.films.of(at() + 1, list.length)); const cr = w.credit && (w.credit[c.L] || w.credit.en); c.turns([w.title, w.says || w.title, c.T.films.play, ...(cr ? [cr] : [])], 3600); document.title = `${w.title}. ${c.T.bench.name}`; if (history.replaceState) history.replaceState(history.state, '', '#film/' + id); hands();
+}
+function hands() {
+  document.querySelectorAll('#hands > *').forEach(e => e.remove()); const w = cur(); if (!w) return; c.hand('screen', `${c.T.films.screen}: ${w.title}`, 'screen', () => play(), w.film || w.link); c.hand('prev', c.T.films.prev, () => half(0), () => go(-1)); c.hand('next', c.T.films.next, () => half(1), () => go(1)); if (w.link) c.hand('label', `${c.T.ui.open} ${w.title}`, 'label', null, w.link);
+}
+const half = k => { const b = bounds(c.box('strip')), m = (b[0] + b[2]) / 2; return k ? [[m, b[1]], [b[2], b[3]]] : [[b[0], b[1]], [m, b[3]]]; }, go = d => { wait = at() + d; v = 0; };
+async function play() {
+  const w = cur(); if (!w) return; if (whole) { whole = false; shown = ''; show(true); return; } const url = w.film || w.link; if (!url || !/\.(mp4|webm|m4v)(\?|$)/i.test(url)) { if (w.link) location.href = w.link; return; }
+  vid?.stop(); whole = true; vid = film(c.g, url, { muted: c.snd.state() === 'off', loop: false, bad() { c.say(c.T.films.no); whole = false; vid = null; c.later(1500, () => { shown = ''; show(true); }); } }); vid.v.addEventListener('ended', () => { if (!over && whole) { whole = false; shown = ''; show(true); } }); vid.play(); c.turns([w.title, c.T.films.stop], 5000); c.snd.play('switch', { gain: .6 });
+}
+export default {
+  plate: () => 'films', title: () => c?.T.bench.films || 'Films',
+  async enter(ctx, r) {
+    c = ctx; over = false; held = false; last = null; v = 0; whole = false; shown = ''; idle = 0; tick = 0; dark = 0; vid = null; still = null; moved = 0; wait = null; pics = new Map(); list = []; s = 0; first = r; bed = plane([0, 1, 2, 3].map(i => c.pos('strip', i))); base = strip(); const h = c.here + 'sounds/'; c.snd.have({ tick: h + 'tick.mp3', switch: h + 'switch.mp3', reel: h + 'reel.mp3' }); c.say(c.T.films.pull); if (c.works.films) this.works();
+  },
+  works() { list = c.works.reel; if (!list.length) return c.go('', { push: false }); const id = (first || '').split('/')[1] || (first === 'films' ? c.store.get().films?.id : ''), i = list.findIndex(w => w.id === id); s = Math.max(0, i); if (i < 0 && !c.quiet) { s = Math.min(3, list.length - 1); wait = 0; } show(); },
+  leave() { over = true; vid?.stop(); vid = null; c.g.drop(base); },
+  down(_, p) { if (whole && inBox(p, c.box('screen'))) return; const b = bounds(c.box('strip')); if (p.x > b[0] - .04 && p.x < b[2] + .04 && p.y > b[1] - .05 && p.y < b[3] + .06) { held = true; last = p; v = 0; idle = 0; wait = null; c.snd.play('tick', { gain: .25 }); } else if (!inBox(p, c.box('screen'))) { c.ring(p.x, p.y, .7); c.snd.play('drip', { gain: .25 }); } },
+  move(_, p, on) { if (!on) { if (c.fine) c.cursor(inBox(p, c.box('screen')) ? 'pointer' : inBox(p, c.box('strip'), .03) ? 'grab' : ''); return; } if (!held) return; const q = c.box('strip'), px = c.tall ? (p.y - last.y) / ((q[3][1] - q[0][1])) * bed.h * 2 : (p.x - last.x) / (q[1][0] - q[0][0]) * bed.w * 2, d = -px / LEN(), dt = Math.max(4, p.t - last.t) / 1000; s = c.clamp(s + d, -.45, list.length - .55); v = v * .6 + d / dt * .4; last = p; idle = 0; moved = 1; },
+  up(_, p) { if (held) { held = false; if (p.tap) { const q = c.box('strip'), k = c.tall ? ((p.y - (q[0][1] + q[3][1]) / 2) / (q[3][1] - q[0][1]) * bed.h * 2) / LEN() : ((p.x - (q[0][0] + q[1][0]) / 2) / (q[1][0] - q[0][0]) * bed.w * 2) / LEN(); if (Math.abs(k) > .5) wait = c.clamp(Math.round(s + k), 0, list.length - 1); v = 0; } } else if (p.tap && inBox(p, c.box('screen'))) play(); },
+  wheel(_, e) { v = c.clamp(v + (e.deltaY + e.deltaX) * .02, -26, 26); idle = 0; wait = null; }, key(_, e) { const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (d) { e.preventDefault(); go(d); } else if (e.key === ' ' && document.activeElement === document.body) { e.preventDefault(); play(); } },
+  frame(_, dt) {
+    if (!list.length) return; const was = Math.floor(s * 2 + .5); if (wait != null) { wait = c.clamp(wait, 0, list.length - 1); s += (wait - s) * (1 - Math.exp(-dt * 7)); if (Math.abs(wait - s) < .004) { s = wait; wait = null; } } else if (!held) { s += v * dt; v *= Math.exp(-dt * 2.6); if (Math.abs(v) < 1.6) { const to = at(); s += (to - s) * (1 - Math.exp(-dt * 9)); v *= .8; } if (s < 0 || s > list.length - 1) { s += (c.clamp(s, 0, list.length - 1) - s) * (1 - Math.exp(-dt * 12)); v *= .8; } }
+    const n = Math.floor(s * 2 + .5); tick -= dt; if (n !== was && tick < 0) { tick = .035; c.snd.play('tick', { gain: .22, rate: .95 + Math.random() * .2, wet: .1 }); } idle = held || Math.abs(v) > .7 || wait != null ? 0 : idle + dt; if (idle > .28) show(); dark += ((vid?.tex || whole ? 1 : .55) - dark) * (1 - Math.exp(-dt * 2)); const m = vid?.tex ? vid.mean : still?.mean || [.1, .1, .1], e = bear(m, whole ? .42 : .2, whole ? .6 : .4, 1), b = Math.max(...m) * e; this.ex = c.lerp(this.ex ?? e, e, Math.min(1, dt * 2.5)); c.S.red = c.lerp(c.S.red, 1.1 - (whole ? .95 : .15) * dark, dt * 3); c.S.ember = .3 + b; c.S.cold = .30; const q = bounds(c.box('screen')); c.S.pool = { x: (q[0] + q[2]) / 2, y: q[3] + .05, r: (q[2] - q[0]) * c.S.asp * (whole ? .75 : .46), k: (whole ? 1.7 : .8) * Math.min(1, b * 3), c: cast(m) };
+    const z = whole ? Math.min(c.tall ? 1.42 : 1.5, .96 / Math.max((q[2] - q[0]) / (c.S.view[2] * c.eye.z), (q[3] - q[1]) / (c.S.view[3] * c.eye.z))) : 1; c.eye.tz = Math.max(1, z); c.eye.tx = whole ? (q[0] + q[2]) / 2 : .5; c.eye.ty = whole ? (q[1] + q[3]) / 2 : .5;
+  },
+  draw() {
+    const g = c.g, cam = c.cam(), tall = c.tall, L = LEN(), half_ = tall ? bed.h : bed.w, wide = tall ? bed.w : bed.h, gh = (tall ? .130 : .150) / 2, bar = .013, open = tall ? .82 : .74, quad = (a, b, k = 1) => (tall ? [[-k, a], [k, a], [k, b], [-k, b]] : [[a, -k], [b, -k], [b, k], [a, k]]).map(([x, y]) => project(cam, bed.at(x, -y, .0006))).map(q => [q[0], q[1]]);
+    const spans = [[-half_, -gh - bar, 1], [-gh, gh, open], [gh + bar, half_, 1]];     // before the gate, in it, after it: the steel frame lies over the film
+    const span = (a, b, fn) => { for (const [x, y, k] of spans) { const p = Math.max(a, x), q = Math.min(b, y); if (q - p > .0004) fn(p, q, k); } }, mid = Math.floor(s), N = Math.ceil(half_ / L) + 1;
+    for (let i = mid - N; i <= mid + N + 1; i++) {
+      const a = (i - s) * L - L / 2; if (i < 0 || i >= list.length) { if (list.length && (i === -1 || i === list.length || i === -2 || i === list.length + 1)) span(a, a + L, (p, q, k) => { const u0 = (p - a) / L, du = (q - p) / L, uv = tall ? [.5 - k / 2, u0, k, du] : [u0, .5 - k / 2, du, k]; g.decal(base, quad(p / half_, q / half_, k), { uv }); }); continue; }
+      const w = list[i]; if (!pics.has(w.id) && Math.abs(i - s) < N + 3) { pics.set(w.id, null); image(g, w.poster).then(t => pics.set(w.id, t)); } const im = pics.get(w.id);
+      span(a, a + L, (p, q, k) => { const u0 = (p - a) / L, du = (q - p) / L; g.decal(base, quad(p / half_, q / half_, k), { uv: tall ? [.5 - k / 2, u0, k, du] : [u0, .5 - k / 2, du, k] }); });
+      const e = .008, IW = tall ? wide * 2 * .80 : L - e * 2, IH = tall ? L - e * 2 : wide * 2 * .78, kk = tall ? .80 : .78; if (im) { const uv = cover(im.asp, IW / IH); span(a + e, a + L - e, (p, q, k) => { const u0 = (p - a - e) / (L - e * 2), du = (q - p) / (L - e * 2), m = Math.min(1, k / kk), o = (1 - m) / 2, inGate = k < 1, b = (inGate ? 1.4 : .62) * bear(im.mean); g.decal(im, quad(p / half_, q / half_, Math.min(k, kk)), { light: true, tint: [b, b, b], uv: tall ? [uv[0] + uv[2] * o, uv[1] + uv[3] * u0, uv[2] * m, uv[3] * du] : [uv[0] + uv[2] * u0, uv[1] + uv[3] * o, uv[2] * du, uv[3] * m] }); }); }
+    }
+    const x = vid?.pull() || still; if (x) { const a = vid?.tex === x ? vid.asp : x.asp || 16 / 9, k = (whole ? 1.3 : 1) * (this.ex ?? 1), S = c.box('screen'); if (a < 1.2) { const f = a / (16 / 9), l = (u) => mix(S[0], S[1], .5 + u * f / 2), r = u => mix(S[3], S[2], .5 + u * f / 2); g.decal(x, [l(-1), l(1), r(1), r(-1)], { light: true, tint: [k, k, k] }); } else g.decal(x, S, { light: true, tint: [k, k, k], uv: cover(a, 16 / 9) }); }
+  },
+  get state() { return { s, v, id: cur()?.id, whole, n: list.length, t: vid?.v.currentTime || 0 }; }, _go: i => { wait = i; }, _play: play,
+};
