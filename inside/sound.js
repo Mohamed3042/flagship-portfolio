@@ -1,0 +1,25 @@
+// What the place sounds like, made here from nothing but waves and noise: the hum of the lamp, the hot edge of the hole, the belt, the machine.
+// Silent until somebody presses Sound; the same button turns it off again.
+export class Sound {
+  constructor() { this.on = false; }
+  async start() {
+    if (!this.c) {
+      const c = (this.c = new (window.AudioContext || window.webkitAudioContext)()), out = (this.out = c.createGain()); out.gain.value = 0; const soft = c.createDynamicsCompressor(); out.connect(soft).connect(c.destination);
+      const buf = c.createBuffer(1, c.sampleRate * 3, c.sampleRate), d = buf.getChannelData(0); let b = 0; for (let i = 0; i < d.length; i++) { const w = Math.random() * 2 - 1; b = (b + 0.03 * w) / 1.03; d[i] = w * 0.25 + b * 4; } for (let i = 0; i < 4000; i++) { const k = i / 4000; d[i] = d[i] * k + d[d.length - 4000 + i] * (1 - k); } this.noise = buf;
+      const voice = (type, freq, q, level) => { const s = c.createBufferSource(); s.buffer = buf; s.loop = true; s.loopEnd = 3 - 4000 / c.sampleRate; const f = c.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q; const g = c.createGain(); g.gain.value = level; s.connect(f).connect(g).connect(out); s.start(); return { f, g }; };
+      this.room = voice("lowpass", 130, 0.5, 0.10); this.edge = voice("bandpass", 2600, 0.7, 0); this.belt = voice("bandpass", 210, 1.1, 0); this.gears = voice("bandpass", 740, 3.5, 0);
+      this.hum = c.createGain(); this.hum.gain.value = 0; const low = c.createBiquadFilter(); low.type = "lowpass"; low.frequency.value = 620; this.hum.connect(low).connect(out); for (const [f, v] of [[50, 0.32], [100.3, 0.3], [149.6, 0.16], [200.8, 0.12], [300.9, 0.13], [451.7, 0.07]]) { const o = c.createOscillator(), g = c.createGain(); o.type = f < 60 ? "sine" : "triangle"; o.frequency.value = f; g.gain.value = v; o.connect(g).connect(this.hum); o.start(); }
+      this.motor = c.createOscillator(); this.motor.type = "sawtooth"; this.motor.frequency.value = 38; this.mg = c.createGain(); this.mg.gain.value = 0; const ml = c.createBiquadFilter(); ml.type = "lowpass"; ml.frequency.value = 520; this.motor.connect(ml).connect(this.mg).connect(out); this.motor.start();
+      const beat = c.createOscillator(), depth = c.createGain(); beat.frequency.value = 5.2; depth.gain.value = 0.45; const wheel = c.createGain(); wheel.gain.value = 0.55; beat.connect(depth).connect(wheel.gain); this.gears.g.disconnect(); this.gears.g.connect(wheel).connect(out); beat.start();      // teeth that come and go
+      const click = c.createBuffer(1, c.sampleRate * 2, c.sampleRate), k = click.getChannelData(0); for (let n = 0; n < 16; n++) { const at = Math.floor((n / 8 + (n % 2 ? 0.006 : 0)) * c.sampleRate), loud = n % 4 ? 0.35 + 0.2 * Math.random() : 0.9, tone = 1900 + 500 * Math.random(); for (let i = 0; i < 2600 && at + i < k.length; i++) { const t = i / c.sampleRate; k[at + i] += loud * (Math.sin(6.2832 * tone * t) * Math.exp(-t * 260) + 0.7 * Math.sin(6.2832 * tone * 0.37 * t) * Math.exp(-t * 120) + (Math.random() - 0.5) * Math.exp(-t * 900)); } }      // a pawl on a ratchet, eight times a second
+      const cs = c.createBufferSource(); cs.buffer = click; cs.loop = true; this.pawl = c.createGain(); this.pawl.gain.value = 0; cs.connect(this.pawl).connect(out); cs.start();
+    }
+    await this.c.resume(); this.on = true; this.out.gain.setTargetAtTime(0.75, this.c.currentTime, 0.4);
+  }
+  stop() { this.on = false; if (!this.c) return; this.out.gain.setTargetAtTime(0, this.c.currentTime, 0.12); setTimeout(() => this.on || this.c.suspend(), 700); }
+  // in every picture: how bright the beam is, how fast it moves, how fast the belt runs, whether the machine runs
+  tick(beam, hand, belt, run) { if (!this.on) return; const t = this.c.currentTime, to = (p, v, k = 0.08) => p.setTargetAtTime(v, t, k); to(this.hum.gain, 0.16 * beam); to(this.edge.g.gain, 0.05 * beam + 0.34 * beam * Math.min(1, hand)); to(this.belt.g.gain, 0.8 * Math.min(1, belt)); to(this.belt.f.frequency, 120 + 260 * Math.min(1, belt)); to(this.gears.g.gain, run ? 0.75 : 0, 0.25); to(this.pawl.gain, run ? 0.11 : 0, 0.35); to(this.mg.gain, run ? 0.085 : 0, 0.3); to(this.motor.frequency, run ? 46 : 26, 0.5); }
+  // a heavy thing comes to rest on the belt; the name is struck
+  land() { if (!this.on) return; const c = this.c, t = c.currentTime, o = c.createOscillator(), g = c.createGain(); o.frequency.setValueAtTime(92, t); o.frequency.exponentialRampToValueAtTime(34, t + 0.22); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.7, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.55); o.connect(g).connect(this.out); o.start(t); o.stop(t + 0.6);
+    const n = c.createBufferSource(), f = c.createBiquadFilter(), h = c.createGain(); n.buffer = this.noise; f.type = "bandpass"; f.frequency.value = 1500; f.Q.value = 1.4; h.gain.setValueAtTime(0.35, t); h.gain.exponentialRampToValueAtTime(0.0001, t + 0.12); n.connect(f).connect(h).connect(this.out); n.start(t, Math.random() * 2, 0.15); }
+}
