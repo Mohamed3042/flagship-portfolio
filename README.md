@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://mohamed3042.github.io/flagship-portfolio/"><img src="readme/hero.webp" width="100%" alt="A white page with my name on it. One letter swells, turns into black liquid and eats the page, until only a black sea is left. Then everything runs back into its letters."></a>
+  <a href="https://mohamed3042.github.io/flagship-portfolio/"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/front/hero-still.webp"><img src="readme/hero.webp" width="100%" alt="A white page with my name on it. One letter swells, turns into black liquid and eats the page, until only a black sea is left. Then everything runs back into its letters."></picture></a>
 </p>
 
 <h1 align="center">Mohamed Mahmoud</h1>
@@ -12,54 +12,35 @@
   <a href="https://mohamed3042.github.io/flagship-portfolio/ink/ar.html">عربي</a>
 </p>
 
-<br>
+<h2><img src="docs/front/h-way.webp" width="360" alt="From the first tap"></h2>
 
 <p align="center">
-  <img src="readme/journey.webp" width="440" alt="The whole way on a phone. A finger taps Job Orbit on the white page and the ink takes the page. Set a light down: something under the sand carries it off and brings back the words a job that fits you. Then a match is struck, a wall of doors opens, one film plays, and the white page comes back.">
+  <picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/front/journey-still.webp"><img src="docs/front/journey.webp" width="440" alt="The whole way on a phone, let into black iron. A finger taps Job Orbit on the white page and the ink takes the page. Set a light down: something under the sand carries it off and brings back the words a job that fits you. Then a match is struck, a wall of doors opens, one film plays, and the white page comes back."></picture>
 </p>
 
-<p align="center"><sub>From the first tap to the last, on a phone.</sub></p>
+<h2><img src="docs/front/h-close.webp" width="196" alt="Up close"></h2>
 
-<br>
+<img src="docs/front/doors.jpg" width="100%" alt="A black corridor over black water, let into dark iron with a red light on its edge. Light falls through a long row of narrow doors, and somebody stands in one of them.">
 
-<p align="center">
-  <img src="readme/doors.webp" width="100%" alt="A black corridor over black water. Light falls through a long row of narrow doors, and somebody stands in one of them.">
-</p>
+Every film waits behind a door.
 
-<p align="center"><sub>Every film waits behind a door.</sub></p>
+<picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/front/voice-still.webp"><img src="docs/front/voice.webp" width="100%" alt="Black water, then spikes rise out of it in time with a voice, and the words appear one after the other: This is still me."></picture>
 
-<br>
+Hold it, and it speaks.
 
-<p align="center">
-  <img src="readme/voice.webp" width="100%" alt="Black water, then spikes rise out of it in time with a voice, and the words appear one after the other: This is still me.">
-</p>
+<img src="docs/front/matter.jpg" width="100%" alt="Close: the black liquid stands up in long sharp spikes out of a white pool, seen low over the iron it lies in.">
 
-<p align="center"><sub>Hold it, and it speaks.</sub></p>
+<img src="docs/front/phone.jpg" width="100%" alt="Three upright pictures from a phone: a black record with a glowing needle, black knitting with one loose thread in front of red light, and something heavy under wet black that breathes beside a door left ajar.">
 
-<br>
+<h2><img src="docs/front/h-inside.webp" width="156" alt="Inside"></h2>
 
-<p align="center">
-  <img src="readme/matter.webp" width="100%" alt="Close-up of the black liquid: it stands up in long sharp spikes out of a white pool.">
-</p>
+<picture>
+  <source media="(max-width: 767px)" srcset="docs/front/inside-phone.jpg">
+  <img src="docs/front/inside.jpg" width="100%" alt="How it works: a white page with my name; touch a line and it wakes up; the ink takes the page; a work rises out of it. Then it all runs back into its letters. One drawing, no film">
+</picture>
 
-<p align="center"><sub>The same ink, up close.</sub></p>
+Plain files, no framework. The source is in [`ink/`](ink). Without a graphics card, without a script or with less motion it is a page you can read, in English and Arabic.
 
-<br>
+---
 
-<p align="center">
-  <img src="readme/phone.webp" width="100%" alt="Three upright pictures from a phone, side by side on black: a black record with a glowing needle, black knitting with one loose thread in front of red light, and something heavy under wet black that breathes beside a door left ajar.">
-</p>
-
-<p align="center"><sub>Upright, it is a different picture, not a smaller one.</sub></p>
-
-<br>
-
-### How it is built
-
-Plain files. No framework, no build step. One WebGL scene draws the ink, and every work is a chapter of it.
-
-Without a script, without a graphics card or with reduced motion, it is a page you can read. English and Arabic.
-
-The source is in [`ink/`](ink).
-
-<sub>Also in this repo: [the earlier site](https://mohamed3042.github.io/flagship-portfolio/en/start/?old) · [the glass World](https://mohamed3042.github.io/flagship-portfolio/en/world) · [thirteen scroll worlds](https://mohamed3042.github.io/flagship-portfolio/worlds/)</sub>
+Also here: [the earlier site](https://mohamed3042.github.io/flagship-portfolio/en/start/?old) · [the glass World](https://mohamed3042.github.io/flagship-portfolio/en/world) · [thirteen scroll worlds](https://mohamed3042.github.io/flagship-portfolio/worlds/)
