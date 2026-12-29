@@ -1,0 +1,70 @@
+@font-face { font-family: "Stix House"; src: url(fonts/stix-latin.woff2) format("woff2"); font-weight: 400 700; font-display: block; }
+@font-face { font-family: "Amiri House"; src: url(fonts/amiri-arabic.woff2) format("woff2"); font-display: block; }
+:root { color-scheme: dark; --paper: #d9d2c4; --red: #b00008; }
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; background: #06070a; color: var(--paper); overflow: hidden; overscroll-behavior: none; -webkit-text-size-adjust: 100%; }
+#night { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+/* The first picture: a still of the house, there before anything else is. The living one fades in over it. */
+#first { position: fixed; inset: 0; background: #06070a url(first-wide.webp) center / cover no-repeat; }
+@media (max-aspect-ratio: 4/5) { #first { background-image: url(first-tall.webp); } }
+[lang="ar"] #first { background-image: url(first-wide-ar.webp); }
+@media (max-aspect-ratio: 4/5) { [lang="ar"] #first { background-image: url(first-tall-ar.webp); } }
+#night { opacity: 0; transition: opacity .7s; }
+.alive #night { opacity: 1; }
+.deep #first { display: none; }
+.nojs { position: relative; padding: 12vh 24px 0; max-width: 40rem; margin: 0 auto; font-family: "Stix House", "Amiri House", serif; }
+.nojs a { color: inherit; }
+/* Whose house it is. On the wall and on the plate his name is paint and engraving; here it stands for screen readers, and the keyboard finds the plate. */
+#whose { font-family: "Stix House", "Amiri House", serif; }
+#whose h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; font-weight: 400; line-height: 1.25; }
+#whose a { color: var(--paper); text-underline-offset: 5px; }
+#ring { position: fixed; z-index: 2; left: 14px; top: 14px; padding: 12px 18px; background: rgba(6, 7, 10, .8); clip-path: inset(50%); }
+#ring:focus-visible { clip-path: none; outline: 2px solid var(--paper); }
+[dir=rtl] #ring { left: auto; right: 14px; }
+#write { display: none; padding: 12px 0; font-size: 1.15rem; }
+.plain #whose { position: relative; max-width: 66rem; margin: -5rem auto 0; padding: 0 24px 6px; }
+.plain #whose h1 { position: static; width: auto; height: auto; clip-path: none; font-size: clamp(2.3rem, 7vw, 3.6rem); }
+.plain #ring { display: none; }
+.plain #write { display: inline-block; }
+/* The real links lie on their windows: for the keyboard, for screen readers, for search and for a new tab. */
+#house a { position: fixed; left: 0; top: 0; width: 1px; height: 1px; transform-origin: 0 0; color: transparent; overflow: hidden; pointer-events: none; }
+#house a:focus-visible { outline: 2px solid var(--paper); outline-offset: 4px; }
+#back, #hush { position: fixed; left: calc(14px + env(safe-area-inset-left)); top: calc(14px + env(safe-area-inset-top)); width: 48px; height: 48px; border: 0; border-radius: 50%; background: rgba(6, 7, 10, .55); touch-action: manipulation; cursor: pointer; }
+#back svg, #hush svg { width: 22px; height: 22px; fill: none; stroke: var(--paper); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; display: block; margin: auto; }
+#hush { left: auto; right: calc(14px + env(safe-area-inset-right)); }
+#hush .no, #hush.off .air { display: none; }
+#hush.off .no { display: inline; }
+[dir=rtl] #back { left: auto; right: calc(14px + env(safe-area-inset-right)); }
+[dir=rtl] #back svg { transform: scaleX(-1); }
+[dir=rtl] #hush { right: auto; left: calc(14px + env(safe-area-inset-left)); }
+.plain #back, .plain #hush { display: none; }
+#back:focus-visible, #hush:focus-visible { outline: 2px solid var(--paper); outline-offset: 3px; }
+/* In a room the words stand on paper; here they stand for screen readers, and the link lies on the door, the button on the picture. */
+#room h1, #room p, #room ul { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+#door, #film { position: fixed; color: transparent; background: none; border: 0; font-size: 1px; overflow: hidden; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+#film { pointer-events: none; }
+#door:focus-visible, #film:focus-visible { outline: 1.5px solid var(--paper); outline-offset: 3px; }
+/* The plate with the bells: the names are drawn in the brass, the real links lie over them, the page scrolls them. */
+#bells { position: fixed; inset: 0; overflow: hidden auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+#bells::-webkit-scrollbar { display: none; }
+#bells a, #bells h2, #bells i { position: absolute; color: transparent; font: 400 15px serif; overflow: hidden; -webkit-tap-highlight-color: transparent; touch-action: pan-y; }
+#bells i { width: 1px; height: 1px; }
+#bells a:focus-visible { outline: 1.5px solid var(--paper); outline-offset: -3px; }
+#back, #hush { z-index: 2; }
+.reel { position: fixed; left: 0; bottom: 0; width: 1px; height: 1px; opacity: .01; pointer-events: none; }
+/* The pictures of a room did not come: its words and its link stand under the window. */
+.bare #room { position: fixed; inset: auto 0 calc(22px + env(safe-area-inset-bottom)); padding: 0 24px; text-align: center; font-family: "Stix House", "Amiri House", serif; }
+.bare #room h1, .bare #room p { position: static; width: auto; height: auto; clip-path: none; white-space: normal; font-weight: 400; font-size: 1.05rem; line-height: 1.5; }
+.bare #room h1 { font-size: 1.7rem; }
+.bare #door { position: static !important; display: inline-block; width: auto !important; height: auto !important; visibility: visible !important; padding: 12px 18px; font-size: 1.05rem; color: var(--paper); text-underline-offset: 5px; }
+.bare #film { display: none; }
+/* No WebGL, or a card that gave up: the house as a still, and under it every name with its line and its link. */
+.plain, .plain body { height: auto; overflow: visible; overscroll-behavior: auto; }
+.plain #night { display: none; }
+.plain #first { position: relative; inset: auto; height: 62vh; background-position: 50% 78%; }
+.plain #first::after { content: ""; position: absolute; inset: 40% 0 0; background: linear-gradient(#06070a00, #06070a); }
+.plain #house { max-width: 66rem; margin: 0 auto; padding: 20px 24px 14vh; columns: 19rem; column-gap: 56px; font-family: "Stix House", "Amiri House", serif; }
+.plain #house a { position: static; display: block; width: auto; height: auto; transform: none !important; color: var(--paper); pointer-events: auto; padding: 11px 0; text-decoration: none; break-inside: avoid; font-size: 1.28rem; line-height: 1.3; }
+.plain #house a small { display: block; font-size: .94rem; line-height: 1.45; opacity: .66; }
+.plain #house a:hover { color: #fff; }
+.plain #house a:focus-visible { outline: 1.5px solid var(--paper); outline-offset: 4px; }

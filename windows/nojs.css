@@ -1,0 +1,9 @@
+/* Without JavaScript the page looks like the one without WebGL (.plain in page.css): the still of the house, his name, the way to write to him, the way to his works. */
+html, body { height: auto; overflow: visible; }
+#night, #hush { display: none; }
+#first { position: relative; inset: auto; height: 62vh; background-position: 50% 78%; }
+#first::after { content: ""; position: absolute; inset: 40% 0 0; background: linear-gradient(#06070a00, #06070a); }
+#whose { position: relative; max-width: 66rem; margin: -5rem auto 0; padding: 0 24px 6px; }
+#whose h1 { position: static; width: auto; height: auto; clip-path: none; font-size: clamp(2.3rem, 7vw, 3.6rem); }
+#whose #write { display: inline-block; }
+.nojs { max-width: 66rem; padding: 18px 24px 14vh; }

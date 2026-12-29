@@ -1,0 +1,28 @@
+{
+  "v": 1,
+  "about": "Works that have a room in this house but are not in ../works/works.json yet. As soon as the list knows one, the list wins (also show:false). after = behind which work it stands.",
+  "works": {
+    "mk-farm": {"after": "talent-atlas", "kind": "app", "show": true, "name": {"en": "MK Farm", "ar": "MK Farm"}, "line": {"en": "A sheep farm's whole day, in Arabic, on one phone.", "ar": "يوم المزرعة كله، بالعربي، على تليفون واحد."}, "link": "https://mohamed3042.github.io/mk-farm-prototype/", "poster": "own/mk-farm.webp", "loop": "own/mk-farm.mp4", "film": "", "proof": [{"en": "54 rules, nine stages", "ar": "54 قاعدة وتسع مراحل", "source": "The product's own description"}, {"en": "4,854 automatic checks", "ar": "4,854 فحص آلي", "source": "The product's own hand-over notes, 25 December 2026"}]},
+    "mk-cinema": {"after": "mk-farm", "kind": "site", "show": true, "name": {"en": "MK Cinema", "ar": "MK Cinema"}, "line": {"en": "A dark hall. The only light in it is the film.", "ar": "قاعة ضلمة، والنور الوحيد فيها هو الفيلم."}, "link": "https://mohamed3042.github.io/mk-cinema/?demo", "poster": "own/mk-cinema.webp", "loop": "own/mk-cinema.mp4", "film": "", "proof": []},
+    "mk-cleaner": {"after": "mk-cinema", "kind": "app", "show": true, "name": {"en": "MK Cleaner", "ar": "MK Cleaner"}, "line": {"en": "Shows what eats the disk and what can go safely.", "ar": "يوريك إيه اللي واكل المساحة، وإيه اللي يمشي بأمان."}, "link": "", "poster": "own/mk-cleaner.webp", "loop": "own/mk-cleaner.mp4", "film": "", "proof": [{"en": "Nothing goes without passing seven steps", "ar": "مفيش حاجة بتمشي قبل ما تعدّي سبع خطوات", "source": "The product's own README"}, {"en": "1,057 automatic checks", "ar": "1,057 فحص آلي", "source": "The product's own hand-over notes, 28 December 2026"}]}
+  },
+  "reels": {
+    "clap": {"loop": "own/clap.mp4"},
+    "drop": {"loop": "own/drop.mp4"},
+    "every-slice": {"loop": "own/every-slice.mp4"},
+    "goha": {"loop": "own/goha.mp4"},
+    "hold-hands": {"loop": "own/hold-hands.mp4"},
+    "kandeel": {"loop": "own/kandeel.mp4"},
+    "macroforge": {"loop": "own/macroforge.mp4"},
+    "nothing-on-tv": {"loop": "own/nothing-on-tv.mp4"},
+    "one-dot": {"loop": "own/one-dot.mp4"},
+    "over-under": {"loop": "own/over-under.mp4"},
+    "rollback": {"loop": "own/rollback.mp4"},
+    "seen": {"loop": "own/seen.mp4"},
+    "the-bee": {"loop": "own/the-bee.mp4"},
+    "the-darkroom": {"loop": "own/the-darkroom.mp4"},
+    "the-lamp": {"loop": "own/the-lamp.mp4"},
+    "the-world": {"loop": "own/the-world.mp4"},
+    "unfortunately": {"loop": "own/unfortunately.mp4"}
+  }
+}
