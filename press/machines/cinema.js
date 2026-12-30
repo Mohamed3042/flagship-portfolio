@@ -8,23 +8,25 @@ function face() {                                           // the gauge: how lo
   const w = 256, a0 = Math.PI * .8, a1 = Math.PI * 2.2, v = byMic() ? Math.min(1, noise * 1.6) : air; dx.fillStyle = '#fff'; dx.fillRect(0, 0, w, w); dx.strokeStyle = '#161212'; dx.lineWidth = 3; for (let i = 0; i <= 20; i++) { const a = a0 + (a1 - a0) * i / 20, r = i % 5 ? 98 : 88; dx.lineWidth = i % 5 ? 2 : 5; dx.beginPath(); dx.moveTo(128 + Math.cos(a) * r, 128 + Math.sin(a) * r); dx.lineTo(128 + Math.cos(a) * 108, 128 + Math.sin(a) * 108); dx.stroke(); }
   dx.fillStyle = '#161212'; dx.font = `600 54px ${c.font}`; dx.textAlign = 'center'; dx.fillText(secs > 0 ? String(Math.floor(secs)) : '', 128, 208); const a = a0 + (a1 - a0) * v; dx.lineCap = 'round'; dx.lineWidth = 7; dx.beginPath(); dx.moveTo(128 - Math.cos(a) * 22, 128 - Math.sin(a) * 22); dx.lineTo(128 + Math.cos(a) * 90, 128 + Math.sin(a) * 90); dx.stroke(); dx.beginPath(); dx.arc(128, 128, 11, 0, 7); dx.fill(); dtex = c.g.colour(dial, dtex, true);
 }
+const ask = () => c.fine ? [c.T.cinema.askMouse] : [c.T.cinema.ask, c.T.cinema.breath];      // the phone reads it in two steps: 15 px letters have no room for both
 function on() { if (st === 'on' || !pick) return; st = 'on'; secs = 0; vid?.play(); c.snd.play('valve', { gain: .7 }); c.say(c.T.cinema.on); }
 function off() {
-  if (st !== 'on') return; st = 'off'; vid?.v.pause(); const s = Math.floor(secs); c.snd.play('exhale', { gain: .8 }); if (s >= 2) { const top = s > best; best = Math.max(best, s); c.trace('mk-cinema', { s: best, id: pick.id }); c.say(top ? c.T.cinema.best(s) : c.T.cinema.off(s)); } c.later(2600, () => { if (st === 'off') { st = 'rest'; secs = 0; next(); c.turns([byMic() ? c.T.cinema.listening : c.T.cinema.ask, c.T.cinema.small]); } });
+  if (st !== 'on') return; st = 'off'; vid?.v.pause(); const s = Math.floor(secs); c.snd.play('exhale', { gain: .8 }); if (s >= 2) { const top = s > best; best = Math.max(best, s); c.trace('mk-cinema', { s: best, id: pick.id }); c.say(top ? c.T.cinema.best(s) : c.T.cinema.off(s)); } c.later(2600, () => { if (st === 'off') { st = 'rest'; secs = 0; next(); c.turns([...(byMic() ? [c.T.cinema.listening] : ask()), c.T.cinema.small]); } });
 }
-async function listen() { if (byMic()) { ears = false; c.snd.mic.close(); c.say(c.T.cinema.ask); return; } ears = true; const ok = await c.snd.mic.open(); if (over) return c.snd.mic.close(); if (!ok) { ears = false; c.say(c.T.cinema.no); return; } noise = .5; c.turns([c.T.cinema.listening, c.T.stays]); }
+async function listen() { if (byMic()) { ears = false; c.snd.mic.close(); c.turns(ask()); return; } ears = true; const ok = await c.snd.mic.open(); if (over) return c.snd.mic.close(); if (!ok) { ears = false; c.say(c.T.cinema.no); return; } noise = .5; c.turns([c.T.cinema.listening, c.T.stays]); }
 const lid = p => { const f = c.plate_.parts.lung?.crop, b = f ? [f[0], f[1], f[0] + f[2], f[1] + f[3]] : bounds([c.at('lung'), c.at('lung', 1)]); return p.x > b[0] - .02 && p.x < b[2] + .02 && p.y > b[1] - .03 && p.y < b[3] + .02; };
 export default {
   plate: () => 'cinema', title: () => 'MK Cinema',
   enter(ctx) {
     c = ctx; over = false; st = 'rest'; level = .5; air = .5; held = false; ears = false; secs = 0; best = c.store.get()['mk-cinema']?.s || 0; glow = 0; noise = 0; quietFor = 0; breathT = 0; heard = 0; need = 1.1; vid = null; pick = null; dial = canvas(256, 256); dx = dial.getContext('2d'); dtex = null; const h = c.here + 'sounds/';
-    c.snd.have({ inhale: h + 'inhale.mp3', exhale: h + 'exhale.mp3', valve: h + 'valve.mp3', leather: h + 'leather.mp3' }); c.sayLabel('MK Cinema'); c.turns([c.T.cinema.ask, c.T.cinema.mic]); next(); face();
+    c.snd.have({ inhale: h + 'inhale.mp3', exhale: h + 'exhale.mp3', valve: h + 'valve.mp3', leather: h + 'leather.mp3' }); c.sayLabel('MK Cinema'); c.turns([...ask(), c.T.cinema.mic]); next(); face();
     c.hand('lung', c.T.cinema.lid, () => { const b = bounds([c.at('lung'), c.at('lung', 1)]), r = .10; return [[b[0] - r / c.S.asp, b[1] - r], [b[0] + r / c.S.asp, b[1] + r]]; }, () => { held = !held; }); c.hand('gauge', c.T.cinema.gauge, 'gauge', listen); const w = c.works.works?.['mk-cinema']; c.hand('label', `${c.T.ui.open} MK Cinema`, 'label', null, w?.link || 'https://mohamed3042.github.io/mk-cinema/?demo');
   },
   works() { if (!pick) next(); }, leave() { over = true; vid?.stop(); vid = null; },
   down(_, p) { if (inBox(p, c.box('gauge'), .015)) return listen(); if (lid(p)) { held = true; c.snd.play('leather', { gain: .5 }); return; } c.ring(p.x, p.y, .7); c.snd.play('drip', { gain: .25 }); },
   move(_, p, on_) { if (!on_ && c.fine) c.cursor(lid(p) ? 'grab' : inBox(p, c.box('gauge'), .015) ? 'pointer' : ''); }, up() { held = false; },
   key(_, e) { if (e.key === ' ' && document.activeElement === document.body) { e.preventDefault(); held = true; if (!this.k) { this.k = true; addEventListener('keyup', () => { held = false; this.k = false; }, { once: true }); } } },
+  touch: () => st === 'rest' ? [...c.at('lung'), c.tall ? .11 : .14] : null,
   frame(_, dt, t) {
     if (byMic()) noise += (Math.min(1, c.snd.mic.level * 9) - noise) * .2; const s = silent(); quietFor = s ? quietFor + dt : 0; if (s && quietFor > need && st === 'rest') on(); if (!s && st === 'on') off(); if (st === 'on') secs += dt;
     // breathing: in, out, rest. While it is held the air stays where it is

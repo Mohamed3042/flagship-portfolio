@@ -38,7 +38,7 @@ export default {
     c = ctx; over = false; st = 'rest'; word = null; who = 'swarm'; turn = 0; spin = 0; level = 0; press = 0; out = 0; play = null; pend = false; held = false; const h = c.here + 'sounds/';
     c.snd.have({ spring: h + 'spring.mp3', needle: h + 'needle.mp3', knock: h + 'knock.mp3', swarm: h + 'swarm.mp3', beast: h + 'beast.mp3', train: h + 'train.mp3', storm: h + 'storm.mp3' });
     wax = document.createElement('canvas'); wax.width = 512; wax.height = N; wx = wax.getContext('2d'); blank(); const old = c.store.get()['mk-voice']; if (old?.line) old.line.forEach((v, i) => { for (let k = 0; k < N / 96; k += 4) groove((i + k * 96 / N) / 96, v); });
-    c.sayLabel('MK Voice'); c.say(c.T.voice.hold); const w = c.works.works['mk-voice'];
+    c.sayLabel('MK Voice'); c.turns([c.T.voice.hold]); const w = c.works.works['mk-voice'];
     c.hand('mic', c.T.voice.mic, () => { const a = mid(), r = rad(); return [[a[0] - r / c.S.asp, a[1] - r], [a[0] + r / c.S.asp, a[1] + r]]; }, () => { if (st === 'rest' || st === 'said') { listen(() => false); } else if (st === 'knock') this.knock(1); else if (st === 'hear') heard(); }).tabIndex = 0;
     c.hand('cyl', c.T.voice.cyl, 'cyl', next); c.hand('label', `${c.T.ui.open} MK Voice`, 'label', null, w?.link || 'https://voice.mkcloudapp.com');
   },
@@ -50,8 +50,9 @@ export default {
   },
   up(_, p) { if (!held) return; held = false; c.snd.play('spring', { gain: .3, rate: 1.2 }); if (st === 'hear' && performance.now() - t0 > 550 && !p.off) setTimeout(heard, 160); else pend = true; },   // a short press: it listens until you stop talking
   key(_, e) { if (e.key === ' ' && document.activeElement === document.body && !e.repeat) { e.preventDefault(); if (st === 'rest' || st === 'said') listen(() => false); else if (st === 'knock') this.knock(1); } },
+  touch: () => st === 'rest' || st === 'said' ? [...mid(), rad() * 1.5] : null, show() { this.demo = .55; c.snd.play('spring', { gain: .16, rate: 1.1 }); },      // the microphone sinks into its springs once, by itself
   frame(_, dt, t) {
-    const now = performance.now(); press += ((held ? 1 : 0) - press) * (1 - Math.exp(-dt * (held ? 14 : 9)));
+    this.demo = Math.max(0, (this.demo || 0) - dt); const now = performance.now(); press += ((held || this.demo ? 1 : 0) - press) * (1 - Math.exp(-dt * (held ? 14 : 9)));
     if (st === 'hear') {
       const v = Math.min(1, c.snd.mic.level * 7); level += (v - level) * .5; spin += (.42 - spin) * .1; for (let k = 0; k < 4; k++) groove(turn + spin * dt * k / 4, v); if (v > .10) t1 = now;
       if (pend && t1 && now - t1 > 850) { pend = false; heard(); } else if (now - t0 > 4200 || (!t1 && now - t0 > 3800)) { pend = false; heard(); }

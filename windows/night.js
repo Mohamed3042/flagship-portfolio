@@ -65,7 +65,9 @@ in vec2 q; in vec4 lit; uniform float ev,time; out vec4 o; void main(){ float r=
 
 export const STREET_VS = `uniform mat4 view; in vec2 pos; out vec3 W; void main(){ W=vec3(pos.x,0.,pos.y); gl_Position=view*vec4(W,1.); }`;
 export const STREET_FS = `${NOISE}
-in vec3 W; uniform vec3 eye; uniform float time,bend,rain,ev; uniform vec4 grid; uniform sampler2D lights; out vec4 o;
+in vec3 W; uniform vec3 eye; uniform float time,bend,rain,ev; uniform vec4 grid; uniform sampler2D lights,road0,road1; uniform vec4 lie0,lie1; uniform vec2 lit_; out vec4 o;
+// a word that lies on the wet road as light, long like the letters that are painted on a road, so that it reads rightly from where he stands; the drops shake it a little. lie = its middle (x, z) and half its size
+float lies(sampler2D t,vec4 at,vec2 sh){ vec2 u=(W.xz+sh-at.xy)/max(at.zw,vec2(.001)); float l=texture(t,u*.5+.5,-.7).r; return at.z>0.&&all(lessThan(abs(u),vec2(1.)))?l:0.; }
 // a wet road draws every light out into a long upright streak: narrow across, long towards the visitor
 vec3 streak(vec2 cell,float rough){ vec3 s=vec3(0.); float c=floor(cell.x), g=floor(cell.y), tall=.26+rough*1.7, x=abs(cell.x-c-.5), wide=.13+rough*.12; for(int i=-2;i<=2;i++){ float f=g+float(i), d=(cell.y-f-.52)/tall; s+=textureLod(lights,vec2(c+.5,clamp(f,0.,grid.y-1.)+.5)/grid.xy,0.).rgb*exp(-d*d)*step(0.,f)*step(f,grid.y-1.); } return s*(.26/tall+.25)*smoothstep(wide+.09,wide-.07,x); }
 void main(){
@@ -74,7 +76,7 @@ void main(){
   // where does the mirrored line of sight meet the wall?
   vec2 hit; if(bend<1e-5){ float t=-W.z/min(r.z,-1e-3); hit=vec2(W.x+r.x*t,r.y*t); if(r.z>=0.) hit=vec2(-1e4); } else { float R=1./bend; vec2 c=vec2(W.x,W.z-R), e=normalize(r.xz); float b=dot(c,e), s=b*b-dot(c,c)+R*R, t=-b+sqrt(max(s,0.)); vec2 h=c+e*t; hit=vec2(atan(h.x,-h.y)*R,r.y/max(length(r.xz),1e-3)*t); if(h.y>0.) hit=vec2(-1e4); }
   vec2 cell=vec2((hit.x-grid.z)/${M.bay.toFixed(1)},(hit.y-${M.base})/${M.floor}); float rough=mix(.62,.10,pud), behind=bend<1e-5?-W.z:length(vec2(W.x,W.z-1./bend))-1./bend, house=smoothstep(-1.6,.6,cell.x)*smoothstep(grid.x+1.6,grid.x-.6,cell.x)*smoothstep(1.5,0.,behind); vec3 m=streak(clamp(cell,vec2(0.),grid.xy-.001),rough)*step(0.,cell.x)*step(cell.x,grid.x)*step(-.6,cell.y)*step(cell.y,grid.y+.6);
-  float fr=.03+.97*pow(1.-max(dot(-d,n),0.),5.); vec3 col=mix(vec3(.012,.012,.014),vec3(.028,.028,.031),fbm(q*3.))*mix(.5,1.,joint); vec3 c=col*vec3(.3,.4,.62)*.06+m*fr*mix(.6,1.25,pud)*mix(.8,1.,joint)+vec3(.012,.017,.028)*fr*mix(.12,1.,house); float haze=1.-exp(-far*.006); c=mix(c,vec3(.010,.013,.02),haze); c=mix(c,vec3(.0011,.0013,.0018),(1.-house)*smoothstep(3.,13.,far)); o=vec4(film(c*ev)+(h1(gl_FragCoord.xy+fract(time)*61.)-.5)*.012,1.);
+  float fr=.03+.97*pow(1.-max(dot(-d,n),0.),5.); vec3 col=mix(vec3(.012,.012,.014),vec3(.028,.028,.031),fbm(q*3.))*mix(.5,1.,joint); vec3 c=col*vec3(.3,.4,.62)*.06+m*fr*mix(.6,1.25,pud)*mix(.8,1.,joint)+vec3(.012,.017,.028)*fr*mix(.12,1.,house); { vec2 sh=rip*vec2(.045,.20)+ring*pud*vec2(.01,.06); float l=lies(road0,lie0,sh)*lit_.x+lies(road1,lie1,sh)*lit_.y; c+=vec3(1.,.93,.80)*l*mix(.62,1.,pud)*mix(.70,1.,joint)*(.8+.4*fbm(q*5.+9.))*.42; } float haze=1.-exp(-far*.006); c=mix(c,vec3(.010,.013,.02),haze); c=mix(c,vec3(.0011,.0013,.0018),(1.-house)*smoothstep(3.,13.,far)); o=vec4(film(c*ev)+(h1(gl_FragCoord.xy+fract(time)*61.)-.5)*.012,1.);
 }`;
 
 // Rain between him and the wall: thin lines that are only seen where light is behind them.

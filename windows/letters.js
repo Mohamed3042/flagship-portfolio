@@ -1,5 +1,5 @@
 // Words on paper, on slate and on doors: how big, on how many lines. The laying out is pure numbers (tested), the drawing is one function.
-export const FONT = { en: "Stix House", ar: "Amiri House" };
+export const FONT = { en: "Stix House", ar: "Amiri House" }, FACE = { en: '"Stix House", serif', ar: '"Amiri House", "Stix House", serif' };   // FACE: a Latin name on the Arabic page keeps the letters of this house
 
 /** Breaks a text into lines not wider than `wide` at this size. measure(text, size) gives the width. */
 export function broken(measure, text, size, wide) {
@@ -33,7 +33,7 @@ export function paint(pen, lang, wide, high, px = 2048) {
 
 /** White letters on black; the page uses the brightness as "how much ink is here". */
 export function draw(pen, items, w, h, lang, o = {}) {
-  pen.width = w; pen.height = h; const g = pen.getContext("2d"), face = JSON.stringify(FONT[lang]) + ", serif", rtl = lang === "ar", pad = (o.pad ?? 0.08) * w; g.fillStyle = "#000"; g.fillRect(0, 0, w, h); g.fillStyle = "#fff"; g.textBaseline = "middle"; g.direction = rtl ? "rtl" : "ltr"; g.textAlign = o.center ? "center" : rtl ? "right" : "left";
+  pen.width = w; pen.height = h; const g = pen.getContext("2d"), face = FACE[lang], rtl = lang === "ar", pad = (o.pad ?? 0.08) * w; g.fillStyle = "#000"; g.fillRect(0, 0, w, h); g.fillStyle = "#fff"; g.textBaseline = "middle"; g.direction = rtl ? "rtl" : "ltr"; g.textAlign = o.center ? "center" : rtl ? "right" : "left";
   const measure = (t, s) => { g.font = s + "px " + face; return g.measureText(t).width; }; const rows = lay(measure, items, w, h, o);
   for (const r of rows) { g.font = r.size + "px " + face; g.globalAlpha = r.item && !items[r.item].link ? 0.86 : 1; g.fillText(r.text, o.center ? w / 2 : rtl ? w - pad : pad, r.y); r.wide = g.measureText(r.text).width; r.x = o.center ? (w - r.wide) / 2 : rtl ? w - pad - r.wide : pad; if (items[r.item].link) { r.link = true; g.fillRect(r.x, r.y + r.size * (rtl ? 0.62 : 0.52), r.wide, Math.max(1.5, r.size * 0.045)); } } g.globalAlpha = 1; return rows;
 }

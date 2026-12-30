@@ -7,9 +7,9 @@ const NOISE = `
 float hash(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float soft(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
 float rough(vec2 p){ return soft(p) * 0.55 + soft(p * 2.13 + 7.1) * 0.29 + soft(p * 4.7 + 3.7) * 0.16; }`;
-const OBJECT = `#version 300 es
+const OBJECT = (cover) => `#version 300 es
 precision highp float; in vec2 uv; in vec2 px; out vec4 o;
-uniform sampler2D film, plate, pic; uniform vec2 beam; uniform float R, on, T, dim, hot, named, reach, shown, real, roll, edge; uniform mat3 toName, toPic; uniform vec4 cell, box; uniform vec2 view;
+uniform sampler2D film, plate, pic; uniform vec2 beam; uniform float R, on, T, dim, hot, named, reach, shown, real, roll, edge; uniform mat3 toName, toPic; uniform vec4 cell, box; uniform vec2 view, deep;${cover ? " uniform int nums; uniform vec4 num[3]; uniform vec3 arc[3];" : ""}      // deep: between these two heights a picture goes down into the dark (what waits below, over the words)
 ${NOISE}
 float low(float v){ return pow(v, 1.25); }                                    // the film keeps the dark lifted
 vec2 inn(vec2 p){ return clamp(p, 0.0015, 0.9985); }
@@ -17,9 +17,17 @@ float K(vec2 p){ p = inn(p); return low(texture(film, vec2(p.x, p.y * 0.4)).r); 
 float O(vec2 p){ p = inn(p); return low(texture(film, vec2(p.x, p.y * 0.4 + 0.4)).r); }
 float C(vec2 p){ p = inn(p); return low(texture(film, vec2(p.x * 0.5, p.y * 0.2 + 0.8)).r); }
 float W(vec2 p){ p = inn(p); return low(texture(film, vec2(p.x * 0.5 + 0.5, p.y * 0.2 + 0.8)).r); }
+vec2 seen(vec2 p){ return vec2(O(p), W(p)); }                                 // red, white
+${cover ? `vec2 calm(vec2 p){                                                             // the same without the numbers that were stamped into some machines (quiet.js): there lies the metal from beside them
+  vec2 x = seen(p); for (int i = 0; i < nums; i++) {
+    vec4 z = num[i]; vec3 a = arc[i]; float u = (p.x - z.x) / (z.y - z.x) * 2.0 - 1.0, s = a.x * u - a.y * u * u, v = (p.y - s - z.z) / (z.w - z.z); if (abs(u) >= 1.0 || v <= 0.0 || v >= 1.0) continue;
+    bool side = a.z > 0.5; vec2 one = side ? vec2(z.x, p.y - s - a.x - a.y) : vec2(p.x, z.z + s), two = side ? vec2(z.y, p.y - s + a.x - a.y) : vec2(p.x, z.w + s);
+    return mix(x, mix(seen(one), seen(two), side ? u * 0.5 + 0.5 : v), side ? smoothstep(0.0, 0.14, v) * smoothstep(0.0, 0.14, 1.0 - v) : smoothstep(0.0, 0.05, 1.0 - abs(u)));
+  } return x; }` : ""}
 void main(){
   vec2 at = edge > 0.5 ? uv : vec2(uv.x * 1.1 - 0.05, uv.y);                       // in the rack a picture reaches a little over its place on both sides
   vec2 d2 = px - beam; float d = length(d2) / R;                              // 1 = the edge of the hole
+  vec3 col; if (on <= 0.0) col = vec3(0.93, 0.97, 1.0) * K(at) * dim; else {      // nothing shines on it: only the closed case in the cold light, a fraction of the work
   float n = rough(px / 34.0 + vec2(0.0, -T * 0.55)), n2 = rough(px / 11.0 + vec2(T * 0.3, -T * 1.3));
   float e = d + (n - 0.5) * 0.30 + (n2 - 0.5) * 0.09;                          // it does not end in a circle: it eats its way
   float wide = smoothstep(0.42, 0.72, R / box.z);                              // wide open: the whole thing is glass, nothing is left to burn, and the air is calm enough to read a number
@@ -29,7 +37,7 @@ void main(){
   float fall = on * reach * exp(-pow(max(e - 0.55, 0.0), 1.25) * 1.9);         // the light that lies on the case round the hole
   vec3 cold = vec3(0.93, 0.97, 1.0) * k;
   vec3 shut = cold * dim + vec3(1.0, 0.0, 0.015) * c * fall;
-  float w = W(at + bend), r = max(O(at + bend), w); w = r * smoothstep(0.26, 0.62, w / max(r, 0.0001));      // red stays red, white stays white: the pink between them goes to one side
+  vec2 rw = ${cover ? "calm" : "seen"}(at + bend); float w = rw.y, r = max(rw.x, w); w = r * smoothstep(0.26, 0.62, w / max(r, 0.0001));      // red stays red, white stays white: the pink between them goes to one side
   vec3 in_ = vec3(r, w, w * 1.015);
   if (shown > 0.0) {                                                          // a real picture stands in the gate of the machine; the strip runs through it
     vec3 q = toPic * vec3(at + bend, 1.0); vec2 s = q.xy / q.z; float strip = s.y - roll, f = fract(strip * 0.93), v = f / 0.93;
@@ -38,9 +46,10 @@ void main(){
       vec2 ed = smoothstep(vec2(0.0), vec2(0.03, 0.05), s) * smoothstep(vec2(0.0), vec2(0.03, 0.05), 1.0 - s); in_ += mix(burnt * 0.95, p, real) * ed.x * ed.y * shown;
     }
   }
-  vec3 col = mix(shut, in_ * (0.90 + 0.10 * n2), open);
+  col = mix(shut, in_ * (0.90 + 0.10 * n2), open);
   float pale = clamp(col.g / max(col.r, 0.001), 0.0, 1.0); col *= mix(vec3(1.0), vec3(1.0 - (0.75 - 0.45 * n2) * pale, 0.05, 0.05), smoothstep(0.0, 0.32, lip));                          // the edge is red all through, also over something white: red on grey would be salmon
   col += vec3(1.0, 0.012, 0.02) * lip * (c * 1.15 + k * 0.9 + r * 0.35) * (0.7 + 0.9 * n2);   // the cut edge glows, only where there is matter
+  }
   if (named > 0.0) {                                                          // the name: raised letters on the front edge
     vec3 q = toName * vec3(at, 1.0); vec2 s = q.xy / q.z, size = vec2(textureSize(plate, 0)); float fine = max(1.0, length(dFdy(s) * size)), far = max(3.0, fine), lod = max(1.2, log2(fine) + 0.2);
     if (s.x > 0.0 && s.x < 1.0 && s.y > 0.0 && s.y < 1.0) {
@@ -56,7 +65,7 @@ void main(){
   float side_ = box.z < view.x ? mix(0.07, 0.20, smoothstep(0.76, 0.82, at.y)) : 0.07;      // beside each other the pieces of the belt run into one another; the objects stand a fifth of a picture closer than a picture is wide
   vec2 b = smoothstep(vec2(0.0), vec2(side_, 0.03), at) * smoothstep(vec2(0.0), vec2(side_, 0.03), 1.0 - at);
   if (edge < 0.5) b = vec2(clamp((min(at.x, 1.0 - at.x) + 0.05) * 10.0, 0.0, 1.0), 1.0);                // there two neighbours together are one: the rail goes through
-  o = vec4(col * b.x * b.y, 1.0);
+  o = vec4(col * b.x * b.y * (1.0 - smoothstep(deep.x, deep.y, px.y)), 1.0);
 }`;
 const VIEW = `#version 300 es
 precision highp float; in vec2 uv; in vec2 px; out vec4 o; uniform sampler2D pic; uniform vec4 box; uniform float T, on;
@@ -81,7 +90,7 @@ void main(){
   o = vec4(vec3(1.0, 0.0, 0.015) * x * on + max(dust, 0.0), 1.0);
 }`;
 
-const WHOLE = [0, 0, 1, 1];
+const WHOLE = [0, 0, 1, 1], NEVER = [1e5, 2e5];
 export function light(canvas) {
   const gl = canvas.getContext("webgl2", { alpha: false, antialias: false, powerPreference: "high-performance", desynchronized: false }); if (!gl) return null;
   const L = { gl, w: 0, h: 0, ratio: 1 }; let P = {}, none;
@@ -93,7 +102,7 @@ export function light(canvas) {
   };
   L.make = make;
   L.start = () => {
-    P = { object: make(OBJECT), air: make(AIR), view: make(VIEW) }; const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    P = { object: make(OBJECT(false)), cover: make(OBJECT(true)), air: make(AIR), view: make(VIEW) }; const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
     gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE); none = L.texture(new Uint8Array(4), 1, 1); L.none = none;
   };
   L.texture = (src, w, h, mip) => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); L.fill(t, src, w, h, mip); for (const [k, v] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_MIN_FILTER, mip ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, k, v); return t; };
@@ -107,8 +116,20 @@ export function light(canvas) {
   const bind = (unit, loc, t) => { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t || none); gl.uniform1i(loc, unit); };
   // o = { x, y, size (of the square), film, plate, toName, dim, hot }, b = the beam { x, y, r, on, reach }
   L.object = (o, b, T) => {
-    const q = P.object, u = q.u; const over = o.whole ? 0.05 * o.size : 0; quad(q, o.x - o.size / 2 - over, o.y - o.size / 2, o.size + over * 2, o.size); bind(0, u.film, o.film); bind(1, u.plate, o.plate);
-    gl.uniform2f(u.beam, b.x, b.y); gl.uniform1f(u.R, b.r); gl.uniform1f(u.on, o.lit ? b.on : 0); gl.uniform1f(u.reach, b.reach ?? 1); gl.uniform1f(u.T, T); gl.uniform1f(u.dim, o.dim ?? 1); gl.uniform1f(u.hot, o.hot || 0); gl.uniform1f(u.edge, o.whole ? 0 : 1); gl.uniform1f(u.named, o.plate && o.toName ? o.named ?? 1 : 0); bind(2, u.pic, o.pic); gl.uniform1f(u.shown, o.pic && o.toPic ? o.shown ?? 1 : 0); gl.uniform1f(u.real, o.real || 0); gl.uniform1f(u.roll, o.roll || 0); gl.uniform4fv(u.cell, o.cell || WHOLE); if (o.toPic) gl.uniformMatrix3fv(u.toPic, false, o.toPic); if (o.toName) gl.uniformMatrix3fv(u.toName, false, o.toName); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    const end = o.low ? Math.min(L.h, o.low[1]) : L.h; if (o.y - o.size / 2 >= end || o.y + o.size / 2 <= 0) return;      // out of sight, or wholly in the dark
+    if (end < L.h) { gl.enable(gl.SCISSOR_TEST); gl.scissor(0, Math.floor((L.h - end) * L.ratio), Math.ceil(L.w * L.ratio), Math.ceil(end * L.ratio) + 1); }
+    paint(P.object, o, b, T); if (end < L.h) gl.disable(gl.SCISSOR_TEST); if (!o.quiet?.n || !o.lit || b.on <= 0.004) return;
+    // only the few small places with a number are drawn once more, without it, by a light of its own (asking at every point of the machine costs time)
+    const { u } = P.cover; gl.disable(gl.BLEND); gl.enable(gl.SCISSOR_TEST); let ready = false;
+    for (let i = 0; i < o.quiet.n; i++) {
+      const [x0, x1, y0, y1] = o.quiet.box.subarray(i * 4), m = 0.012, s = o.size, X0 = Math.max(0, o.x + (x0 - m - 0.5) * s), X1 = Math.min(L.w, o.x + (x1 + m - 0.5) * s), Y0 = Math.max(0, o.y + (y0 - m - 0.5) * s), Y1 = Math.min(end, o.y + (y1 + m - 0.5) * s); if (X1 <= X0 || Y1 <= Y0) continue;
+      gl.scissor(Math.floor(X0 * L.ratio), Math.floor((L.h - Y1) * L.ratio), Math.ceil((X1 - X0) * L.ratio), Math.ceil((Y1 - Y0) * L.ratio)); if (ready) gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); else { ready = true; paint(P.cover, o, b, T, () => { gl.uniform1i(u.nums, o.quiet.n); gl.uniform4fv(u["num[0]"], o.quiet.box); gl.uniform3fv(u["arc[0]"], o.quiet.arc); }); }
+    }
+    gl.enable(gl.BLEND); gl.disable(gl.SCISSOR_TEST);
+  };
+  const paint = (q, o, b, T, more) => {
+    const u = q.u, over = o.whole ? 0.05 * o.size : 0; quad(q, o.x - o.size / 2 - over, o.y - o.size / 2, o.size + over * 2, o.size); bind(0, u.film, o.film); bind(1, u.plate, o.plate);
+    gl.uniform2f(u.beam, b.x, b.y); gl.uniform1f(u.R, b.r); gl.uniform1f(u.on, o.lit ? b.on : 0); gl.uniform1f(u.reach, b.reach ?? 1); gl.uniform1f(u.T, T); gl.uniform1f(u.dim, o.dim ?? 1); gl.uniform1f(u.hot, o.hot || 0); gl.uniform2fv(u.deep, o.low || NEVER); gl.uniform1f(u.edge, o.whole ? 0 : 1); gl.uniform1f(u.named, o.plate && o.toName ? o.named ?? 1 : 0); bind(2, u.pic, o.pic); gl.uniform1f(u.shown, o.pic && o.toPic ? o.shown ?? 1 : 0); gl.uniform1f(u.real, o.real || 0); gl.uniform1f(u.roll, o.roll || 0); gl.uniform4fv(u.cell, o.cell || WHOLE); if (o.toPic) gl.uniformMatrix3fv(u.toPic, false, o.toPic); if (o.toName) gl.uniformMatrix3fv(u.toName, false, o.toName); more?.(); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   };
   L.air = (b, T, grain = 0.03) => { const q = P.air, u = q.u; quad(q, 0, 0, L.w, L.h); gl.uniform2f(u.beam, b.x, b.y); gl.uniform2f(u.lamp, b.lx, b.ly); gl.uniform1f(u.R, Math.min(b.r, b.r0 * 1.5)); gl.uniform1f(u.on, b.on); gl.uniform1f(u.T, T % 600); gl.uniform1f(u.grain, grain); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); };
   L.view = (t, x, y, w, h, on, T) => { const q = P.view, u = q.u; quad(q, x, y, w, h); bind(0, u.pic, t); gl.uniform1f(u.T, T % 600); gl.uniform1f(u.on, on); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.blendFunc(gl.ONE, gl.ONE); };

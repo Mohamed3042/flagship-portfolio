@@ -23,7 +23,7 @@ export default {
   plate: () => 'pipes', title: () => 'MK Downloader',
   enter(ctx) {
     c = ctx; over = false; st = 'run'; turn = 0; vel = 0; held = false; open = 0; size = 0; parts = null; got = 0; seen = 0; shown = ''; vid = null; flood = 0; err = false; clicks = 0; rnd = seeded(3); drops = []; blobUrl = ''; const h = c.here + 'sounds/'; c.snd.have({ valve: h + 'valve.mp3', squeak: h + 'squeak.mp3', pour: h + 'pour.mp3', glass: h + 'glass.mp3', drop: h + 'drip.mp3' }); live = null;
-    c.sayLabel('MK Downloader'); c.turns([c.T.pipes.turn, c.T.pipes.small]); if (c.works.films) measure();
+    c.sayLabel('MK Downloader'); c.turns([c.T.pipes.turn]); if (c.works.films) measure();
     c.hand('wheel', c.T.pipes.wheel, () => { const a = c.at('wheel'), r = wheelR()[0]; return [[a[0] - r, a[1] - r], [a[0] + r, a[1] + r]]; }, () => { vel = 0; this.to = turn > MAX * .5 ? 0 : MAX; }); const w = c.works.works || {}; c.hand('label', `${c.T.ui.open} MK Downloader`, 'label', null, w['mk-downloader']?.link || 'https://mohamed3042.github.io/mk-downloader-site/');
     if (!w.drop?.gone) c.hand('pool', c.T.pipes.pool, () => { const a = c.at('pool'), r = c.at('pool', 1); return [[2 * a[0] - r[0], a[1] - .04], [r[0], a[1] + .04]]; }, null, w.drop?.link || 'https://mohamed3042.github.io/drop/');
   },
@@ -33,6 +33,7 @@ export default {
   add(d, way = this.way || 1) { const was = open, old = turn; turn = c.clamp(turn + d * way, 0, MAX); this.spin = (this.spin || 0) + (turn - old) * way; open = c.clamp((turn - .25) / (MAX - .25)); if (Math.floor(turn * 2.6) !== clicks) { clicks = Math.floor(turn * 2.6); c.snd.play('squeak', { gain: .25, rate: .8 + open * .5 }); } if (Math.ceil(open * N) > Math.ceil(was * N)) pump(); else if (Math.ceil(open * N) < Math.ceil(was * N)) shut(); },
   key(_, e) { const d = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1 }[e.key]; if (d) { e.preventDefault(); this.add(d * .5, 1); } },
   wheel(_, e) { this.add(c.clamp(e.deltaY, -120, 120) * .006, 1); },
+  touch: () => st === 'run' && !got && open < .03 ? [...c.at('wheel'), wheelR()[1] * 1.4] : null, show() { if (held) return; this.to = .24; c.later(900, () => { if (!held && turn < .3) this.to = 0; }); },      // the wheel turns a hand's width and back: not a drop comes
   frame(_, dt, t) {
     if (!held) { if (this.to != null) { this.add((this.to - turn) * Math.min(1, dt * 2.6), 1); if (Math.abs(this.to - turn) < .03) this.to = null; } else if (Math.abs(vel) > .05) { this.add(vel * dt); vel *= Math.exp(-dt * 5); } }
     const running = parts?.filter(p => p.busy).length || 0; if (open > .03 && !live && st !== 'full') { live = c.snd.loop('pour', { gain: 0 }); } live?.set(st === 'full' ? 0 : Math.min(.5, .06 + running * .03) * (open > .03 ? 1 : 0)); parts?.forEach(p => { p.flow = p.busy ? c.lerp(p.flow, 1, dt * 6) : p.flow * Math.exp(-dt * 7); }); seen += ((size ? got / size : 0) - seen) * (1 - Math.exp(-dt * 5));

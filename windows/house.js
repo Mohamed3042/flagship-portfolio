@@ -5,13 +5,20 @@
 export const hash = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); h ^= h >>> 15; h = Math.imul(h, 2246822507); h ^= h >>> 13; return h >>> 0; };
 export const chance = (s) => hash(s) / 4294967296;
 
+const has = (o, id) => Object.prototype.hasOwnProperty.call(o, id) && !!o[id];   // "toString" and its like are in every object, but they are no works
 const text = (t, lang) => (typeof t === "string" ? t : (t && (t[lang] || t.en || t.ar)) || "");
 
 /** Every work once, in the owner's order; works he forgot to put in the order come last. */
 export function line(list) {
   const all = (list && list.works) || {}, seen = new Set(), ids = [];
-  for (const id of [...((list && list.order) || []), ...Object.keys(all)]) if (all[id] && !seen.has(id)) { seen.add(id); ids.push(id); }
+  for (const id of [...((list && list.order) || []), ...Object.keys(all)]) if (has(all, id) && !seen.has(id)) { seen.add(id); ids.push(id); }
   return ids;
+}
+
+/** The list did not come: the films that hang on the wall of the ink page stand in for it. What is not on there (out) has no light here either, so nothing he hid comes back because a line was slow. */
+export function fallback(films) {
+  const all = (Array.isArray(films) ? films : []).filter((f) => f && f.id && !f.out);
+  return { v: 1, order: all.map((f) => f.id), works: Object.fromEntries(all.map((f) => [f.id, { kind: "film", show: true, name: f.name, line: f.line, link: (f.url && f.url.en) || "", loop: f.loop }])) };
 }
 
 /** The list and the works that have a room here before the list knows them. Whatever the list says about a work wins, also "do not show". */
@@ -19,6 +26,13 @@ export function joined(list, own) {
   const works = { ...((list && list.works) || {}) }, order = [...((list && list.order) || [])]; for (const [id, w] of Object.entries((own && own.works) || {})) { if (works[id]) continue; works[id] = w; const i = order.indexOf(w.after); if (!order.includes(id)) order.splice(i < 0 ? order.length : i + 1, 0, id); }
   for (const [id, r] of Object.entries((own && own.reels) || {})) if (works[id] && !works[id].loop) works[id] = { ...works[id], ...r };
   return { ...list, order, works };
+}
+
+/** His own order for one page, places.<page> of the list: `order` stands first, everything it does not name behind it as the list has it; `out` is not on this page. What he hid everywhere stays hidden, ids nobody knows are passed over, no places = the list as it is. */
+export function placed(list, page) {
+  const p = list && list.places && list.places[page], ids = (v) => (Array.isArray(v) ? v : []); if (!p) return list;
+  const works = { ...list.works }; for (const id of ids(p.out)) if (has(works, id)) works[id] = { ...works[id], show: false };
+  return { ...list, works, order: line({ order: [...ids(p.order), ...ids(list.order)], works }) };
 }
 
 /** Windows for all of them, with some always-dark ones between, so that the house looks lived in and not like a chart.
@@ -50,7 +64,7 @@ export function field(house, least = 4, most = 7) {
 /** The words of one work in one language, never undefined. */
 export function words(list, id, lang) {
   const w = list.works[id] || {};
-  return { name: text(w.name, lang) || id, line: text(w.line, lang), link: w.link || "", poster: w.poster || "", loop: w.loop || "", film: w.film || "", proof: (w.proof || []).slice(0, 3).map((p) => text(p, lang)).filter(Boolean) };
+  return { name: text(w.name, lang) || id, line: text(w.line, lang), link: w.link || "", poster: w.poster || "", loop: w.loop || "", film: w.film || "", length: /^\d+:\d\d$/.test(w.length || "") ? w.length : "" };
 }
 
 /** The next lit window from here: dx along the floor, dy up and down. Nothing there: stay. */

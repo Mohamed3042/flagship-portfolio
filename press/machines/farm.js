@@ -30,7 +30,7 @@ export default {
   red: true, plate: () => 'farm', title: () => 'MK Farm',
   enter(ctx) {
     c = ctx; over = false; st = 'still'; a = { x: 0, v: 0 }; held = false; last = null; side = 0; rung = 0; count = 0; shown = 0; near = 0; eye = eyes(); flock(); const h = c.here + 'sounds/'; c.snd.have({ bell: h + 'bell.mp3', sheepfar: h + 'sheepfar.mp3', sheepnear: h + 'sheepnear.mp3', steps: h + 'steps.mp3', strap: h + 'thread.mp3' });
-    c.sayLabel('MK Farm'); c.say(c.T.farm.ring); if (c.store.get()['mk-farm']) { for (const s of sheep.slice(0, ALL - 1)) s.wait = rnd() * 1.5; }
+    c.sayLabel('MK Farm'); c.turns([c.T.farm.ring]); if (c.store.get()['mk-farm']) { for (const s of sheep.slice(0, ALL - 1)) s.wait = rnd() * 1.5; }
     c.hand('strap', c.T.farm.strap, () => { const b = bounds([c.at('bell'), c.at('strap'), c.at('strap', 1)]); return [[b[0] - .05, b[1] - .08], [b[2] + .05, b[3] + .02]]; }, () => { a.v += 5; }); const w = c.works.works?.['mk-farm']; c.hand('label', `${c.T.ui.open} MK Farm`, 'label', null, w?.link || 'https://mohamed3042.github.io/mk-farm-prototype/');
   },
   leave() { over = true; c.g.drop(eye); },
@@ -38,6 +38,7 @@ export default {
   down(_, p) { if (this.grab(p)) { held = true; last = p; c.snd.play('strap', { gain: .35 }); } else { c.ring(p.x, p.y, .7); c.snd.play('drip', { gain: .25 }); } },
   move(_, p, on) { if (!on) { if (c.fine) c.cursor(this.grab(p) ? 'grab' : ''); return; } if (held) last = p; }, up() { if (held) { held = false; } },
   key(_, e) { if (e.key === ' ' && document.activeElement === document.body && !e.repeat) { e.preventDefault(); a.v += a.v >= 0 ? 4.5 : -4.5; } },
+  touch: () => st === 'still' || st === 'miss' ? [c.at('strap')[0], (c.at('strap')[1] + c.at('bell')[1]) / 2, c.tall ? .11 : .15] : null, show() { a.v += .70; },      // it swings once, too softly to ring
   frame(_, dt, t) {
     if (held) { const b = c.at('axle'), to = c.clamp((last.x - b[0]) * c.S.asp / Math.max(.05, last.y - b[1]), -.52, .52); a.v += ((-to - a.x) * 90 - a.v * 9) * dt; } else a.v += (-a.x * 34 - a.v * .55) * dt; a.x = c.clamp(a.x + a.v * dt, -.56, .56); if (Math.abs(a.x) > .555) a.v *= -.2;
     const s = Math.sign(a.x); if (s && s !== side && side && Math.abs(a.v) > .75) hit(Math.abs(a.v)); if (s) side = s; if (!held && Math.abs(a.v) < .1) rung *= Math.exp(-dt * .4);

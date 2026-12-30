@@ -11,7 +11,7 @@ void main(){ vec2 q=vec2(pos.x*OW*.5,OZ+OH*(pos.y*.5+.5)); L=spread>.5?vec2((pos
 
 export const ROOM_FS = `#define FAR_KNOWN
 ${NOISE}
-in vec2 L; out vec4 o; uniform sampler2D night,lamp,screen,door,deep,movie,words,label; uniform vec4 gain,power,has,hole; uniform vec3 at,eyeOf; uniform vec2 open_,off,pic,range,size,fit,lod,soft; uniform float hall,time,ev,shown,wet,ink,called,whole,dusty,seed,lift; uniform vec3 hc,hr,hu,fc,fr,fu,wc,wr,wu,gc,gr,gu;
+in vec2 L; out vec4 o; uniform sampler2D night,lamp,screen,door,deep,movie,words,label,sub_; uniform vec4 subAt; uniform float subLod; uniform vec4 gain,power,has,hole; uniform vec3 at,eyeOf; uniform vec2 open_,off,pic,range,size,fit,lod,soft; uniform float hall,time,ev,shown,wet,ink,called,whole,dusty,seed,lift; uniform vec3 hc,hr,hu,fc,fr,fu,wc,wr,wu,gc,gr,gu;
 ${WATER}
 // everything in the eye of the Blender camera: x right, y up, z into the room
 float far_(vec2 u){ return 1./mix(1./range.y,1./range.x,textureLod(deep,u,0.).r); }
@@ -59,6 +59,7 @@ void main(){
     if(open>0.) c=mix(c,stairs_(vec3(clamp(f.xy,vec2(-.999),vec2(.999))*vec2(lr,lu),0.),vec3(dot(d,gx),dot(d,gy),dot(d,gz)),lu)*gain.w*power.w,open); } }
   if(has.x>.5){ vec3 f=flat_(d,fc,fr,fu); float e=has.w>.5?length(f.xy):max(abs(f.x),abs(f.y)); if(f.z>0.&&e<1.12+soft.y){ vec3 s3=raw_(screen,u,soft.x); float white=min(s3.r,min(s3.g,s3.b)), w=smoothstep(.52,.86,white);   // the screen itself is white in the picture of its own light, nothing else is: so the film ends exactly where a thing stands before it
       vec3 m=seen(clamp(f.xy,vec2(-.999),vec2(.999))*vec2(.5,-.5)+.5,lod.x+soft.x)*(1.-.10*dot(f.xy,f.xy)); float in_=smoothstep(1.02,.995,e); c=(c-own)*(1.-.955*w)+own*max(1.-mix(smoothstep(.25,.6,white),smoothstep(.06,.24,white),in_),.012)+burn(m*page)*power.z*w;   // the light it throws does not lie on the picture itself: black stays black
+      if(subAt.w>0.){ vec2 q=(f.xy-vec2(0.,subAt.z))/max(subAt.xy,vec2(.001)); if(all(lessThan(abs(q),vec2(1.)))){ vec2 l=textureLod(sub_,q*vec2(.5,-.5)+.5,subLod).rg*w*subAt.w; c*=1.-.86*l.g; c=mix(c,min(c,vec3(.09)),l.g); c+=vec3(.78,.75,.68)*l.r; } }   // the word on the film: what stands before the film stands before the word too
     } }
   if(has.y>.5){ vec3 f=flat_(d,wc,wr,wu); if(ink<.5&&abs(f.z-z)<.045&&max(abs(f.x),abs(f.y))<1.085){ float lum=max(dot(c,vec3(.21,.72,.07)),.004), on_=smoothstep(.042,.022,f.z-z)*smoothstep(1.085,1.066,max(abs(f.x),abs(f.y))); c*=mix(1.,pow(clamp(.13/lum,1.,9.),.72),lift*on_); }   // a paper in a dark corner can still be read
     if(f.z>0.&&f.z<z+.07&&max(abs(f.x),abs(f.y))<1.){ float w=min(textureLod(words,f.xy*vec2(.5,-.5)+.5,lod.y+soft.x).r*1.3,1.); c*=ink>.5?1.+13.*w:1.-.93*w; } }

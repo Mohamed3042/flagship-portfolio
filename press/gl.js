@@ -32,7 +32,7 @@ void main(){
   vec3 l = three(uA, q); if (uMix > 0.) l = mix(l, three(uB, q), uMix); float g0 = l.g; l.g *= 1. - .88 * smoothstep(.2, 1.7, l.r * uRed.r / (l.g * uCold.g + 1e-5));   // red and cold do not mix to pink: the stronger one takes the place
   float em = 1.; for (int i = 0; i < 8; i++) { if (uGlow[i].z <= 0.) continue; vec2 d = (p - uGlow[i].xy) * vec2(uAsp, 1.) / uGlow[i].z; em += uGlow[i].w * exp(-dot(d, d)); }
   vec3 c = l.r * uRed + l.g * uCold + l.b * uEmber * max(em, 0.);
-  if (uPool.w > 0.) { vec2 d = (p - uPool.xy) * vec2(uAsp, 1.) / uPool.z; float w = uPool.w * exp(-dot(d, d)), n = min(uPoolC.g, uPoolC.b); c *= 1. - min(.92, w * n * 1.3); c += (l.r * (.5 - .3 * n) + g0 * .7) * uPoolC * w; }
+  if (uPool.w > 0.) { vec2 d = (p - uPool.xy) * vec2(uAsp, 1.) / uPool.z; float w = uPool.w * exp(-dot(d, d)), n = min(uPoolC.g, uPoolC.b); c *= 1. - min(.92, w * n * 1.3); c.gb *= 1. - min(.85, w * (1. - n) * .45); c += (l.r * (.5 - .3 * n) + g0 * .7) * uPoolC * w; }   // in red light the cold one steps back: red never turns pink
   if (c.r > c.g) { float k = smoothstep(.22, .62, (c.r - c.g) / (c.r + 1e-5)); c = vec3(mix(c.g * 1.12, c.r, k), c.gb * mix(1., .16, k)); }
   if (uView.z > 1.) c *= smoothstep(0., min((uView.z - 1.) * 4., .18) + 1e-4, min(p.x, 1. - p.x));   // wider than the picture: its sides sink into the dark
   vec2 e = min(q, 1. - q) * uCrop.zw * vec2(uAsp, 1.); float a = uFeather > 0. ? smoothstep(0., uFeather, min(e.x, e.y)) : 1.;
@@ -149,9 +149,10 @@ export function open(canvas) {
     },
     // decal(tex, corners): corners = four plate points (top left, top right, bottom right, bottom left)
     decal(tex, c, o = {}) {
+      const xs = c.map(q => q[0]), ys = c.map(q => q[1]), x = Math.min(...xs), y = Math.min(...ys), where = boxOf([x, y, Math.max(...xs) - x, Math.max(...ys) - y]); if (where[2] <= where[0] || where[3] <= where[1]) return;      // not in sight: nothing to draw
       const p = P.decal; shared(p); const u = p.u; bind(0, tex.t, u.uT); gl.uniformMatrix3fv(u.uH, false, unit(c)); gl.uniform4fv(u.uTint, [...(o.tint || [1, 1, 1]), o.alpha ?? 1]); gl.uniform4fv(u.uUV, o.uv || [0, 0, 1, 1]);
       gl.uniform4fv(u.uCyl, o.cyl != null ? [1, o.cyl, 0, 0] : [0, 0, 0, 0]); gl.uniform1f(u.uKind, o.light ? 1 : 0); gl.uniform1f(u.uEmboss, o.emboss || 0); gl.uniform1f(u.uRound, o.round || 0); gl.uniform2f(u.uCut, o.from ?? -9, o.cut ?? 9); gl.uniform2fv(u.uJar, o.jar || [0, 1]); gl.uniform2f(u.uPx, 1.2 / tex.w, 1.6 / tex.h);
-      const xs = c.map(q => q[0]), ys = c.map(q => q[1]), x = Math.min(...xs), y = Math.min(...ys); gl.enable(gl.BLEND); gl.blendFunc(...(o.light ? [gl.ONE, gl.ONE] : [gl.DST_COLOR, gl.ZERO])); draw(p, boxOf([x, y, Math.max(...xs) - x, Math.max(...ys) - y])); gl.disable(gl.BLEND);
+      gl.enable(gl.BLEND); gl.blendFunc(...(o.light ? [gl.ONE, gl.ONE] : [gl.DST_COLOR, gl.ZERO])); draw(p, where); gl.disable(gl.BLEND);
     },
     // dots([[x, y, radius, r, g, b, strength], ...]): plate points; radius in parts of the plate's height
     dots(list) {

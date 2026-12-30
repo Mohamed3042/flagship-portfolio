@@ -46,6 +46,7 @@ export default {
     if (stroke) { stroke = null; back?.stop(.05); back = null; quiet = 0; return; } if (!hold) return; if (hold.thread) { const k = nailAt(p); if (k) tied(k); hold = null; return; }
     const m = ofFinger(p, hook[1]), near = len(sub(m, hook)) < .26 || p.y < c.at('card')[1] - .06; hold = null; if (near) up(); else { c.snd.play('paper', { gain: .3 }); if (p.tap) up(); }
   },
+  touch: () => { const b = bounds(c.box('card')); return st === 'write' && !ink.length && !text ? [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2, (b[2] - b[0]) * c.S.asp * .6] : null; },
   frame(_, dt, t) {
     if (st === 'write' && !stroke && size() >= 14) { quiet += dt; if (quiet > 1.25) asked(); } lit += (want * (.88 + .12 * Math.sin(t * 2.1)) - lit) * (1 - Math.exp(-dt * 9)); c.S.ember = lit * 1.5; if (dirty) { tex = c.g.colour(pad, tex, true); dirty = false; }
     if (hang) { hang = Math.min(1, hang + dt * 3); swing.v += (-swing.x * 26 - swing.v * .9) * dt; swing.x += swing.v * dt; if (tie && tie !== 'me') { const to = Math.round(ang / 6.2832) * 6.2832; ang += (to - ang) * (1 - Math.exp(-dt * 5)); spin = 0; } else { spin += ((tie === 'me' ? 2.4 : 1.1) - spin) * dt * .8; ang += spin * dt * (c.quiet ? .2 : 1); } }

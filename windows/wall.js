@@ -75,9 +75,10 @@ float vn(vec2 p){ return texture(dust,p/512.).r; } float fbm(vec2 p){ return tex
 vec3 film(vec3 x){ x=(x*(2.51*x+.03))/(x*(2.43*x+.59)+.14); return pow(clamp(x,0.,1.),vec3(1./2.2)); }`;
 
 export const WALL_FS = `${NOISE}
-in vec3 P,N,L,W; in vec4 lit; flat in int M; in float seed; uniform vec3 eye; uniform float time,bend,rain,ev; uniform sampler2D name0,name1,brickC,brickN,stoneC,stoneN; uniform float real; uniform vec4 at0,at1,tint0,tint1; uniform sampler2D sign_,brickO; uniform vec4 signAt; uniform vec2 blank_; out vec4 o;
+in vec3 P,N,L,W; in vec4 lit; flat in int M; in float seed; uniform vec3 eye; uniform float time,bend,rain,ev; uniform sampler2D name0,name1,name2,name3,brickC,brickN,stoneC,stoneN; uniform float real; uniform vec4 at0,at1,at2,at3,tint0,tint1,tint2,tint3; uniform sampler2D sign_,brickO; uniform vec4 signAt; uniform vec2 blank_; out vec4 o;
 // a name is light that falls on the wall, so the stone under it stays stone
-float told(sampler2D t,vec4 at){ vec2 u=(P.xy-at.xy)/at.zw; return at.z>0.&&all(lessThan(abs(u),vec2(1.)))?texture(t,vec2(u.x*.5+.5,.5-u.y*.5),-.9).r:0.; }
+// (the picture is asked everywhere and only counted inside: asked inside alone, a card of Apple guesses wrong at the rim and draws a thin line round every name)
+float told(sampler2D t,vec4 at){ vec2 u=(P.xy-at.xy)/max(at.zw,vec2(.001)); float l=texture(t,vec2(u.x*.5+.5,.5-u.y*.5),-.9).r; return at.z>0.&&all(lessThan(abs(u),vec2(1.)))?l:0.; }
 const float OW=${M.ow}, OZ=${M.oz}, OH=${M.oh.toFixed(2)}, BAY=${M.bay.toFixed(1)}, DEEP=${M.deep};
 vec3 turned(vec3 n,float x){ float a=x*bend, s=sin(a), c=cos(a); return vec3(c*n.x-s*n.z, n.y, s*n.x+c*n.z); }
 float stoneH(vec2 q){ return fbm(q*7.)*.6+vn(q*46.)*.25; }
@@ -110,6 +111,6 @@ void main(){
   // the light of its own window: on the reveal, the sill, the frame and the balcony
   vec3 S=vec3(clamp(L.x,(BAY-OW)*.5,(BAY+OW)*.5),clamp(L.y,OZ+.2,OZ+OH-.2),-DEEP-.35), d=S-L; float r2=dot(d,d); d/=sqrt(r2); float out_=max(-d.z,0.)*0.+max(dot(normalize(vec3(0.,0.,1.)),-d),0.), k=max(dot(n,d),0.)*out_/(r2+.12), back=(M>=2)?pow(max(dot(-V,normalize(turned(-d,P.x))),0.)*.5+.5,3.)*.05:0.;
   c+=lit.rgb*lit.a*(col*6.*k + fr*(1.-rough)*k*.5 + back*.06);
-  if(N.z>.5&&L.z>=-.001){ vec3 w=tint0.rgb*tint0.a*told(name0,at0)+tint1.rgb*tint1.a*told(name1,at1); c+=w*(mix(col,vec3(.030),.62)*20.+.022+.05*wet); }
+  if((N.z>.5||N.y>.5)&&L.z>=-.001){ vec3 w=tint0.rgb*tint0.a*told(name0,at0)+tint1.rgb*tint1.a*told(name1,at1)+tint2.rgb*tint2.a*told(name2,at2)+tint3.rgb*tint3.a*told(name3,at3); c+=w*(mix(col,vec3(.030),.62)*20.+.022+.05*wet); }
   float haze=1.-exp(-far*.006); c=mix(c,vec3(.010,.013,.02),haze); o=vec4(film(c*ev)+(h1(gl_FragCoord.xy+fract(time)*61.)-.5)*.012,1.);
 }`;
