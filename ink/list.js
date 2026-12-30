@@ -20,8 +20,8 @@ export const known = (L = list) => [...new Set([...ROW, ...Object.keys(L.cards)]
 export const journey = (L = list) => [...new Set(L.journey || ROW)].filter((a) => a !== "home" && plays(L)(a)).concat("home");   // the ones that play, one after the other. The end always stays the end
 export function knob(act, key, L = list) { const k = act.knobs?.[key], v = L.tune[act.id]?.[key]; return k && Math.min(k.max, Math.max(k.min, Number.isFinite(v) ? v : k.is)); }   // what he turned in his panel, never past its ends
 const films = (L) => L.order.filter((id) => !gone(id, L) && L.works[id].film);   // every work with a film has a door
-// the wall: films in the order of the list. more: films that came into it after this folder was made
-export function order(all, more = []) { if (!list.on) return all; const at = new Map(films(list).map((id, i) => [id, i])); return [...all, ...more].filter((x) => at.has(x.id)).sort((a, b) => at.get(a.id) - at.get(b.id)); }
+// the wall: films in the order of the list. more: films that came into it after this folder was made. Without a list: the ones that were shown when the page was built (tools/ink-page.mjs marks the others `out`)
+export function order(all, more = []) { if (!list.on) return all.filter((x) => !x.out); const at = new Map(films(list).map((id, i) => [id, i])); return [...all, ...more].filter((x) => at.has(x.id)).sort((a, b) => at.get(a.id) - at.get(b.id)); }
 export const fresh = (ids) => (list.on ? films(list).filter((id) => !ids.includes(id)).map((id) => ({ id, ...list.works[id] })) : []);
 
 // ---- the words of the page, out of the list
