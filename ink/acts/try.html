@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>One trick</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../page.css">
+<style>
+  body { background: #000; }
+  #finger { position: fixed; z-index: 4; inset: 0 auto auto 0; width: 34px; height: 34px; margin: -17px 0 0 -17px; border: 1.5px solid #fff; border-radius: 50%; opacity: 0; pointer-events: none; mix-blend-mode: difference; }
+  #oops { position: fixed; z-index: 9; inset: 0 0 auto; padding: 1em 1.2em; font: 15px/1.5 ui-monospace, monospace; color: #fff; background: #000; white-space: pre-wrap; overflow-wrap: anywhere; } #oops:empty { display: none; }
+  .steps * { transition: none !important; }   /* while it is stepped nothing runs by the clock on the wall */
+</style>
+</head>
+<body>
+<canvas id="matter" aria-hidden="true"></canvas>
+<nav id="edge" hidden><div id="e-words"><a id="e-name"></a><p id="e-line"></p><p id="e-do"><span id="e-step"></span><a id="e-open" hidden></a></p></div></nav>
+<div id="more"></div>
+<div id="finger"></div>
+<div id="oops" role="alert"></div>
+<!--
+ONE TRICK ALONE, on the real stage, driven as the page drives it: load, enter, frame, hand, leave, free.
+
+  try.html?act=bulb              it waits for your own hand
+  &play=1                        its demo plays, it leaves, it begins again. Touch it: the demo stops and it is yours
+  &at=6.2                        the demo in fixed steps of 1/60 s up to that second, then it stands still. The same picture every time. (1.2 s after the last point of the demo it leaves: so a later second shows how)
+  &lang=ar   &tune=nervous:.9,size:.4   &words=1 name, step and way in, as on the page   &finger=1|0 the ring that shows the demo's finger (on with play)   &seed=2 other random numbers: the picture must stay the same   &demo=[[...]] another hand
+
+The demo: demo: [[second, x, y, "down"|"move"|"up"], ...]   x and y from 0 to 1, from the upper left.
+  "down" lands there (a finger does not travel over the glass), "move" and "up" are reached from the point before, on a soft curve through all points, with a "move" every 1/60 s. "move" after "up" is a mouse without a button. A key: [second, "ArrowLeft", 0, "key"].
+
+window.TRY (every one can be awaited; in see.sh: --eval "TRY.ready.then(() => TRY.test())")
+  ready          the trick is there; with at: it stands at that second
+  seek(t)        go to that second and stand still. Backwards: it leaves, enters and plays again
+  cost()         milliseconds of one frame here, card included (40 frames)
+  test()         what the act says about itself, and: second, step, what it wanted to open, calls of Math.random
+  leave()        it leaves, is freed, and you get what it left behind: everything 0 is right
+  tune(k, v)     turn a knob while it plays
+-->
+<script type="module">
+import { createStage } from "./stage.js";
+import { seaHand } from "./works/rest.js";
+const Q = new URLSearchParams(location.search), id = (Q.get("act") || "voice").replace(/[^\w-]/g, ""), lang = Q.get("lang") === "ar" ? "ar" : "en", root = document.documentElement, $ = (q) => document.querySelector(q);
+const AT = Q.has("at") ? Math.max(0, +Q.get("at") || 0) : null, PLAY = Q.has("play") && Q.get("play") !== "0", FINGER = Q.has("finger") ? Q.get("finger") !== "0" : PLAY && AT === null, BEGIN = 10, STEP = 1 / 60, HOLD = 1.2;
+root.lang = lang; root.dir = lang === "ar" ? "rtl" : "ltr"; root.classList.add("wet", "act", "dark"); window.CV_AT = "../";
+const TRY = window.TRY = { error: "" }, canvas = $("#matter"), box = $("#more"), finger = $("#finger"), real = { now: performance.now.bind(performance), set: setTimeout.bind(window) }, nap = (ms) => new Promise((r) => real.set(r, ms));
+const oops = (e) => { const t = String(e?.stack || e?.message || e); if (!$("#oops").textContent.includes(t.slice(0, 80))) $("#oops").textContent += t + "\n"; TRY.error ||= t; };
+addEventListener("error", (e) => oops(e.error || e.message)); addEventListener("unhandledrejection", (e) => oops(e.reason));
+{ const say = console.error; console.error = (...x) => { say(...x); oops(x.map((y) => y?.stack || y).join(" ")); }; }
+
+// ---- one clock for everything that decides a picture: S.time, setTimeout, performance.now, Date.now, Math.random. It moves in steps of 1/60 s
+let clock = 1000, timers = [], ids = 1, seed = 1, randoms = 0;
+const reseed = () => { seed = (+Q.get("seed") || 1) * 7919 + 17; };
+function takeClock() {
+  performance.now = () => clock; const day = 1.8e12; Date.now = () => day + clock;
+  window.setTimeout = (f, ms = 0, ...x) => { timers.push({ id: ++ids, at: clock + Math.max(1, +ms || 0), f: () => f(...x) }); return ids; };
+  window.setInterval = (f, ms = 0, ...x) => { const t = { id: ++ids, at: clock + Math.max(4, +ms || 0), every: Math.max(4, +ms || 0), f: () => f(...x) }; timers.push(t); return t.id; };
+  window.clearTimeout = window.clearInterval = (n) => { timers = timers.filter((t) => t.id !== n); };
+}
+Math.random = () => { randoms++; seed = seed * 1664525 + 1013904223 >>> 0; return seed / 4294967296; };
+function ring() { const due = timers.filter((t) => t.at <= clock).sort((a, b) => a.at - b.at); for (const t of due) { if (!timers.includes(t)) continue; if (t.every) t.at += t.every; else timers = timers.filter((x) => x !== t); t.f(); } }
+const gate = new MessageChannel(); let through = []; gate.port1.onmessage = () => through.splice(0).forEach((f) => f()); const breathe = () => new Promise((r) => { through.push(r); gate.port2.postMessage(0); });   // lets promises go on between two steps
+
+// ---- the stage with everything the page adds to it. What would lead away is only written down
+const S = createStage(canvas, { lang, keep: true }); if (!S) oops("no WebGL 2 here");
+const T = { act: null, step: 0, line: null, went: [], tuned: {}, state: "loads", manual: AT !== null, t: 0, films: 0 };
+for (const p of (Q.get("tune") || "").split(",")) { const [k, v] = p.split(":"); if (k && v !== undefined) T.tuned[k] = +v; }
+const reel = Object.assign(document.createElement("div"), { id: "reel" }); document.body.append(reel);
+{
+  const film = S.film, by = (u) => u.replace(/^(\.\/)?pictures\//, "pictures/"); S.films = [];
+  S.film = (url) => { const f = film(by(url)), free = f.free; S.films.push(f); reel.append(f.el); f.el.load(); if (T.manual) tame(f); f.free = () => { S.films = S.films.filter((x) => x !== f); try { free.call(f); } finally { f.el.remove(); } }; return f; };
+}
+Object.assign(S, {
+  box, step: (n) => { T.step = n; words(); }, say: (t) => { T.line = t; words(); }, words: () => words(),
+  knob: (act, key) => { const k = act.knobs?.[key]; if (!k) return T.tuned[key]; const v = T.tuned[key]; return Math.min(k.max, Math.max(k.min, Number.isFinite(v) ? v : k.is)); },
+  go: (href) => { T.went.push(href); }, home: () => { T.went.push("home"); }, at: () => {}, mark: () => {}, quiet: () => {}, loud: () => !!ax, mute: () => {},
+});
+function words() {
+  const a = T.act; $("#edge").hidden = Q.get("words") !== "1" || !a; if (!a) return; const w = a.words?.[lang] || a.words?.en || [id, ""], steps = a.card.steps?.[lang] || a.card.steps?.en || [], last = steps.length && T.step !== null && T.step >= steps.length, o = $("#e-open");
+  $("#e-name").textContent = w[0]; $("#e-name").href = a.href || "#"; $("#e-line").textContent = T.line ?? w[1]; $("#e-step").textContent = T.step === null ? "" : steps[T.step] || ""; o.hidden = !(last && a.card.open); o.textContent = a.card.open?.[lang] || a.card.open?.en || ""; o.href = a.href || "#";
+}
+addEventListener("click", (e) => { const a = e.target.closest?.("a[href]"); if (a) { e.preventDefault(); T.went.push(a.getAttribute("href")); } });
+
+// ---- films while it is stepped: they run by S.time too, and stand on the right picture before the last steps are drawn
+const clockOf = Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, "currentTime");
+function tame(f) {
+  if (f.tame) return; const el = f.el, v = f.tame = { t: 0, on: false, el, asks: [] }; el.pause();
+  Object.defineProperties(el, { paused: { get: () => !v.on, configurable: true }, currentTime: { get: () => v.t, set: (x) => { v.t = Math.max(0, +x || 0); }, configurable: true }, play: { value: () => { v.on = true; el.dispatchEvent(new Event("playing")); return Promise.resolve(); }, configurable: true }, pause: { value: () => { v.on = false; }, configurable: true }, requestVideoFrameCallback: { value: (k) => v.asks.push(k), configurable: true } });
+}
+const runFilms = () => { for (const { tame: v, el } of S.films) if (v?.on) { v.t += STEP * el.playbackRate; const d = el.duration; if (d && v.t >= d) { if (el.loop) v.t %= d; else { v.t = d; v.on = false; el.dispatchEvent(new Event("ended")); } } v.asks.splice(0).forEach((k) => k(clock, { mediaTime: v.t, width: el.videoWidth, height: el.videoHeight })); } };
+const ready = (f) => f.seen || (f.seen = Promise.race([new Promise((r) => { const k = () => (f.el.readyState >= 2 || f.el.error ? r() : real.set(k, 20)); k(); }), nap(9000)]));
+const place = (f) => Promise.race([new Promise((r) => { const v = f.tame, now = clockOf.get.call(f.el); if (!v || f.el.readyState < 1 || Math.abs(now - v.t) < .004) return r(); f.el.addEventListener("seeked", () => r(), { once: true }); clockOf.set.call(f.el, v.t); }), nap(2500)]);
+
+// ---- the demo's hand
+const own = Q.get("demo") && JSON.parse(Q.get("demo")), demo = () => own || T.act?.demo || [], end = () => (demo().length ? demo().at(-1)[0] : 0);
+function strokes() {   // points that hang together (a landing begins a new one), and the slopes of a soft curve that never swings over
+  const out = []; for (const p of demo()) { if (typeof p[1] === "string") continue; if (p[3] === "down" || !out.length) out.push([]); out.at(-1).push(p); }
+  for (const s of out) for (const c of [1, 2]) { const d = s.slice(1).map((p, i) => (p[c] - s[i][c]) / Math.max(1e-3, p[0] - s[i][0])); s["m" + c] = s.map((p, i) => (i === 0 ? d[0] || 0 : i === s.length - 1 ? d[i - 1] : d[i - 1] * d[i] <= 0 ? 0 : 2 * d[i - 1] * d[i] / (d[i - 1] + d[i]))); }
+  return out;
+}
+let lines = [], said = 0;
+function handAt(t) { const s = lines.findLast((l) => l[0][0] <= t); if (!s || t >= s.at(-1)[0]) return null; const i = s.findLastIndex((p) => p[0] <= t), a = s[i], b = s[i + 1], h = b[0] - a[0], u = (t - a[0]) / h, go = (c) => { const m = s["m" + c], v = u * u, w = v * u; return (2 * w - 3 * v + 1) * a[c] + (w - 2 * v + u) * h * m[i] + (3 * v - 2 * w) * b[c] + (w - v) * h * m[i + 1]; }; return [go(1), go(2)]; }
+const tell = (type, more = {}) => { const H = S.hand; if (T.act?.hand && T.state === "plays") T.act.hand(S, { type, x: H.x, y: H.y, dx: H.dx, dy: H.dy, v: H.v, key: more.key, event: more.event || { type, key: more.key, pointerType: "touch", isTrusted: false, button: 0, timeStamp: clock, clientX: H.x * innerWidth, clientY: H.y * innerHeight, target: canvas, preventDefault() {}, stopPropagation() {} } }); };
+function put(x, y, jump, dt = STEP) { const H = S.hand; if (jump) { H.dx = H.dy = H.v = 0; } else { H.dx = x - H.x; H.dy = y - H.y; H.v = Math.hypot(H.dx, H.dy) / Math.max(.004, dt); } H.x = x; H.y = y; H.still = 0; }
+function playHand(from, to) {   // everything of the demo between these two seconds
+  const D = demo(); for (; said < D.length && D[said][0] <= to + 1e-6; said++) { const [, x, y, type] = D[said]; if (typeof x === "string") { tell("key", { key: x }); continue; }
+    put(x, y, type === "down"); if (type === "down") { S.hand.down = true; S.hand.held = 0; } if (type === "up") S.hand.down = false; tell(type); if (type === "up") S.hand.v = 0; }
+  const now = said && D[said - 1][0] > from + 1e-6 && typeof D[said - 1][1] !== "string" ? null : handAt(to); if (now && (now[0] !== S.hand.x || now[1] !== S.hand.y)) { put(...now); tell("move"); }
+}
+
+// ---- one step, exactly as the page does it
+let mine = AT === null && !PLAY, left = null;
+function step(draw) {
+  clock += STEP * 1000; ring(); T.t += STEP; if (T.manual) runFilms(); if (!T.act || T.state === "gone") return; const H = S.hand;
+  if (!mine && T.state === "plays") { playHand(T.t - STEP, T.t); if (T.t > end() + HOLD && demo().length) go(); }
+  S.dt = STEP; S.time += STEP; if (H.down) H.held += STEP; H.still += STEP; T.act.frame(S, S.time, STEP); H.v *= Math.exp(-STEP * 8); H.dx = H.dy = 0; if (draw) S.finish();
+  if (FINGER && !mine) { finger.style.transform = `translate(${H.x * canvas.clientWidth}px, ${H.y * canvas.clientHeight}px) scale(${H.down ? .82 : 1.1})`; finger.style.opacity = T.state === "plays" && T.t > (demo()[0]?.[0] ?? 0) - .3 && T.t < end() + .25 ? (H.down ? .9 : .4) : 0; } else finger.style.opacity = 0;
+}
+function go() { T.state = "leaves"; S.hand.down = false; left = Promise.race([Promise.resolve(T.act.leave?.(S)), new Promise((r) => setTimeout(r, 3200))]).then(() => { T.state = "left"; }); }   // the page waits 3.2 s, not longer
+function enter() {
+  const a = T.act, H = S.hand; reseed(); timers = []; Object.assign(H, { x: .5, y: .5, dx: 0, dy: 0, v: 0, down: false, held: 0, still: 0 }); S.dt = 1; seaHand()(S); S.dt = 0; S.time = BEGIN; S.fade = 1; T.t = 0; said = 0; T.step = 0; T.line = null; T.went = []; randoms = 0; lines = strokes();
+  for (const f of S.films) if (f.tame) { f.tame.t = 0; f.tame.on = false; } box.replaceChildren(); a.html?.(box, lang, S.say); if (S.size()) a.size?.(S); a.enter(S, { from: "page" }); T.state = "plays"; words();
+}
+async function steps(until, t) {   // in one go, without waiting for the screen. until: a second, or a function that says when it is enough
+  root.classList.add("steps"); const N = typeof until === "number" ? Math.round((until - T.t) / STEP) : 400;
+  for (let i = 0; i < N && T.state !== "gone"; i++) { if (typeof until !== "number" && until()) break; for (const f of S.films) await ready(f); if (N - i <= 6) for (const f of S.films) await place(f); step(i === N - 1 || typeof until !== "number"); await breathe(); }
+}
+let turn = Promise.resolve(); const alone = (f) => (turn = turn.then(f, f));   // one thing after the other
+
+// ---- what an act leaves on the card
+const count = { textures: 0, programs: 0, buffers: 0, framebuffers: 0, arrays: 0 };
+function watch(gl) { gl.getSyncParameter = () => { gl.finish(); return gl.SIGNALED; };   /* what an act asks the card for is there in the next frame, every time */ for (const [k, n] of Object.entries({ textures: "Texture", programs: "Program", buffers: "Buffer", framebuffers: "Framebuffer", arrays: "VertexArray" })) { const live = new WeakSet(), make = gl["create" + n].bind(gl), drop = gl["delete" + n].bind(gl); gl["create" + n] = () => { const x = make(); live.add(x); count[k]++; return x; }; gl["delete" + n] = (x) => { if (x && live.has(x)) { live.delete(x); count[k]--; } return drop(x); }; } }
+
+Object.defineProperties(TRY, Object.getOwnPropertyDescriptors({
+  get act() { return T.act; }, get state() { return T.state; }, get t() { return +T.t.toFixed(3); }, get end() { return end(); }, S,
+  seek: (t) => alone(async () => { T.manual = true; mine = false; S.films.forEach(tame); if (t < T.t - STEP / 2 || T.state === "left") { if (T.state !== "left") { if (T.state === "plays") go(); await steps(() => T.state === "left"); } enter(); } await steps(t); return +T.t.toFixed(3); }),
+  cost: (n = 40) => alone(async () => { const gl = S.gl, px = new Uint8Array(4), sync = () => { gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); }, one = () => { S.time += STEP; S.dt = STEP; T.act.frame(S, S.time, STEP); S.finish(); }; for (let i = 0; i < 8; i++) one(); sync(); const a = real.now(); for (let i = 0; i < n; i++) one(); sync(); return +((real.now() - a) / n).toFixed(2); }),
+  test: () => ({ ...(T.t > 0 && T.act?.test?.(S)), t: +T.t.toFixed(2), step: T.step, went: T.went, random: randoms, state_: T.state }),
+  leave: () => alone(async () => { T.manual = true; S.films.forEach(tame); if (T.state === "plays") go(); await steps(() => T.state === "left"); T.state = "gone"; T.act.free(S); await breathe(); return { ...T.left(), films: S.films.length, tags: reel.children.length }; }),
+  tune(k, v) { T.tuned[k] = v; }, picture: (type = "image/png", q) => new Promise((r) => canvas.toBlob((b) => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(b); }, type, q)),
+}));
+
+// ---- the visitor's own hand, and the sound: never before it
+let ax = null, vol = null, out = null, seen = null;
+function sound() { if (!T.act?.sound && !S.films.length) return; if (!ax) { ax = new AudioContext(); S.audio = ax; S.volume = vol = ax.createGain(); vol.gain.value = .8; vol.connect(ax.destination); } if (ax.state !== "running") ax.resume().catch(() => {}); if (T.act.sound && !out) { out = ax.createGain(); out.connect(vol); T.act.sound(ax, out); } }
+const follow = (e) => { const x = e.clientX / innerWidth, y = e.clientY / (canvas.clientHeight || innerHeight), n = e.timeStamp / 1000; put(x, y, !seen, seen ? n - seen : STEP); seen = n; };
+if (AT === null) {
+  addEventListener("pointermove", (e) => { if (!mine) return; follow(e); tell("move", { event: e }); }, { passive: true });
+  addEventListener("pointerdown", (e) => { if (e.target.closest?.("a, button")) return; if (!mine) { mine = true; if (T.state === "left") return; } seen = null; follow(e); canvas.setPointerCapture?.(e.pointerId); S.hand.down = true; S.hand.held = 0; sound(); tell("down", { event: e }); }, { passive: true });
+  for (const k of ["pointerup", "pointercancel"]) addEventListener(k, (e) => { if (!mine || !S.hand.down) return; S.hand.down = false; sound(); tell("up", { event: e }); }, { passive: true });
+  addEventListener("wheel", (e) => { if (mine) { e.preventDefault(); tell("wheel", { event: e }); } }, { passive: false }); addEventListener("touchmove", (e) => e.preventDefault(), { passive: false });
+  addEventListener("keydown", (e) => { if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return; mine = true; if (e.key === " " || e.key === "Enter") { e.preventDefault(); S.hand.down = true; S.hand.held = 0; sound(); tell("down", { key: e.key, event: e }); } else tell("key", { key: e.key, event: e }); });
+  addEventListener("keyup", (e) => { if ((e.key === " " || e.key === "Enter") && S.hand.down) { S.hand.down = false; tell("up", { key: e.key, event: e }); } });
+}
+addEventListener("resize", () => { if (T.act && T.state !== "gone" && S.size()) { T.act.size?.(S); if (T.manual) { const t = T.t; T.t = 1e9; TRY.seek(t); } } });
+
+// ---- go
+let last = 0, owed = 0;
+function loop(now) {
+  requestAnimationFrame(loop); const d = Math.min(.1, (now - last) / 1000 || 0); last = now; if (T.manual || !T.act || T.state === "gone") return; owed += d * 60; const n = owed > .75 ? Math.max(1, Math.floor(owed + .25)) : 0; owed -= n; for (let i = 0; i < n; i++) step(i === n - 1);
+  if (T.state === "left") enter();
+}
+TRY.ready = alone(async () => {
+  document.title = id; if (T.manual) $("#oops").textContent = "not there yet: wait for TRY.ready"; S.size(); S.finish(); watch(S.gl); const zero = { ...count }; T.left = () => Object.fromEntries(Object.entries(count).map(([k, n]) => [k, n - zero[k]])); const a = (await import(`./works/${id}.js`)).default; a.card ??= { steps: a.steps, open: a.open }; const t0 = real.now(); reseed(); await a.load(S); TRY.loaded = Math.round(real.now() - t0); T.act = a; takeClock(); if (T.manual) S.films.forEach(tame); enter(); if (AT !== null) { await steps(Math.max(AT, STEP)); if (!TRY.error) $("#oops").textContent = ""; } else requestAnimationFrame(loop); return TRY.test();
+});
+TRY.ready.catch(oops);
+</script>
+</body>
+</html>

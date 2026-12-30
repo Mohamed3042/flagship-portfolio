@@ -17,7 +17,7 @@ export function createSmoke(S, count) {
     draw(light) { let n = 0; const put = (x, y, side, r, g, b, k) => { data[n++] = x; data[n++] = y; data[n++] = side; data[n++] = 0; data[n++] = r; data[n++] = g; data[n++] = b; data[n++] = k; }, runs = [];
       for (const L of lines) { if (L.pts.length < 3) continue; const start = n/8; for (const p of L.pts) { const wide = Math.hypot(p.ax - p.bx, p.ay - p.by), m = .0024 + .0050*Math.min(2.5, p.age), dx = wide > 1e-5 ? (p.bx - p.ax)/wide : 1, dy = wide > 1e-5 ? (p.by - p.ay)/wide : 0, k = p.k*Math.min(1, p.age*9)*Math.exp(-p.age*.75)*Math.min(1, .0085/(wide + m*1.4)), c = light(p.ax, p.ay, p.warm).map((v) => v*.62); put(p.ax - dx*m, p.ay - dy*m, -1, c[0], c[1], c[2], k); put(p.bx + dx*m, p.by + dy*m, 1, c[0], c[1], c[2], k); } runs.push([start, n/8 - start]); }
       if (!runs.length) return; S.set(P, {}); S.onto(null); gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, data, 0, n); blend(gl, "add"); for (const [a, k] of runs) gl.drawArrays(gl.TRIANGLE_STRIP, a, k); blend(gl); gl.bindVertexArray(S.vao || null); },
-    clear() { for (const L of lines) { L.on = false; L.amount = 0; L.px = undefined; L.pts.length = 0; } },
+    clear() { for (const L of lines) { Object.assign(L, { on: false, x: 0, y: 0, amount: 0, warm: 0, t: 0, px: undefined }); L.pts.length = 0; } },
     free() { gl.deleteVertexArray(vao); gl.deleteBuffer(buf); gl.deleteProgram(P.p); },
   };
 }

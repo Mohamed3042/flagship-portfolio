@@ -96,7 +96,12 @@ void main(){ vec2 q = (uv - .5)*vec2(aspect, 1.); vec3 d = normalize(vec3(q.x, q
 
 export default {
   id: "hunt", href: "https://orbit.mkcloudapp.com",
-  words: { en: ["Job Orbit", "Set a light down."], ar: ["Job Orbit", "ضع نورًا على الرمل."] },
+  work: "job-orbit", gesture: { en: "set a light down", ar: "ضع نورًا" },
+  words: { en: ["Job Orbit", "It finds the jobs that fit your CV."], ar: ["Job Orbit", "يجد الوظائف التي تناسب سيرتك."] },
+  steps: { en: ["Press the sand. Set down a light.", "Let go. Something comes for it."], ar: ["المس الرمل وضع عليه نورًا.", "اترك النور. شيء قادم إليه."] },
+  open: { en: "Find your jobs", ar: "ابحث عن وظائفك" },
+  knobs: { size: { en: "How big the thing in the sand is", ar: "حجم ما تحت الرمل", min: .7, max: 1.35, step: .05, is: 1 }, haste: { en: "How fast it comes for the light", ar: "سرعته نحو النور", min: .7, max: 1.6, step: .05, is: 1 } },
+  demo: [[2.6, .40, .66, "down"], [3.1, .43, .68, "move"], [3.6, .43, .68, "up"], [12.5, .43, .68, "move"]], still: 9.6,
 
   html(box, lang) { const p = document.createElement("p"); p.textContent = TOLD[lang] || TOLD.en; p.style.cssText = "position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);margin:0"; box.replaceChildren(p); },
 
@@ -107,8 +112,8 @@ export default {
   },
   wideAt: (S) => Math.max(S.tall ? .33 : .80, S.w/S.h*.5/1.15*1.05),
   make(S) {
-    for (const x of ["still", "moved", "ground"]) this[x] && this[x].free(); this.was = S.tall; const k0 = S.tall ? .33 : .80, k = this.wideAt(S), w = Math.min(1600, Math.round((S.tall ? 384 : 768)*k/k0/8)*8), h = S.tall ? 960 : 1152; this.K = [k, .30];   // as wide as the picture sees, at every depth
-    this.still = S.target(w, h); this.moved = S.pair(w, h); this.ground = S.target(w, h); S.pass(this.p.dunes, this.still, { K: this.K, cell: [.9/w, .9/h] });
+    for (const x of ["resting", "moved", "ground"]) this[x] && this[x].free(); this.was = S.tall; const k0 = S.tall ? .33 : .80, k = this.wideAt(S), w = Math.min(1600, Math.round((S.tall ? 384 : 768)*k/k0/8)*8), h = S.tall ? 960 : 1152; this.K = [k, .30];   // as wide as the picture sees, at every depth
+    this.resting = S.target(w, h); this.moved = S.pair(w, h); this.ground = S.target(w, h); S.pass(this.p.dunes, this.resting, { K: this.K, cell: [.9/w, .9/h] });
   },
   sign(S) {   // the number: red sharp, green soft, blue softer still
     const gl = S.gl, c = Object.assign(document.createElement("canvas"), { width: 1024, height: 512 }), x = c.getContext("2d"), t = FOUND[S.lang] || FOUND.en, ar = S.lang === "ar"; x.direction = ar ? "rtl" : "ltr"; x.textAlign = "center"; x.textBaseline = "alphabetic";
@@ -131,7 +136,7 @@ export default {
     if (this.left) return;
     if (e.type === "key" && /^Arrow(Left|Right|Up|Down)$/.test(e.key) && this.lamp && !this.lamp.sunk) { const L = this.lamp; L.tx += { ArrowLeft: -.3, ArrowRight: .3 }[e.key] || 0; L.tz += { ArrowUp: .35, ArrowDown: -.35 }[e.key] || 0; return true; }
     if (e.type === "down" || (e.type === "move" && S.hand.down && this.lamp && !this.lamp.sunk)) { let y = e.y; const p = this.floor(S, e.x, y) || this.floor(S, e.x, .5); if (!p) return; const zz = clamp(p[1], 1.45, S.tall ? 3.9 : 4.0), X = clamp(p[0]*zz/p[1], -(zz*(S.tall ? .22 : .68)), zz*(S.tall ? .22 : .68)); this.quiet = 0; this.touched = true;
-      if (e.type === "down" && (!this.lamp || this.lamp.sunk)) { this.lamp = { x: X, z: zz, tx: X, tz: zz, y: .16, v: 0, on: 0, sunk: 0 }; this.taken = 0; this.gave = 0; this.heard = 0; this.fill = true; this.times++; this.t = Math.max(this.t, 2.2); if (!this.told && S.say) S.say(""); } else { this.lamp.tx = X; this.lamp.tz = zz; } }
+      if (e.type === "down" && (!this.lamp || this.lamp.sunk)) { this.lamp = { x: X, z: zz, tx: X, tz: zz, y: .16, v: 0, on: 0, sunk: 0 }; this.taken = 0; this.gave = 0; this.heard = 0; this.fill = true; this.times++; this.t = Math.max(this.t, 2.2); if (!this.told) S.step?.(1); } else { this.lamp.tx = X; this.lamp.tz = zz; } }
   },
 
   frame(S, time, dt) {
@@ -152,7 +157,7 @@ export default {
     const prey = L && !L.sunk ? L : null, dx = prey ? prey.x - h.x : 0, dz = prey ? prey.z - h.z : 0, dist = Math.hypot(dx, dz); this.phase += dt*(.9 + h.v*.42); let want, pace, quick = 3.4;
     if (prey && !(prey.spark && prey.life < .5)) {   // near it, it stops, swells and listens; then it strikes
       if (dist < 1.05 && !this.heard && !prey.spark && !S.hand.down) this.heard = .001; if (dist > 1.6) this.heard = 0; if (this.heard) this.heard += dt; const hush = this.heard && this.heard < .75, strike = this.heard >= .75;
-      want = Math.atan2(dx, dz) + Math.sin(this.phase*1.25)*(strike || hush ? 0 : 1.2)*smooth(.6, 2.4, dist)*(S.tall ? .8 : 1); pace = prey.spark ? .8 : hush ? .10 : strike ? 2.7 : mix(.9, 1.75, smooth(.8, 3.2, dist)); if (strike) quick = 7; this.big += ((prey.spark ? .45 : hush ? 1.22 : 1) - this.big)*Math.min(1, dt*(hush ? 3 : 1.5)); this.gone += (0 - this.gone)*Math.min(1, dt*2);
+      want = Math.atan2(dx, dz) + Math.sin(this.phase*1.25)*(strike || hush ? 0 : 1.2)*smooth(.6, 2.4, dist)*(S.tall ? .8 : 1); pace = prey.spark ? .8 : hush ? .10 : strike ? 2.7 : mix(.9, 1.75, smooth(.8, 3.2, dist))*(S.knob ? S.knob(this, "haste") : 1); if (strike) quick = 7; this.big += ((prey.spark ? .45 : hush ? 1.22 : 1) - this.big)*Math.min(1, dt*(hush ? 3 : 1.5)); this.gone += (0 - this.gone)*Math.min(1, dt*2);
     } else if (this.taken) {   // off with it, under the sand, to the place where it gives it back
       const x = 0 - h.x, z = (S.tall ? 2.35 : 2.5) - h.z, r = Math.hypot(x, z); if (!this.gave && (r < .30 || this.taken > 3)) this.gave = .001; if (this.gave) this.gave += dt; want = this.gave ? h.a : Math.atan2(x, z); quick = 6; pace = this.taken < .35 ? .5 : this.gave ? .6 : 1.7; this.big += (.52 - this.big)*Math.min(1, dt*4); if (this.gave) this.gone = Math.min(1, this.gone + dt*1.3);
     } else { const X = Math.sin(this.t*.23 + 1)*this.wide*1.6, Z = (S.tall ? 5.8 : 6.0) + Math.sin(this.t*.31)*.8; want = Math.atan2(X - h.x, Z - h.z) + Math.sin(this.phase*1.3)*.5; pace = .8; quick = 1.4; this.big += (.40 - this.big)*Math.min(1, dt); this.gone = Math.max(0, this.gone - dt*.5); }
@@ -161,21 +166,21 @@ export default {
     if (prey && !prey.spark && dist < .16 && !S.hand.down) { prey.sunk = .001; this.taken = .001; this.gave = 0; this.heard = 0; this.thump = 1; this.at = [prey.x, prey.z]; }
     if (prey && S.hand.down && dist < .3) h.v = Math.min(h.v, .5);
     if (this.taken) this.taken += dt;
-    const b = new Float32Array(LINKS*4), size = S.tall ? .27 : .38; for (let i = 0; i < LINKS; i++) { const s = i/(LINKS - 1), up = smooth(-.02, .10, s)*.35 + .65*smooth(-.04, .16, s), tail = Math.pow(1 - s, .75), wave = 1 + .16*Math.sin(s*15 - this.phase*4.2), sink = clamp(1.25 - this.gone*2.2 + (s - .5)*.5, 0, 1), k = up*tail*wave*this.big*sink; b.set([T[i].x, T[i].z, size*k, (.24 + .30*Math.sqrt(Math.max(k, 0)))*(S.tall ? .70 : 1)], i*4); }
+    const b = new Float32Array(LINKS*4), size = (S.tall ? .27 : .38)*(S.knob ? S.knob(this, "size") : 1); for (let i = 0; i < LINKS; i++) { const s = i/(LINKS - 1), up = smooth(-.02, .10, s)*.35 + .65*smooth(-.04, .16, s), tail = Math.pow(1 - s, .75), wave = 1 + .16*Math.sin(s*15 - this.phase*4.2), sink = clamp(1.25 - this.gone*2.2 + (s - .5)*.5, 0, 1), k = up*tail*wave*this.big*sink; b.set([T[i].x, T[i].z, size*k, (.24 + .30*Math.sqrt(Math.max(k, 0)))*(S.tall ? .70 : 1)], i*4); }
     const box = [1e3, 1e3, -1e3, -1e3]; let top = 0, near = 2.7; for (let i = 0; i < LINKS; i++) { const [x, z, y, w] = b.subarray(i*4, i*4 + 4); if (y < .002) continue; box[0] = Math.min(box[0], x - w); box[1] = Math.min(box[1], z - w); box[2] = Math.max(box[2], x + w); box[3] = Math.max(box[3], z + w); if (z < 3.4) { top = Math.max(top, y); near = Math.min(near, z - w); } } this.top = Math.max(top, (this.top || 0) - dt*.10); this.near = this.top > .01 ? Math.min(near, this.near || 2.7) : near;   // what it pushed up sinks at least this fast. near: how close to the eye that can stand
 
     // the light comes back as a number
-    if (this.gave > .25 && this.dig < 1) { this.fill = false; this.dig = Math.min(1, this.dig + dt/1.7); if (!this.told && this.dig > .45) { this.told = true; if (S.say) S.say(LINE[S.lang] || LINE.en); } } if (this.fill) this.dig = Math.max(0, this.dig - dt*1.6);
+    if (this.gave > .25 && this.dig < 1) { this.fill = false; this.dig = Math.min(1, this.dig + dt/1.7); if (!this.told && this.dig > .45) { this.told = true; if (S.say) S.say(LINE[S.lang] || LINE.en); S.step?.(2); } } if (this.fill) this.dig = Math.max(0, this.dig - dt*1.6);
     this.back += (smooth(0, .7, this.gave ? this.gave : 0)*(this.taken ? 1 : 0) - this.back)*Math.min(1, dt*1.7); const w = S.tall ? Math.min(.49, .93*S.w/S.h) : Math.min(1, .82*S.w/S.h), sg = [0, S.tall ? 2.30 : 2.45, w, w*(S.tall ? 1.6 : 1.42)], pit = this.taken && this.taken < 1.3 ? [...this.at, .26, .16*smooth(0, .2, this.taken)*(1 - smooth(.5, 1.3, this.taken))] : [0, 0, 1, 0];
     this.ember += ((this.taken > .3 && this.dig < .8 ? 1 : 0) - this.ember)*Math.min(1, dt*(this.dig > .5 ? 2.5 : 4)); const K = this.K, dig = [this.dig, this.dig*(1.05 + .07*Math.sin(this.t*2.1) + .04*Math.sin(this.t*5.3)), .050*smooth(.2, 1, this.dig), 0];
     S.pass(this.p.push, this.moved.write, { A: this.moved.read, K, body: b, box, pit, dt, pace: h.v, keep: Math.exp(-dt*.022) }); this.moved.swap();
-    S.pass(this.p.ground, this.ground, { D: this.still, A: this.moved.read, K, lift, sign_: sg, up: (S.tall ? .30 : .50)*this.back });
+    S.pass(this.p.ground, this.ground, { D: this.resting, A: this.moved.read, K, lift, sign_: sg, up: (S.tall ? .30 : .50)*this.back });
     S.pass(this.p.night, null, { G: this.ground, A: this.moved.read, T: this.type, K, lamp: L && L.on > .004 ? [L.x, L.z, L.y, L.on*(1 + .05*Math.sin(this.t*9) + .04*Math.sin(this.t*23))*(L.spark ? .6 : 1)] : [0, 2, 0, 0], sign_: sg, dig: [dig[0], dig[1], dig[2], 0], eye: this.eye, under: [h.x - Math.sin(h.a)*.12, h.z - Math.cos(h.a)*.12, this.ember, 0].map((v, i, a) => i === 2 ? 0 : i === 3 ? a[2] : v), lift, age: L1 > .5 ? 0 : age, open_: rise > 0 && L1 <= .5 ? 1 : 0, glow: 1, flat_: .20 + (S.tall ? .06 : .10)*this.back, near_: Math.min(this.near, this.back > .002 ? (S.tall ? 1.85 : 1.65) : 2.7), brow: L1 > .5 ? 0 : smooth(.04, .47, L1), black: L1 > .5 ? smooth(.5, .62, L1) : 1, hand: this.hollow(S, this.t > .4 && !(L1 > .8)) });
     if (this.ear) this.hear(h.v, dist, this.big*(1 - this.gone)); this.thump = 0;
   },
   leave() { this.left = 1e-4; return new Promise((ok) => { const w = () => (this.left >= 1 ? ok() : setTimeout(w, 30)); w(); }); },
   size(S) { if (S.tall !== this.was) { this.make(S); this.enter(S); } else if (Math.abs(this.wideAt(S)/this.K[0] - 1) > .02) this.make(S); },   // wider or narrower: the same dunes on a new map, only the tracks are gone
-  free(S) { if (this.ear) { for (const k of ["low", "run"]) { this.ear[k].s.stop(); this.ear[k].g.disconnect(); } this.ear = null; } for (const k in this.p || {}) S && S.gl.deleteProgram(this.p[k].p); for (const x of [this.still, this.moved, this.ground, this.type]) x && x.free(); this.still = this.moved = this.ground = this.type = this.p = null; },
+  free(S) { if (this.ear) { for (const k of ["low", "run"]) { this.ear[k].s.stop(); this.ear[k].g.disconnect(); } this.ear = null; } for (const k in this.p || {}) S && S.gl.deleteProgram(this.p[k].p); for (const x of [this.resting, this.moved, this.ground, this.type]) x && x.free(); this.resting = this.moved = this.ground = this.type = this.p = null; },
   // sound: weight under the ground (follows its speed and how near it is), grains running, one dull blow when it strikes. All made here
   sound(ctx, out) {
     const n = ctx.sampleRate*2, make = (f) => { const b = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0); let z = 0; for (let i = 0; i < n; i++) d[i] = z = f(z); return b; }, deep = make((z) => z*.99 + (Math.random()*2 - 1)*.09), dust = make(() => (Math.random()*2 - 1)*(Math.random() < .02 ? 1 : .12));

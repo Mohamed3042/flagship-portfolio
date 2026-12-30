@@ -4,21 +4,22 @@ import { PLAYS, layout, laid, ready as card, machine, lost, canvas, paint, follo
 import { createStage } from "./acts/stage.js";
 import rest, { seaHand } from "./acts/works/rest.js";
 import { plain } from "./plain.js";
-import { listed, without } from "./list.js";
+import { listed, journey, known, knob, ROW } from "./list.js";
 
-export const LIST = ["voice", "hunt", "bath", "match", "thread", "turn", "sleeper", "crowd", "drop", "home"];   // the acts, in the order of the film
+export const LIST = [...ROW];   // the acts, in the order of the film: his own, when the list of works holds one (list.js)
+let KNOWN = new Set(ROW);   // every act that opens by its address, also one that is not on the way: Next leads from there to the first
 export const ASIDE = ["films", "film"];   // beside the row: the wall of all films, one whole film (#film=<id>). From anywhere, and back to exactly where you were
-const listing = listed.then((n) => { for (const id of without(LIST)) LIST.splice(LIST.indexOf(id), 1); if (n === 0) ASIDE.length = 0; stale = true; measure(); }), ready = async () => { await listing; return card(); };   // what the list of works leaves out has no act either. Nothing begins before the list is there
+const listing = listed.then((n) => { LIST.splice(0, LIST.length, ...journey()); KNOWN = new Set(known()); if (n === 0) ASIDE.length = 0; stale = true; measure(); }), ready = async () => { await listing; return card(); };   // what the list of works leaves out has no act either. Nothing begins before the list is there
 const BREATH = 5000, KEEP = 3.4, IDLE = 60, STILL = 180;       // ms of plain page before anything stirs; second of the fall until which the word that keeps the page stands; s without a hand until drawing stops, and in the act that asks for no hand at all (its film is 80 s long)
 const $ = (q) => document.querySelector(q), root = document.documentElement, page = $("#page"), hand = $("#hand"), edge = $("#edge"), box = $("#more");
-const [eName, eLine, eNext, ePage, eSound, eMore] = ["#e-name", "#e-line", "#e-next", "#e-page", "#e-sound", "#e-more"].map($), lang = root.lang, rtl = root.dir === "rtl";
+const [eName, eLine, eStep, eOpen, eSign, eHow, eNext, ePage, eSound, eMore, hGo, hStay] = ["#e-name", "#e-line", "#e-step", "#e-open", "#e-sign", "#e-how", "#e-next", "#e-page", "#e-sound", "#e-more", "#h-go", "#h-stay"].map($), lang = root.lang, rtl = root.dir === "rtl";
 const calm = matchMedia("(prefers-reduced-motion: reduce)"), clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), nap = (ms) => new Promise((r) => setTimeout(r, ms));
 const spring = (o, to, dt, k, d) => { o.v += (k * (to - o.x) - d * o.v) * dt; o.x += o.v * dt; };
 
-const read = (hash) => { let h = hash.replace(/^#/, ""); try { h = decodeURIComponent(h); } catch {} const [id, film] = h.split("="); if (id === "film" && film && !document.getElementById(h)) return { id: "films", ok: true }; return { id, film, ok: LIST.includes(id) && film === undefined || ASIDE.includes(id) && (id === "film") === !!film }; };
+const read = (hash) => { let h = hash.replace(/^#/, ""); try { h = decodeURIComponent(h); } catch {} const [id, film] = h.split("="); if (id === "film" && film && !document.getElementById(h)) return { id: "films", ok: true }; return { id, film, ok: KNOWN.has(id) && film === undefined || ASIDE.includes(id) && (id === "film") === !!film }; };
 const door = (to) => { if (to.id === "films") to.film ??= history.state?.door; return to; };   // the wall remembers at which door one stood: a reload comes back to it
 const tag = (c) => "#" + c.id + (c.id === "film" ? "=" + c.film : ""), beside = (c) => !!c && ASIDE.includes(c.id);
-const wordOf = (c) => { const k = tag(c).slice(1); return [...page.querySelectorAll("a[data-act]")].find((a) => a.dataset.act === k || a.dataset.of === k) || page.querySelector(c.id === "film" ? 'a[data-act="films"]' : "a[data-act]") || page.querySelector("a[data-act]"); };   // where the ink starts from: its word on the page, or the nearest
+const wordOf = (c) => { const k = tag(c).slice(1); return [...page.querySelectorAll("a[data-act]")].find((a) => a.dataset.act === k || k === "film=" + a.dataset.film) || page.querySelector(c.id === "film" ? 'a[data-act="films"]' : "a[data-act]") || page.querySelector("a[data-act]"); };   // where the ink starts from: its word on the page, or the nearest
 let view = "page", T = 0, last = 0, tick = 0, idle = 0, scale = 0, S = null, cur = null, busy = false, opening = false, asked = false, waiting = 0, opener = null;
 
 // an act knows the old addresses of the films. Whatever is in the list on this page opens here
@@ -28,9 +29,22 @@ const OF = { match: "one-more", sleeper: "dont-wake-him" }, inner = (href) => { 
 function words() {
   const act = view === "act" ? lull || cur?.a : null, w = act ? act.words[lang] || act.words.en : view === "play" && P.dir > 0 && P.late > LONG ? LATE[lang] : ["", ""];
   const keep = keeping && view === "play" && P.dir > 0; edge.hidden = view === "page" || (view === "play" && P.dir < 0) || keep; root.classList.toggle("act", view === "act");
-  if (eName.textContent !== w[0]) { eName.textContent = w[0]; act?.href ? eName.href = inner(act.href) : eName.removeAttribute("href"); }
-  const x = act?.extra, xw = x && (x[lang] || x.en)[x.on ? 1 : 0]; eMore.hidden = !x; if (x && eMore.firstElementChild.textContent !== xw) eMore.firstElementChild.textContent = xw; eNext.hidden = view === "act" && (!!lull || beside(cur) && !act.next);
-  eLine.textContent = w[1] || ""; root.classList.toggle("play", view === "play"); hand.hidden = view !== "page" && !keep || dead(); hand.firstElementChild.textContent = waiting || keep ? hand.dataset.keep : hand.dataset.out;
+  if (eName.textContent !== w[0]) { eName.textContent = w[0]; const to = act?.href && inner(act.href); to && to !== location.hash ? eName.href = to : eName.removeAttribute("href"); }
+  const x = act?.extra, xw = x && (x[lang] || x.en)[x.on ? 1 : 0]; eMore.hidden = !x; if (x && eMore.firstElementChild.textContent !== xw) eMore.firstElementChild.textContent = xw; if (x) eMore.ariaExpanded = String(!!x.on); eNext.hidden = view === "act" && (!!lull || !!act.card?.closes || beside(cur) && !act.next);
+  const card = act?.card, steps = !lull && card?.steps ? card.steps[lang] || card.steps.en : [], done = steps.length > 0 && doing !== null && doing >= steps.length, now = doing === null ? "" : steps[doing] || "", in_ = !lull && !card?.closes && card?.open && (done || late); if (eStep.textContent !== now) { eStep.textContent = now; if (now) rise(eStep); }
+  eOpen.hidden = !in_; if (in_ && !eOpen.textContent) { eOpen.textContent = card.open[lang] || card.open.en; eOpen.href = inner(act.href); rise(eOpen); } if (!in_) eOpen.textContent = ""; const both = in_ && !done && now; if (both) eStep.textContent = "";   // whoever does not find the trick gets in all the same, and still reads what it is
+  const line = both ? now : act && !lull && told !== null ? told : w[1] || ""; if (eLine.textContent !== line) eLine.textContent = line; eLine.classList.toggle("now", !!both);
+  edge.classList.toggle("bare", !steps.length); edge.classList.toggle("list", !!x?.on && cur.id !== "film");   // bare: a place that asks for nothing. list: names lie over the picture
+  sign(); root.classList.toggle("play", view === "play"); hand.hidden = view !== "page" && !keep || dead(); hGo.hidden = keep; hStay.hidden = asked && !keep; root.classList.toggle("counting", !!waiting); $("#how").hidden = dead();   // no ink, no promise of it
+}
+const rise = (e) => e.animate([{ opacity: 0, transform: "translateY(.5em)" }, { opacity: 1, transform: "none" }], { duration: 700, easing: "cubic-bezier(.2, .7, .2, 1)", fill: "backwards", delay: e === eStep && !doing ? 900 : 0 });
+let told = null, doing = 0, late = false, taught = false, since = 0;   // of the act that plays: what it says in place of its line, which step the hand is at (null: only look), whether it has taken too long. taught: this visitor knows how to go on
+function sign() {   // how far the way is; at the start, once, how to go on
+  const i = view === "act" && !lull && !cur.a.card?.closes ? LIST.indexOf(cur.id) : -1, n = LIST.length - 1, how = i >= 0 && !taught && !cur.a.extra; eHow.hidden = !how; eSign.hidden = i < 0 || how; if (how && !eHow.textContent) { eHow.textContent = matchMedia("(hover: none)").matches ? eHow.dataset.touch : eHow.dataset.wide; }
+  if (i < 0) return; if (eSign.childElementCount !== n) eSign.classList.toggle("many", n > 12), eSign.replaceChildren(...Array.from({ length: n }, () => document.createElement("i"))); [...eSign.children].forEach((e, k) => { e.className = k === i ? "on" : k < i ? "was" : ""; }); eSign.ariaLabel = `${i + 1} / ${n}`;
+}
+function guide(dt) {   // the step goes when the hand has understood, and comes back after five seconds of nothing. The way in comes for everybody after a while
+  const H = S.hand, a = cur.a; since += dt; if (H.down && H.held > .45) eStep.classList.add("got"); else if (H.still > 5 && !H.down) eStep.classList.remove("got"); if (!late && since > 22 && a.card?.open && !H.down) { late = true; words(); } if (!taught && since > 14) { taught = true; sign(); }
 }
 const dead = () => calm.matches || broken; let broken = false, tired = false, keeping = false;   // tired: the films did not come in time, the plain list does without them   // keeping: it has begun by itself, and the word that keeps the page still stands there
 
@@ -38,6 +52,7 @@ const dead = () => calm.matches || broken; let broken = false, tired = false, ke
 const P = { play: null, s: 0, dir: 1, pace: 1, push: 0, from: 0, since: 0, leap: false, out: 0, late: 0, sea: 0, due: false }, lean = { x: 0, v: 0 };   // leap: Next was pressed, the light of the opening goes out and the act comes. out: how far it has gone. late: seconds the act keeps us waiting; then the sea comes back out of the black (sea), until the act is there (due)
 let held = false, moved = false; const hollow = seaHand();
 const wet = (on) => { if (on && !root.classList.contains("wet")) { const bar = innerWidth - root.clientWidth, l = Math.min(bar, Math.max(0, page.getBoundingClientRect().left)); root.style.padding = bar > 0 ? `0 ${bar - l}px 0 ${l}px` : ""; } if (!on) root.style.padding = ""; root.classList.toggle("wet", on); if (!on) { root.classList.remove("gone", "act", "play", "dark"); page.style.transform = canvas.style.opacity = canvas.style.transition = ""; } };
+const fold = () => box.classList.remove("open");   // the crowd's whole list: it goes with its act
 const shut = (on) => { for (const q of ["#sheet", "#works"]) $(q).inert = on; };
 const bars = document.querySelector("meta[name=theme-color]"), light = bars.content, floor = Object.assign(document.createElement("div"), { id: "floor" }), tint = (dark) => { const c = dark ? "#000000" : light; if (bars.content !== c) bars.content = c; if (!dark) floor.remove(); else if (!floor.isConnected) document.body.append(floor); };   // the bars of a phone's browser go with it
 const cap = () => Math.min(2, devicePixelRatio || 1);
@@ -68,7 +83,7 @@ const signed = (id, name) => { document.title = id ? name + (lang === "ar" ? "،
 
 // ---- the page is the page again, to the pixel
 function home(away) {   // away: the browser leaves for another page, the history is not ours now
-  const by = opener; cancelAnimationFrame(tick); tick = 0; if (up && away !== true) lands(() => scrollTo({ top: 0, behavior: "instant" })); up = linked = false; silent(); lull = null; view = "page"; busy = opening = led = keeping = false; plate.hidden = true; tint(false); shut(false); opener = null; wet(false); if (S) S.fade = 1; words(); signed(); if (keyed) (by || hand).focus?.({ preventScroll: true });
+  const by = opener; cancelAnimationFrame(tick); tick = 0; if (up && away !== true) lands(() => scrollTo({ top: 0, behavior: "instant" })); up = linked = false; silent(); lull = null; fold(); box.replaceChildren(); view = "page"; busy = opening = led = keeping = false; plate.hidden = true; tint(false); shut(false); opener = null; wet(false); if (S) S.fade = 1; words(); signed(); if (keyed) (by || hGo).focus?.({ preventScroll: true });
   const deep = history.state?.ink || 0; if (away === true) ; else if (deep) { quiet = true; history.go(-deep); } else if (location.hash) bare();
   kept = null; for (const id of Object.keys(shelf)) if (id !== LIST[0]) unload(id); cur = null; hush(true); measure();   // the window may have changed while the ink was there
 }
@@ -79,7 +94,7 @@ const silent = () => { S?.films.slice().forEach((f) => f.stop()); paused = []; s
 let up = false, linked = false;   // up: the way back ends at the top of the CV, where the name and the address stand. linked: opened by an address, so this visitor has not seen the page yet
 function back(stay) {   // My CV, or Esc, from anywhere. Twice: at once. stay: the browser's own Back leads to the very place where one had been
   stopWaiting(); asked = true; if (view === "page") return; if (view === "none") return home(); stir(); up = linked || stay !== true && view === "act"; if (view === "play") return P.dir < 0 ? home() : (Object.assign(P, { dir: -1, leap: false, from: P.s, since: 0, dur: P.play === PLAYS.long ? 1 + P.s * .1 : 1.4 }), words());
-  if (fading) return home(); fading = 1e-6; busy = true; hush(); edge.hidden = true;
+  if (fading) return home(); fold(); fading = 1e-6; busy = true; hush(); edge.hidden = true;
 }
 async function fromAbove() {
   fading = 0; silent(); shut(false); if (up) scrollTo({ top: 0, behavior: "instant" }); const L = laid(); let fits = L && !stale && !L.old && L.top === scrollY;
@@ -112,12 +127,12 @@ function stage() {
   if (S) return S; const G = machine(); if (!G) return null; S = createStage(canvas, { lang }); G.vao = G.gl.getParameter(G.gl.VERTEX_ARRAY_BINDING);
   const film = S.film, picture = S.picture, by = (u) => u.replace(/^pictures\//, "acts/pictures/"); S.picture = (u, ...x) => picture(by(u), ...x);   // an act names its pictures as they lie beside it
   const own = S; S.films = []; S.film = (url) => { const f = film(by(url)), { free, play, stop } = f; f.play = () => (document.hidden ? void (paused.includes(f) || paused.push(f)) : play()); f.stop = () => { paused = paused.filter((x) => x !== f); stop(); }; own.films.push(f); reel.append(f.el); f.free = () => { own.films = own.films.filter((x) => x !== f); try { free.call(f); } finally { f.el.remove(); } }; return f; };   // an iPhone does not load a video that is not in the page. In a hidden tab nothing starts: it waits for the visitor
-  Object.assign(S, { say: (t) => { eLine.textContent = t; }, box, go, words, mark: (door) => { if (view === "act" && cur.id === "films") history.replaceState({ ...history.state, door }, ""); }, loud: () => !off, mute: () => eSound.hidden || eSound.click(), quiet: (on) => edge.classList.toggle("quiet", !!on), at: (hash, name) => { const to = read(hash); if (!to.ok || view !== "act" || to.id !== cur.id) return; cur.film = to.film; history.replaceState(history.state, "", hash); signed(cur.id, name); words(); }, home: (whole) => { if (view !== "act" || fading) return; up = true; if (whole) return home(); fading = 1.1; S.fade = 0; busy = true; hush(); edge.hidden = true; } }); fit(); return S;   // home: the last act has ended. whole: its last picture is this very page, only the canvas goes; otherwise it ended in black, and the return follows
+  Object.assign(S, { say: (t) => { told = t; words(); }, step: (n) => { eStep.classList.remove("got"); if (doing === n) return; doing = n; words(); }, knob, box, go, words, mark: (door) => { if (view === "act" && cur.id === "films") history.replaceState({ ...history.state, door }, ""); }, loud: () => !off, mute: () => eSound.hidden || eSound.click(), quiet: (on) => edge.classList.toggle("quiet", !!on), at: (hash, name) => { const to = read(hash); if (!to.ok || view !== "act" || to.id !== cur.id) return; cur.film = to.film; history.replaceState(history.state, "", hash); signed(cur.id, name); words(); }, home: (whole) => { if (view !== "act" || fading) return; up = true; if (whole) return home(); fading = 1.1; S.fade = 0; busy = true; hush(); edge.hidden = true; } }); fit(); return S;   // home: the last act has ended. whole: its last picture is this very page, only the canvas goes; otherwise it ended in black, and the return follows
 }
 const fit = () => { S.scale = scale / cap() || 1; return S.size(); };
 const made = {}, size = () => S.w + "x" + S.h, suit = (id, a) => { if (made[id] === size()) return; made[id] = size(); a.size?.(S); };   // an act is prepared before it is seen, and the window can change in between: it is made to fit before it shows
 function load(id) {   // one after the other: what is thrown out and what comes in never overlap
-  return shelf[id] ??= (line = line.then(async () => { let a; try { await Promise.race([(async () => { a = (await import(`./acts/works/${id}.js`)).default; stage(); const n = size(); await a.load(S); made[id] = n; })(), nap(ASIDE.includes(id) ? 6000 : 15000).then(() => { throw new Error("it does not come"); })]); return a; } catch (e) { console.error(id, e); delete shelf[id]; try { a?.free(S); } catch {} return null; } }));   // what half a load left on the card goes too
+  return shelf[id] ??= (line = line.then(async () => { let a; try { await Promise.race([(async () => { a = (await import(`./acts/works/${id}.js`)).default; a.card ??= { steps: a.steps, open: a.open, closes: a.closes }; stage();   /* read before it plays: an act may keep something of its own under these names */ const n = size(); await a.load(S); made[id] = n; })(), nap(ASIDE.includes(id) ? 6000 : 15000).then(() => { throw new Error("it does not come"); })]); return a; } catch (e) { console.error(id, e); delete shelf[id]; try { a?.free(S); } catch {} return null; } }));   // what half a load left on the card goes too
 }
 // the films did not come (their list or their pictures are missing, or the line is too slow): say so, and lay the plain list there. It needs neither
 function plainly(to) {
@@ -126,7 +141,7 @@ function plainly(to) {
 }
 function unload(id) { const p = shelf[id]; if (!p) return; delete shelf[id]; line = line.then(async () => { const a = await p; if (a) { try { a.free(S); } catch (e) { console.error(id, e); } delete made[id]; mute(id); } }); }
 function show(to, a, from) {   // the act takes the canvas
-  plate.hidden = true; if (beside(to)) { tired = false; $("#slow")?.remove(); } cur = { id: to.id, film: to.film, a }; view = "act"; tint(true); root.classList.add("gone"); shut(true); box.replaceChildren(); edge.classList.remove("quiet"); a.html?.(box, lang, S.say); machine().sleep(); S.time = T; ptrToHand(); suit(to.id, a); a.enter(S, { film: to.film, from }); settled();
+  plate.hidden = true; if (beside(to)) { tired = false; $("#slow")?.remove(); } cur = { id: to.id, film: to.film, a }; view = "act"; told = null; doing = since = 0; late = false; eStep.textContent = eOpen.textContent = ""; eStep.classList.remove("got"); tint(true); root.classList.add("gone"); shut(true); fold(); box.replaceChildren(); edge.classList.remove("quiet"); a.html?.(box, lang, S.say); machine().sleep(); S.time = T; ptrToHand(); suit(to.id, a); a.enter(S, { film: to.film, from }); settled();
 }
 const ptrToHand = () => Object.assign(S.hand, { x: ptr.x, y: ptr.y, down: false, held: 0, v: 0, dx: 0, dy: 0 });
 function settled() {   // words, sound, address and the shelf after a change
@@ -146,10 +161,10 @@ async function arrive() {   // the play is over, the sea lies there: the act com
 }
 async function step(d) {   // Next, back
   stir();
-  if (view === "play" && P.dir > 0) { if (d < 0) return back(); const n = LIST[LIST.indexOf(target.id) + 1]; if (!P.leap) P.leap = true; else if (n && !beside(target)) target = read(n); return; }   // the first press ends the opening, the second is already the work after it
+  if (view === "play" && P.dir > 0) { if (d < 0) return back(); const n = LIST[LIST.indexOf(target.id) + 1]; taught = true; if (!P.leap) P.leap = true; else if (n && !beside(target)) target = read(n); return; }   // the first press ends the opening, the second is already the work after it
   if (view !== "act" || busy) return; if (beside(cur)) { if (d > 0) cur.a.next?.(S); return; }
-  const old = cur, id = LIST[LIST.indexOf(old.id) + d]; if (!id) { if (d > 0) { busy = true; hush(); await Promise.race([old.a.leave(S), nap(3000)]); if (cur === old && view === "act") { S.fade = 0; up = true; fromAbove(); } } else back(); return; }
-  busy = true; load(id); edge.classList.add("turning"); hush(); await Promise.race([old.a.leave(S), nap(3200)]); const [a, sea] = await tide(load(id), S.fade < .05 ? 300 : null); if (cur !== old || view !== "act" || fading) return; busy = false; edge.classList.remove("turning"); if (!a) return back(); show(read(id), a, old.id); if (old.a.plain || sea) dim(1, .35); follow1();
+  if (d > 0) taught = true; fold(); const old = cur, at = LIST.indexOf(old.id); let id = at < 0 && d < 0 ? undefined : LIST[at + d]; if (!id) { if (d > 0) { busy = true; hush(); await Promise.race([old.a.leave(S), nap(3000)]); if (cur === old && view === "act") { S.fade = 0; up = true; fromAbove(); } } else back(); return; }
+  busy = true; load(id); edge.classList.add("turning"); hush(); await Promise.race([old.a.leave(S), nap(3200)]); let [a, sea] = await tide(load(id), S.fade < .05 ? 300 : null); while (!a && cur === old && view === "act" && !fading && (id = LIST[LIST.indexOf(id) + d])) { load(id); [a, sea] = await tide(load(id), 300); } if (cur !== old || view !== "act" || fading) return; busy = false; edge.classList.remove("turning"); if (!a) return back(); show(read(id), a, old.id); if (old.a.plain || sea) dim(1, .35); follow1();
 }
 
 // ---- a work that keeps us waiting. Never a black picture: what was there goes on, or, when it is gone already, the sea comes; and there is always a word to press. wait: null, the old one goes on; else so many ms until the sea. -> the act (undefined: the visitor has gone back meanwhile), and whether the sea was there
@@ -169,7 +184,7 @@ function go(href) {
   if (href[0] !== "#") return void (location.href = href); const to = read(href); if (!to.ok || view !== "act" || busy || fading || tag(cur) === tag(to)) return;
   if (to.id === "film") player?.prime(S, to.film);   // inside the tap itself: only then an iPhone lets it sound
   if (cur.id === "film" && to.id === "films") { to.film = cur.film; if (kept?.id === "films") { kept.film = cur.film; return void history.back(); } history.replaceState(history.state, "", "#films"); return void aside(to, false); }   // the film is over: the wall, at its slit
-  if (LIST.includes(to.id)) { history.replaceState(history.state, "", tag(to)); return void aside(to, false); }
+  if (KNOWN.has(to.id)) { history.replaceState(history.state, "", tag(to)); return void aside(to, false); }
   history.pushState({ ink: (history.state?.ink || 0) + 1 }, "", tag(to)); aside(to, true);
 }
 async function aside(to, keep) {   // keep: forwards, the old place waits. Otherwise the old one is let go; when it was kept before, it goes on where it stood
@@ -177,10 +192,10 @@ async function aside(to, keep) {   // keep: forwards, the old place waits. Other
   const old = cur; busy = true; edge.classList.add("turning"); hush(); const gone = () => keep && led && tag(read(location.hash)) === tag(old); let a, sea = false; if (keep) { if (kept && kept.id !== to.id) { unload(kept.id); kept = null; } [a] = await tide(load(to.id), null); if (cur !== old || view !== "act" || fading) return; edge.classList.add("turning"); if (!a && !gone()) return beside(to) ? plainly(to) : back(); }   // the old place goes on until the new one is ready
   if (gone()) ; else if (beside(old) && !keep) await Promise.race([old.a.leave(S), nap(3200)]); else if (to.id === "film" && old.a.through) await Promise.race([old.a.through(S, to.film), nap(1600)]); else await dim(0); if (cur !== old || view !== "act" || fading) return;
   let was = !keep && kept?.id === to.id ? kept : null; const on = S.films.filter((f) => !f.whole && (!f.el.paused || paused.includes(f))); on.forEach((f) => f.stop());
-  if (keep) kept = { ...old, on, time: S.time }; else { if (!was && kept) unload(kept.id); kept = null; }
+  if (keep) kept = { ...old, on, time: S.time, told, doing }; else { if (!was && kept) unload(kept.id); kept = null; }
   if (!keep) [a, sea] = await tide(load(to.id), 300); if (cur !== old || view !== "act" || fading) return; busy = false; edge.classList.remove("turning"); if (!a && !gone()) return beside(to) ? plainly(to) : back(); S.fade = keep && to.id === "film" && old.a.through ? 1 : 0;
   if (gone()) { spare(); was = kept; kept = null; a = old.a; if (old.id === "films") was.film = to.film; S.fade = 0; }   // back was pressed while the door opened: it closes again, nothing has begun
-  if (was) { T = S.time = was.time; cur = { id: was.id, film: was.film, a }; box.replaceChildren(); edge.classList.remove("quiet"); a.html?.(box, lang, S.say); suit(was.id, a); ptrToHand(); if (was.id === "films") a.enter(S, { film: was.film, from: old.id }); was.on.forEach((f) => f.play()); settled(); } else show(to, a, old.id);
+  if (was) { T = S.time = was.time; cur = { id: was.id, film: was.film, a }; told = was.told ?? null; doing = was.doing ?? 0; late = false; since = 0; eStep.textContent = eOpen.textContent = ""; box.replaceChildren(); edge.classList.remove("quiet"); a.html?.(box, lang, S.say); suit(was.id, a); ptrToHand(); if (was.id === "films") a.enter(S, { film: was.film, from: old.id }); was.on.forEach((f) => f.play()); settled(); } else show(to, a, old.id);
   dim(1, .35); follow1();
 }
 function follow1() {   // the browser's buttons were pressed while something was still turning
@@ -189,7 +204,7 @@ function follow1() {   // the browser's buttons were pressed while something was
 function actStep(dt) {
   const H = S.hand; S.dt = dt; S.time += dt; if (H.down) H.held += dt; H.still += dt; if (fading) { fading += dt / .34; S.fade = Math.min(S.fade, Math.max(0, 1 - fading)); for (const f of S.films) try { f.el.volume = Math.min(f.el.volume, S.fade); } catch {} } else if (veil) { const v = veil, d = dt / v.t; S.fade = v.to > S.fade ? Math.min(v.to, S.fade + d) : Math.max(v.to, S.fade - d); if (S.fade === v.to) { veil = null; v.done(); } }
   if (off) for (const f of S.films) if (!f.el.muted) { f.hushed = true; f.el.muted = true; }   // an iPhone does not let a page turn a film down, only silence it
-  tellSound();   // a film opened from the page sounds before a hand has touched the act, and one that does not come has no sound
+  guide(dt); tellSound();   // a film opened from the page sounds before a hand has touched the act, and one that does not come has no sound
   (lull || cur.a).frame(S, S.time, dt); H.v *= Math.exp(-dt * 8); H.dx = H.dy = 0; S.finish(); if (fading >= 1.05) fromAbove();
 }
 
@@ -212,7 +227,11 @@ let at = null, wheel = 0, turned = 0, y0 = 0, stale = false, keyed = false, quie
 const stir = () => { idle = 0; if (view === "play" || view === "act") wake(); };
 const tell = (type, e) => view === "act" && !fading && !lull && cur.a.hand ? cur.a.hand(S, { type, x: S.hand.x, y: S.hand.y, dx: S.hand.dx, dy: S.hand.dy, v: S.hand.v, key: e.key, event: e }) : undefined;
 function place(e) { ptr.x = e.clientX / innerWidth; ptr.y = e.clientY / (canvas.clientHeight || innerHeight); ptr.on = 1; if (view !== "act") return; const H = S.hand; if (at) { H.dx = ptr.x - at[0]; H.dy = ptr.y - at[1]; H.v = Math.hypot(H.dx, H.dy) / Math.max(.004, (e.timeStamp - at[2]) / 1000); } at = [ptr.x, ptr.y, e.timeStamp]; H.x = ptr.x; H.y = ptr.y; H.still = 0; }
-const word = (e) => e.target.closest?.("a, button");
+const word = (e) => e.target.closest?.("a, button, #e-way");
+let slide = null, slid = 0; const way = $("#e-way"); way.addEventListener("pointerdown", (e) => { slide = [e.clientX, e.clientY, e.pointerId]; stir(); });   // the picture belongs to the act; along the row of the way a finger leads on: aside, or up
+addEventListener("pointercancel", (e) => { if (slide?.[2] === e.pointerId) slide = null; });   // the phone took the finger (its own swipe): nothing leads on
+addEventListener("pointerup", (e) => { if (slide?.[2] !== e.pointerId) return; const x = (e.clientX - slide[0]) * (rtl ? -1 : 1), y = e.clientY - slide[1]; slide = null; if (Math.max(Math.abs(x), Math.abs(y)) < 34) return; slid = e.timeStamp; step(Math.abs(x) > Math.abs(y) ? (x < 0 ? 1 : -1) : y < 0 ? 1 : -1); });
+way.addEventListener("click", (e) => { if (e.timeStamp - slid < 80) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
 addEventListener("pointermove", (e) => { place(e); if (held && Math.hypot(e.movementX || 0, e.movementY || 0) > 3) moved = true; if (view === "act") tell("move", e); stir(); }, { passive: true });
 addEventListener("pointerdown", (e) => { keyed = false; if (word(e)) return; at = null; place(e); if (view === "act") { canvas.setPointerCapture?.(e.pointerId); S.hand.down = true; S.hand.held = 0; sound(); tell("down", e); } else { held = true; moved = false; } stir(); }, { passive: true });
 for (const k of ["pointerup", "pointercancel"]) addEventListener(k, (e) => { held = moved = false; if (S?.hand.down) { S.hand.down = false; sound(); tell("up", e); } if (e.pointerType === "touch") ptr.on = 0; }, { passive: true });
@@ -226,7 +245,8 @@ addEventListener("touchstart", (e) => { y0 = e.touches[0].clientY; }, { passive:
 addEventListener("touchmove", (e) => { if (view === "page" || e.touches.length > 1) return; e.preventDefault(); const y = e.touches[0].clientY; if (Math.abs(y - y0) > 2 && view === "play") { moved = true; if (P.dir > 0) hurry((y0 - y) / 60); } y0 = y; }, { passive: false });
 addEventListener("keydown", (e) => {
   keyed = true; if (e.ctrlKey || e.metaKey || e.altKey) { if (/^[fap]$/i.test(e.key) && view !== "page") home(); return; } const on = word(e), go = { ArrowRight: rtl ? -1 : 1, ArrowLeft: rtl ? 1 : -1, PageDown: 1, PageUp: -1 }[e.key];
-  if (view === "page") { if (e.key === "Enter" && !on) begin(); return; } if (e.key === "Escape") return beside(cur) && view === "act" && history.state?.ink && !fading ? history.back() : back(); stir();
+  if (view === "page") { if (e.key === "Enter" && !on) begin(); return; } if (e.key === "Escape" && view === "act" && !lull && cur.a.extra?.on) { cur.a.extra.press(S); words(); return eMore.focus({ preventScroll: true }); }   // the list first, then the act
+  if (e.key === "Escape") return beside(cur) && view === "act" && history.state?.ink && !fading ? history.back() : back(); stir();
   if (view === "act" && cur.a.keys && e.key !== "Tab" && !((e.key === " " || e.key === "Enter") && on) && tell("key", e) === true) { e.preventDefault(); if (cur.a.sound) sound(); return; } if (go) { e.preventDefault(); if (!e.repeat) step(go); return; }
   const press = e.key === " " || e.key === "Enter"; if (press && on) return; if (press || e.key.startsWith("Arrow") || e.key === "Home" || e.key === "End") e.preventDefault();
   if (view === "play") { if (P.dir > 0 && !e.repeat) { if (press) step(1); else if (e.key === "ArrowDown") hurry(1.4); else if (e.key === "ArrowUp") hurry(-2); } return; }
@@ -236,10 +256,10 @@ addEventListener("keyup", (e) => { if ((e.key === " " || e.key === "Enter") && S
 
 // ---- the words are buttons
 eNext.addEventListener("click", () => step(1)); ePage.addEventListener("click", () => back()); eMore.addEventListener("click", () => { cur?.a.extra?.press(S); words(); });
-hand.addEventListener("click", () => { if (view === "play") return back(); if (waiting) { stopWaiting(); asked = true; words(); } else begin(); });
-document.addEventListener("click", (e) => { if (view === "page" && (dead() || tired) && !(e.button || e.metaKey || e.ctrlKey || e.shiftKey)) { const a = e.target.closest('a[data-act^="film="]'); if (a && plain.open(a.dataset.act.slice(5))) return e.preventDefault(); }   // less motion, no card, or the list of the films did not come: the film alone
+hGo.addEventListener("click", () => begin()); hStay.addEventListener("click", () => { if (view === "play") return back(); stopWaiting(); asked = true; words(); });
+document.addEventListener("click", (e) => { if (view === "page" && (dead() || tired) && !(e.button || e.metaKey || e.ctrlKey || e.shiftKey)) { const a = e.target.closest("a[data-film], a[data-act^='film=']"); if (a && plain.open(a.dataset.film || a.dataset.act.slice(5))) return e.preventDefault(); }   // less motion, no card, or the list of the films did not come: the film alone
   const l = view === "act" && !(e.button || e.metaKey || e.ctrlKey || e.shiftKey) && e.target.closest("a[href]"), h = l && inner(l.getAttribute("href")); if (h && h[0] === "#") { e.preventDefault(); return go(h); }   // a film pressed inside an act, or its name at the edge
-  const a = e.target.closest("a[data-act]"); if (!a || e.button || e.metaKey || e.ctrlKey || e.shiftKey || dead()) return; let to = read(a.dataset.act); if (!to.ok && a.dataset.of) to = read(a.dataset.of); if (!to.ok) return; e.preventDefault(); if (view === "page") bless(to); if (view === "page") beside(to) && !page.contains(a) ? plunge(to, a) : begin(to, page.contains(a) ? a : wordOf(to)); });
+  const a = e.target.closest("a[data-act]"); if (!a || e.button || e.metaKey || e.ctrlKey || e.shiftKey || dead()) return; const to = read(a.dataset.act); if (!to.ok) return; e.preventDefault(); if (view === "page") bless(to); if (view === "page") beside(to) && !page.contains(a) ? plunge(to, a) : begin(to, page.contains(a) ? a : wordOf(to)); });
 page.addEventListener("pointerover", (e) => { const a = e.target.closest("a[data-act]"); if (a && !dead() && view === "page" && S && read(a.dataset.act).ok) load(read(a.dataset.act).id); }, { passive: true });
 
 // ---- sound: never before a tap inside an act that has some. iPhone unlocks when the finger comes up, so both ends count
@@ -264,13 +284,13 @@ let paused = []; document.addEventListener("visibilitychange", () => { if (docum
 const plate = Object.assign(document.createElement("div"), { id: "still", hidden: true }); canvas.after(plate); let losses = 0;
 const guard = () => canvas.addEventListener("webglcontextlost", gone, { once: true }); guard();
 function gone(e) {
-  e.preventDefault(); const dead = S, c = view === "act" && !fading ? cur : null, wall = c?.id === "films", art = c && c.id !== "home" && !wall && document.getElementById("a-" + c.id), row = wall ? document.getElementById("films") : c?.id === "film" && document.getElementById("film=" + c.film);   // the wall without its card is only a picture: the list of all films is what is left of it
+  e.preventDefault(); const dead = S, c = view === "act" && !fading ? cur : null, wall = c?.id === "films", art = c && !c.a.card?.closes && !wall && document.getElementById("a-" + c.id), row = wall ? document.getElementById("films") : c?.id === "film" && document.getElementById("film=" + c.film);   // the wall without its card is only a picture: the list of all films is what is left of it
   cancelAnimationFrame(tick); tick = 0; dead?.films.slice().forEach((f) => f.stop()); lost(); guard(); S = kept = veil = lull = null; stale = true; spare(); if (++losses > 2) broken = true;
   for (const id of Object.keys(shelf)) { const p = shelf[id]; delete shelf[id]; line = line.then(async () => { const a = await Promise.race([p, nap(3000)]); try { a?.free(dead); } catch {} mute(id); }); }
   busy = false; edge.classList.remove("turning", "quiet"); if (art && !broken) try { stage(); } catch (x) { console.error(x); S = null; broken = true; }
   if (!art || !S) { if (view !== "page") home(); row && row.scrollIntoView({ block: wall ? "start" : "center" }); return words(); }
   const p = art.querySelector("picture").cloneNode(true); p.lastElementChild.loading = "eager"; p.lastElementChild.alt = art.querySelector("p").textContent; plate.replaceChildren(p); plate.style.opacity = ""; plate.hidden = false; box.replaceChildren();
-  cur = { id: c.id, a: { words: c.a.words, href: c.a.href, plain: true, frame() {}, async leave() { S.fade = 0; plate.style.opacity = 0; await nap(420); } } }; S.time = T; led = false; words(); settled(); wake();
+  cur = { id: c.id, a: { words: c.a.words, card: c.a.card, href: c.a.href, plain: true, frame() {}, async leave() { S.fade = 0; plate.style.opacity = 0; await nap(420); } } }; S.time = T; led = false; doing = null; late = true; words(); settled(); wake();
 }
 let sized = 0, wide = innerWidth, high = innerHeight; addEventListener("resize", () => { if (innerWidth === wide && Math.abs(innerHeight - high) < 130) return; clearTimeout(sized); sized = setTimeout(async () => { wide = innerWidth; high = innerHeight; stale = true; if (view === "play") { const p = laid()?.word || null; stale = false; await layout(p); } else if (view === "act" && fit()) suit(cur.id, cur.a); }, 160); });
 addEventListener("popstate", () => {
@@ -280,7 +300,7 @@ addEventListener("popstate", () => {
 
 // ---- it begins by itself, after a breath, for somebody who sits at the top and does nothing. Whoever reads is left alone
 const stopWaiting = () => { clearTimeout(waiting); waiting = 0; };
-function wait() { stopWaiting(); if (!asked && view === "page" && !dead()) waiting = setTimeout(() => { waiting = 0; if (view !== "page" || asked) return words(); const q = getSelection(); if (scrollY > 8 || document.hidden || (q && !q.isCollapsed) || page.contains(document.activeElement)) wait(); else { begin(); keeping = true; } }, BREATH); words(); }
+function wait() { stopWaiting(); root.classList.remove("counting"); void hGo.offsetWidth; if (!asked && view === "page" && !dead()) waiting = setTimeout(() => { waiting = 0; if (view !== "page" || asked) return words(); const q = getSelection(); if (scrollY > 8 || document.hidden || (q && !q.isCollapsed) || page.contains(document.activeElement)) wait(); else { begin(); keeping = true; } }, BREATH); words(); }
 let long = false; const aloof = () => { if (view === "page") root.classList.toggle("reading", long || scrollY > innerHeight * .02); };   // the tab stands under the lines, or, when the page is longer than the window or somebody reads on, in the empty margin beside them
 const measure = () => { if (view === "page") long = page.querySelector(".foot").getBoundingClientRect().bottom + scrollY > innerHeight - 64; aloof(); }; measure(); document.fonts.ready.then(measure); addEventListener("resize", measure);
 addEventListener("scroll", () => { aloof(); if (view === "page" && !asked && waiting) wait(); }, { passive: true });

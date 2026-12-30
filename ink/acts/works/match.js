@@ -9,13 +9,18 @@ const HEAT_FROM = 1.25, HEAT_NEED = .20, STROKE = .36, PACE = .66, AGAIN = .09, 
 // the film behind the hole, as long as it runs without its sound: only seconds in which one can tell what it is. On a phone those with the box or a whole upright match; the crop follows them: second, middle of the crop
 const GOOD = { wide: [[0, 11.9], [14.3, 23.7], [25.05, 32.4], [43.8, 64.1]], tall: [[0, 6.2], [8.8, 11.2], [15.05, 17.45], [61.35, 63.9]] };
 const FOLLOW = [[0, .44], [2.49, .42], [2.5, .49], [3.6, .50], [4.4, .435], [6.24, .435], [6.25, .45], [8.74, .42], [8.75, .5], [11.24, .5], [11.25, .58], [12.07, .58], [12.08, .68], [13.99, .66], [14, .55], [14.99, .55], [15, .42], [17.49, .42], [17.5, .47], [18.74, .47], [18.75, .49], [21.24, .49], [21.25, .42], [23.74, .42], [23.75, .5], [28.74, .5], [28.75, .39], [31.2, .42], [31.3, .47], [31.9, .6], [32.4, .62], [32.5, .56], [37.4, .6], [37.5, .48], [41.24, .48], [41.25, .5], [44.9, .5], [45, .4], [46.24, .4], [46.25, .5], [59.9, .5], [60, .45], [61.24, .45], [61.25, .37], [64, .35], [65, .6], [70, .6]];
-const SAY = { en: { open: "1 minute 6. Tap for the sound.", loud: "Tap again for the whole film." }, ar: { open: "دقيقة و6 ثوانٍ. المس لتسمع الصوت.", loud: "المس مرة ثانية لتشاهد الفيلم كله." } };
+const SAY = { en: { open: "Tap the picture for its sound.", loud: null }, ar: { open: "المس الصورة لتسمع صوتها.", loud: null } };   // loud: back to what the film is
 
 const L4 = (rims, i, q) => { const p = rims && rims[i]; return p ? Math.exp(-((p[0] - q[0])**2 + (p[1] - q[1])**2)*60) : 0; };   // a thread likes to stay where it was
 
 export default {
   id: "match", get href() { return page("/films/?film=one-more"); },
-  words: { en: ["One More", "The last match in the box. Strike it, fast."], ar: ["كمان واحدة", "آخر عود كبريت في العلبة. احكّه بسرعة."] },
+  work: "one-more", gesture: { en: "strike it fast", ar: "احكّه بسرعة" },
+  words: { en: ["One More", "A film. The last match goes for a walk."], ar: ["كمان واحدة", "فيلم. آخر عود كبريت يمشي في الثلج."] },
+  steps: { en: ["Strike the match. Swipe fast."], ar: ["احكّ العود بحركة سريعة."] },
+  open: { en: "Watch the film · 1:06", ar: "شاهد الفيلم · 1:06" },
+  knobs: { burn: { en: "How fast the hole burns open", ar: "سرعة اتساع الثقب", min: .6, max: 1.8, step: .1, is: 1 }, sparks: { en: "How far the sparks fly", ar: "مدى الشرر", min: .6, max: 1.7, step: .1, is: 1 } },
+  demo: [[1.4, .74, .74, "move"], [1.9, .22, .62, "move"], [2.0, .22, .62, "down"], [2.28, .74, .46, "move"], [2.6, .64, .50, "move"], [2.9, .60, .52, "up"], [9.5, .56, .52, "move"]], still: 7.6,
 
   async load(S) {
     const gl = S.gl, R = this.R = {}, breathe = () => new Promise((r) => setTimeout(r)); this.move = seaHand();
@@ -34,10 +39,11 @@ export default {
     this.most = tall ? [0, .08, a*.62, .285] : [0, .03, a*.43, .43]; this.dom = [0, tall ? mid[1] + .02 : mid[1] + .06, this.dom[2], Math.max(far[1] - mid[1], mid[1] - near[1])*1.02];
     this.pane = tall ? [0, .075, 0, .545] : [0, .02, 0, .98]; this.pane[2] = this.pane[3]*16/9; if (!tall && this.pane[2] < a) { this.pane[2] = a; this.pane[3] = a*9/16; }
     const k = this.dom[2]/this.dom[3], h = tall ? 420 : 380; for (const n of ["burn", "marks", "glow", "lips"]) R[n] && R[n].free(); R.burn = S.pair(h*k, h, {}); R.marks = S.pair(h*k*2.2, h*2.2, { fmt: "rg16f" }); R.glow = S.target(96*k, 96, { mips: true }); R.lips = S.target(h*k*2, h*2, { fmt: "rg16f" });
-    S.gl.clearColor(1, 0, 0, 1); for (const t of [R.burn.read, R.burn.write]) { S.onto(t); S.gl.clear(S.gl.COLOR_BUFFER_BIT); } S.gl.clearColor(0, 0, 0, 0);
+    this.blank(S);
   },
+  blank(S) { const R = this.R, gl = S.gl; gl.clearColor(1, 0, 0, 1); for (const t of [R.burn.read, R.burn.write]) { S.onto(t); gl.clear(gl.COLOR_BUFFER_BIT); } gl.clearColor(0, 0, 0, 0); for (const t of [R.marks.read, R.marks.write]) { S.onto(t); gl.clear(gl.COLOR_BUFFER_BIT); } },   // whole paper, no stroke on it
   reset() { Object.assign(this, { t: 0, luck: dice(7), head: null, vel: [0, 0], path: [], heat: 0, tries: 0, state: "dry", lit: 0, age: 0, flash: 0, burned: 0, open: 0, wind: [0, 0, 0, 0], sparks: [], idle: 0, auto: null, gone: 0, end: 0, on: 0, loud: false, letGo: false, falling: 0, out: 0, eaten: 0, warm: 0, peak: 0, moving: 0, pts: null, root: null, rims: null, map: null, trail: [], bend: [0, 0], stroke: 0, touch: false, seed: 1, air: .5, smell: 0, ash: 0, run: 0, runT: 0, pressed: 0, hot: 0, jumps: 0, told: false }); this.R.smoke && this.R.smoke.clear(); },
-  enter() { this.reset(); },
+  enter(S) { this.drop(S); this.blank(S); Object.assign(this, { asked: -1, known: false, rest: null, away: null, lead: null, hotMarks: 0, fire: null, from: null, tap: false, press: 0, jump: 0, way: 0, speed: 0, relight: 0, holes: 0, move: seaHand() }); this.reset(); },   // nothing of the visit before
   size(S) { const was = this.state; this.shape(S); if (was !== "dry") { this.relight = 1; } },
 
   // where the head of the match wants to be (q). A finger holds the match below the head, a mouse points with the head
@@ -55,7 +61,7 @@ export default {
 
   // ---- one step of the hand, the match, the heat
   step(S, dt) {
-    const k = Math.min(S.w, S.h)/S.h, a = S.w/S.h, cam = this.cam; this.t += dt; this.idle += dt; let aim = this.known ? this.aim(S) : [a*.16, -.06 + .006*Math.sin(this.t*1.1)], on = false;
+    const k = Math.min(S.w, S.h)/S.h, a = S.w/S.h, cam = this.cam; this.t += dt; this.idle += dt; this.far = S.knob ? S.knob(this, "sparks") : 1; let aim = this.known ? this.aim(S) : [a*.16, -.06 + .006*Math.sin(this.t*1.1)], on = false;
     if (this.state === "dry" && this.idle > 4 && !this.auto && this.t > 3) { this.idle = 1.2; this.tries++; this.auto = null; if (this.tries >= 3) this.strikeAlone(S, 1); else { const h = this.head; this.auto = { t: 0, from: [...h], to: [h[0] - .13*k, h[1] + .035], time: .42, force: 0, start: [...h], lead: .02 }; } }
     if (this.auto) { const A = this.auto; A.t += dt; if (A.t < A.lead) { const s = smooth(0, 1, A.t/A.lead); aim = A.start.map((v, i) => mix(v, A.from[i], s)); } else { const s = clamp((A.t - A.lead)/A.time), z = A.force ? s*s*(2.2 - 1.2*s) : smooth(0, 1, s); aim = A.from.map((v, i) => mix(v, A.to[i], z)); on = true; if (s >= 1) { this.auto = null; if (this.known) this.away = [aim[0], aim[1], .5]; else this.rest = aim; } } } else if (!this.known && this.rest) aim = this.rest;
     if (this.away) { this.away[2] -= dt; const s = smooth(0, .5, this.away[2]); aim = aim.map((v, i) => mix(v, this.away[i], s)); if (this.away[2] <= 0) this.away = null; }
@@ -72,7 +78,7 @@ export default {
     if (this.state === "dry" && (this.heat > HEAT_NEED || clear) || this.auto && this.auto.force && this.auto.t > this.auto.lead + this.auto.time*.8 && this.state === "dry") this.light(S);
   },
   light() { this.state = "lit"; this.lit = 1; this.age = 0; this.flash = 1; this.fire = [...this.head]; for (let i = 0; i < 90; i++) { const a = this.luck()*6.28, v = .5 + this.luck()*3.4; this.spark(this.head, [Math.cos(a)*.8 + this.lead[0]*.9, Math.sin(a)*.8 + .25], v*.8, .7 + this.luck()*.5, true); } this.R.film.play(); },
-  spark(at, way, speed, heat, free_) { if (this.sparks.length >= SPARKS) this.sparks.shift(); const r = this.luck, a = (r() - .5)*(free_ ? .5 : 1.3), c = Math.cos(a), s = Math.sin(a), v = (.25 + r()*.9)*Math.min(2.4, .35 + speed*.55); this.sparks.push({ x: at[0], y: at[1], px: at[0], py: at[1], vx: (way[0]*c - way[1]*s)*v, vy: (way[0]*s + way[1]*c)*v + .12*r(), life: .12 + r()*r()*.6, age: 0, heat, size: .0009 + r()*.0014 }); },
+  spark(at, way, speed, heat, free_) { if (this.sparks.length >= SPARKS) this.sparks.shift(); const r = this.luck, a = (r() - .5)*(free_ ? .5 : 1.3), c = Math.cos(a), s = Math.sin(a), v = (.25 + r()*.9)*Math.min(2.4, .35 + speed*.55)*(this.far || 1); this.sparks.push({ x: at[0], y: at[1], px: at[0], py: at[1], vx: (way[0]*c - way[1]*s)*v, vy: (way[0]*s + way[1]*c)*v + .12*r(), life: .12 + r()*r()*.6, age: 0, heat, size: .0009 + r()*.0014 }); },
   mark(S, seg, how) { const R = this.R, gl = S.gl; S.onto(R.marks.read); blend(gl, "max"); S.set(R.markP, { dom: this.dom, seg, how }); gl.drawArrays(gl.TRIANGLES, 0, 3); blend(gl); this.hotMarks = 1; },
 
   frame(S, time, dt) {
@@ -84,7 +90,7 @@ export default {
     if (this.state !== "dry") { this.age += dt; if (this.lit > 0) { const blown = this.letGo || Math.hypot(...hv) > 2.9 && this.age > 1.6; if (this.age > FLAME_LIFE || blown) this.lit = Math.max(0, this.lit - dt*(this.letGo ? 2.4 : blown ? 9 : 2.2)); if (this.lit <= 0) { this.out = .001; } } else this.out = (this.out || 0) + dt; if (this.letGo) this.falling = (this.falling || 0) + dt; }
     const lit = this.lit*(this.state === "dry" ? 0 : 1), flick = 1 + .05*Math.sin(time*31) + .06*Math.sin(time*17.3 + 1) + .05*Math.sin(time*47.1), young = this.state === "dry" ? 0 : Math.exp(-this.age*2.6), size = lit*smooth(0, .22, this.age)*(1 + 1.05*young*smooth(.1, .4, this.age))*(1 - .35*smooth(FLAME_LIFE*.6, FLAME_LIFE, this.age));
     // the burn
-    if (this.state !== "dry") { this.burned += dt; const rate = 2, air = this.end ? 1.4*(1 - this.end) : .21 + .62*Math.exp(-this.burned*.7) + .10*Math.sin(this.burned*.9); for (let i = 0; i < rate; i++) { S.pass(R.burnP, R.burn.write, { a: R.burn.read, grain: R.grain, dom: this.dom, most: this.most, ...view, end: this.end, air, fire: [P[0], P[1] + .012, .030, (lit > .3 && !this.end && this.age > (S.tall ? .42 : .10) ? 1 : 0)*(this.relight ? 3 : 1)], blow: [P[0], P[1], W[2]*.55, W[3]*.8] }); R.burn.swap(); } S.pass(R.lipP, R.lips, { a: R.burn.read, grain: R.grain, dom: this.dom }); this.relight = 0; this.open = smooth(.2, 4.2, this.burned); this.on = Math.min(1, this.burned/1.1)*(1 - smooth(.02, .34, this.end)); this.watch(S); if (R.film.el.currentTime !== this.shown && R.film.update()) { this.shown = R.film.el.currentTime; S.pass(R.smallP, R.small, { a: R.film }); S.mips(R.small); } }
+    if (this.state !== "dry") { this.burned += dt; const rate = 2, air = this.end ? 1.4*(1 - this.end) : .21 + .62*Math.exp(-this.burned*.7) + .10*Math.sin(this.burned*.9); for (let i = 0; i < rate; i++) { S.pass(R.burnP, R.burn.write, { a: R.burn.read, grain: R.grain, dom: this.dom, most: this.most, ...view, end: this.end, air, fire: [P[0], P[1] + .012, .030, (lit > .3 && !this.end && this.age > (S.tall ? .42 : .10) ? 1 : 0)*(this.relight ? 3 : 1)], blow: [P[0], P[1], W[2]*.55, W[3]*.8] }); R.burn.swap(); } S.pass(R.lipP, R.lips, { a: R.burn.read, grain: R.grain, dom: this.dom }); this.relight = 0; this.open = smooth(.2, .2 + 4/(S.knob ? S.knob(this, "burn") : 1), this.burned); this.on = Math.min(1, this.burned/1.1)*(1 - smooth(.02, .34, this.end)); this.watch(S); if (R.film.el.currentTime !== this.shown && R.film.update()) { this.shown = R.film.el.currentTime; S.pass(R.smallP, R.small, { a: R.film }); S.mips(R.small); } }
     if (this.hotMarks > .01) { S.pass(R.coolP, R.marks.write, { a: R.marks.read, k: Math.exp(-dt*7) }); R.marks.swap(); this.hotMarks *= Math.exp(-dt*5); }
     if (this.state !== "dry") { S.pass(R.glowP, R.glow, { ...view, burn: R.burn.read, small: R.small, dom: this.dom, frame: this.pane, on: this.on }); S.mips(R.glow); }
     if (this.state !== "dry") this.askMap(S);
@@ -97,7 +103,7 @@ export default {
   watch(S) {
     const v = this.R.film.el, now = v.currentTime; if (v.seeking) return; if (!this.loud && v.readyState > 1) { const good = GOOD[S.tall ? "tall" : "wide"]; if (good.some(([a, b]) => now >= a - .02 && now < b)) this.jumps = 0; else if (this.jumps < 3) { this.jumps++; const n = good.find(([a]) => a > now); v.currentTime = n ? n[0] : S.tall ? 2.55 : .45; return; } }
     if (S.tall) { const t = v.requestVideoFrameCallback && this.at >= 0 && !v.paused ? this.at : now; let i = 0; while (i < FOLLOW.length - 2 && FOLLOW[i + 1][0] <= t) i++; const [a, x] = FOLLOW[i], [b, y] = FOLLOW[i + 1]; this.pane[0] = (.5 - mix(x, y, clamp((t - a)/(b - a))))*this.pane[2]; }
-    if (!this.told && this.open > .3 && !this.end && (this.shown !== undefined || this.burned > 8)) { this.told = true; S.say && S.say((SAY[S.lang] || SAY.en).open); }
+    if (!this.told && this.open > .3 && !this.end && (this.shown !== undefined || this.burned > 8)) { this.told = true; S.say && S.say((SAY[S.lang] || SAY.en).open); S.step?.(1); }
   },
 
   drawMatch(S, dt, { lit, young, view, lamp }) {
@@ -146,6 +152,7 @@ export default {
   hush() { const E = this.ears; if (E) for (const x of [E.rub, E.low, E.fire, E.hiss]) { try { x.s.stop(); x.g.disconnect(); } catch {} } this.ears = null; },
 
   leave(S) { if (!this.end) this.end = .001; if (this.loud) { this.loud = false; this.R.film.loud(false); } return new Promise((r) => { const go = () => { if (this.end >= 1) r(); else setTimeout(go, 16); }; go(); }); },
-  free(S) { this.hush(); this.R.film && this.R.film.stop(); S.gl.bindVertexArray(null); free(S, this.R); },
+  free(S) { this.hush(); this.R.film && this.R.film.stop(); this.drop(S); S.gl.bindVertexArray(null); free(S, this.R); },
+  drop(S) { if (!this.ask) return; S.gl.deleteBuffer(this.ask.buf); S.gl.deleteSync(this.ask.sync); this.ask = null; },   // a map that is still on its way belongs to nobody any more
   test() { return { state: this.state, heat: +this.heat.toFixed(3), speed: +(this.speed || 0).toFixed(2), burned: +this.burned.toFixed(2), sparks: this.sparks.length, loud: this.loud, progress: clamp(this.burned/6) }; },
 };

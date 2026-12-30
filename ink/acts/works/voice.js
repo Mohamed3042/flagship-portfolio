@@ -79,7 +79,12 @@ const SPOKEN = { en: [[.17, "This"], [.41, "is"], [.60, "still"], [.97, "me."]],
 
 export default {
   id: "voice", href: "https://voice.mkcloudapp.com",
-  words: { en: ["MK Voice", "Hold it. It says one sentence. Slide, and another voice says it."], ar: ["MK Voice", "اضغط ولا ترفع إصبعك، فيقول جملة. حرّكه جانبًا، فيقولها صوت آخر."] },
+  work: "mk-voice", gesture: { en: "hold, then slide", ar: "اضغط ثم حرّك" },
+  words: { en: ["MK Voice", "You speak, and another voice comes out."], ar: ["MK Voice", "تتكلّم، فيخرج صوتك صوتًا آخر."] },
+  steps: { en: ["Press the black and hold.", "Keep holding. Slide for another voice."], ar: ["اضغط على الحبر واستمر.", "استمر في الضغط، وتحرّك ليتغيّر الصوت."] },
+  open: { en: "Try it yourself", ar: "جرّبه بنفسك" },
+  knobs: { high: { en: "How high the spikes stand", ar: "ارتفاع الأشواك", min: .6, max: 1.25, step: .05, is: 1 }, calls: { en: "Seconds until it stirs by itself", ar: "كم ثانية حتى يتحرّك وحده", min: 3.2, max: 9, step: .2, is: 4.4 } },
+  demo: [[.9, .47, .62, "down"], [2.5, .48, .62, "move"], [3.3, .66, .60, "move"], [5.0, .67, .61, "move"], [5.8, .85, .60, "move"], [7.6, .84, .61, "move"], [8.2, .84, .61, "up"], [9.2, .84, .61, "move"]], still: 4.1,
   async load(S) {
     const gl = S.gl; this.free();
     this.melt = S.target(192, 192); this.lens = createLens(S, S.tall ? 1 : 4); this.tops = S.target(256, 256, { fmt: "rg16f", mips: true });
@@ -101,12 +106,12 @@ export default {
     return c.sort((p, q) => p.y - q.y);      // near ones first: what they hide is never computed
   },
   enter(S) {
-    Object.assign(this, { move: seaHand(), on: false, t0: 0, cam: 0, camV: 0, C: [0, 2.2], cv: 0, eye: [0, .85, 0], from: 0, voice: 0, seen: 0, V: { ...VOICES[0] }, ring: [9, 0], drop: null, said: -1, slid: false, x0: .5, hint: 0, held: false, gone: false, tall: S.tall }); this.cells.forEach((c) => { c.h = c.v = 0; });
+    Object.assign(this, { move: seaHand(), on: false, t0: 0, cam: 0, camV: 0, C: [0, 2.2], cv: 0, eye: [0, .85, 0], from: 0, voice: 0, seen: 0, V: { ...VOICES[0] }, ring: [9, 0], drop: null, said: -1, slid: false, x0: .5, hint: 0, held: false, gone: false, heard: false, tall: S.tall }); this.cells.forEach((c) => { c.h = c.v = 0; });
   },
 
   begin(S) { const H = S.hand, a = S.w/S.h, d = Math.min(-.12, -.30 - (H.y - .5)*.95), t = .85/-d; this.C = [(H.x - .5)*a*t, Math.min(1.15*t, 4.5)]; this.cv = 0; this.on = true; this.t0 = S.time; this.said = -1; this.slid = false; this.x0 = H.x; this.from = Math.round(this.voice); this.goal = this.from; this.ring = [0, .10]; this.drop = null; this.hint = 0; this.held = true;
-    this.stand = { x: (clamp(H.x, .30, .70) - .5)*a*(S.tall ? .5 : .75), y: S.tall ? clamp(lerp(H.y, .63, .75), .57, .69) : clamp(lerp(H.y, .615, .82), .58, .66) }; S.say && S.say(S.lang === "ar" ? "«لسه أنا.» أربعة أصوات، كلها اصطناعية." : "“This is still me.” Four voices, all of them AI."); },
-  end(S) { if (!this.on) return; this.on = false; let top = null; for (const c of this.cells) if (!top || c.h > top.h) top = c; if (top.h > .12) { const g = this.gap, f = this.lean(top); this.drop = { p: [this.C[0] + top.x*g + Math.sin(f)*top.bx*top.h, top.h*.98, this.C[1] + top.y*g], v: [(top.x || .4)*.10 + .28, 1.9, -.35], r: .036*(S.tall ? .8 : 1) }; this.ring = [-.16, clamp(top.h*.9, .1, .5)]; } this.voice = (Math.round(this.voice) + 1) % 4; this.hush(); },
+    this.stand = { x: (clamp(H.x, .30, .70) - .5)*a*(S.tall ? .5 : .75), y: S.tall ? clamp(lerp(H.y, .63, .75), .57, .69) : clamp(lerp(H.y, .615, .82), .58, .66) }; S.say && S.say(S.lang === "ar" ? "«لسه أنا.» أربعة أصوات، كلها اصطناعية." : "“This is still me.” Four voices, all of them AI."); if (!this.heard) S.step?.(1); },
+  end(S) { if (!this.on) return; this.on = false; this.heard ||= this.slid || this.said >= 2; S.step?.(this.heard ? 2 : 0); let top = null; for (const c of this.cells) if (!top || c.h > top.h) top = c; if (top.h > .12) { const g = this.gap, f = this.lean(top); this.drop = { p: [this.C[0] + top.x*g + Math.sin(f)*top.bx*top.h, top.h*.98, this.C[1] + top.y*g], v: [(top.x || .4)*.10 + .28, 1.9, -.35], r: .036*(S.tall ? .8 : 1) }; this.ring = [-.16, clamp(top.h*.9, .1, .5)]; } this.voice = (Math.round(this.voice) + 1) % 4; this.hush(); },
   lean(c) { return Math.min(1.3, this.V.lean*Math.hypot(c.bx, c.by)); },
   hand(S, e) {
     if (this.gone) return; if (e.type === "down") { if (!this.on) this.begin(S); } else if (e.type === "up") this.end(S);
@@ -130,12 +135,12 @@ export default {
     if (this.on) { const x = this.home[0] + ((clamp(S.hand.x, .24, .76) - .5)*(1.1 - V.gap*.18)*(S.w/S.h)*(S.tall ? .5 : .75))*Z/foc; this.cv += ((x - this.C[0])*26 - this.cv*8.5)*dt; this.C[0] += this.cv*dt; }
     // nobody touches it for four seconds: a few small ones stand up under the pointer, look, and sink
     // what "it" is: a small tuft stirs in the first half second and comes again every few seconds until somebody holds it; after that only when the hand has been away
-    this.hint = !this.on && !this.gone && !this.drop && (!this.held || S.hand.still > 4) ? this.hint + dt : 0; const beat = this.hint % (this.held ? 10.9 : 4.4), idle = smooth(.10, .60, beat)*(1 - smooth(1.5, 2.5, beat)); if (this.hint && idle < .01) { const d = Math.min(-.12, -.30 - (clamp(S.hand.y, .58, .72) - .5)*.95), t = .85/-d; this.C = [(clamp(S.hand.x, .28, .72) - .5)*S.w/S.h*t, Math.min(1.15*t, 4.5)]; }
+    this.hint = !this.on && !this.gone && !this.drop && (!this.held || S.hand.still > 4) ? this.hint + dt : 0; const beat = this.hint % (this.held ? 10.9 : S.knob ? S.knob(this, "calls") : 4.4), idle = smooth(.10, .60, beat)*(1 - smooth(1.5, 2.5, beat)); if (this.hint && idle < .01) { const d = Math.min(-.12, -.30 - (clamp(S.hand.y, .58, .72) - .5)*.95), t = .85/-d; this.C = [(clamp(S.hand.x, .28, .72) - .5)*S.w/S.h*t, Math.min(1.15*t, 4.5)]; }
     // every spike is its own spring. The voice starts in the middle and runs outwards; the dark of a voice lifts the middle, its breath makes the rim shiver
-    let high = 0; const n = this.cells.length, D = this.data; for (let i = 0; i < n; i++) { const c = this.cells[i], r = c.r; let goal = 0, w = 40;
+    const tallness = S.knob ? S.knob(this, "high") : 1; let high = 0; const n = this.cells.length, D = this.data; for (let i = 0; i < n; i++) { const c = this.cells[i], r = c.r; let goal = 0, w = 40;
       if (this.on) { const t = said - r*.20; let lo = 0, hi = 0; for (let k = 0; k < 4; k++) if (this.weights[k] > .01) { lo += this.weights[k]*(this.loud(k, 0, t)*.8 + this.loud(k, 1, t)*.2); hi += this.weights[k]*this.loud(k, 2, t); }
         const held = time - this.t0, up = smooth(r*.42 - .05, r*.42 + .09, held + dt), dome = Math.pow(Math.max(0, 1 - r*r*.93), .8), rest = .42 + .05*Math.sin(time*2.1 + c.a*6.3 - r*5);      // the first one stands under the finger at once, the others follow outwards
-        goal = up*V.high*(S.tall ? .74 : .66)*(c.big*dome*(rest + .74*lo) + hi*V.rim*(.05 + .16*r)*(.4 + luck(i + (time*30 | 0)*13))); w = (46 + c.a*16)*V.stiff*(held < .25 ? 1.5 : 1); }
+        goal = up*V.high*tallness*(S.tall ? .74 : .66)*(c.big*dome*(rest + .74*lo) + hi*V.rim*(.05 + .16*r)*(.4 + luck(i + (time*30 | 0)*13))); w = (46 + c.a*16)*V.stiff*(held < .25 ? 1.5 : 1); }
       else if (idle) goal = idle*(S.tall ? .22 : .30)*Math.max(0, 1 - r*2.1)*(.6 + .4*c.a)*(1 + .25*Math.sin(time*31 + i));
       if (this.on || idle) { c.v = (c.v + (goal - c.h)*w*w*dt)/(1 + w*.85*dt + w*w*dt*dt); } else if (c.h > 0) c.v -= 17*dt + c.v*1.2*dt; else c.v = 0;
       c.h = Math.max(0, c.h + c.v*dt); if (!this.on && !idle && c.h === 0) c.v = 0; high = Math.max(high, c.h);
@@ -163,6 +168,6 @@ export default {
   plip() { const A = this.au; if (!A || A.ctx.state !== "running") return; const t = A.ctx.currentTime, o = A.ctx.createOscillator(), g = A.ctx.createGain(); o.frequency.setValueAtTime(420, t); o.frequency.exponentialRampToValueAtTime(1500, t + .055); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.16, t + .006); g.gain.exponentialRampToValueAtTime(.0005, t + .13); o.connect(g).connect(A.g); o.start(t); o.stop(t + .15); },
 
   async leave(S) { this.end(S); this.gone = true; const t = this.left = S.time; await new Promise((r) => { const k = () => (S.time - t > 1.55 && this.cam === 0 && !this.drop) || S.time - t > 2.4 ? r() : setTimeout(k, 30); k(); }); },
-  free() { const S = this.S; if (this.mouth) { this.mouth.remove(); this.mouth = null; } if (!S) return; const gl = S.gl; this.hush(); this.lens && this.lens.free(); this.lens = null; for (const p of [this.sea, this.body, this.top, this.hill, this.ball]) p && gl.deleteProgram(p.p); this.tops && this.tops.free(); this.melt && this.melt.free(); (this.buf || []).forEach((b) => gl.deleteBuffer(b)); gl.deleteVertexArray(this.vao); gl.deleteVertexArray(this.quad); gl.bindVertexArray(gl.createVertexArray()); this.S = null; },
-  test() { return { act: "voice", state: this.on ? "speaks" : this.high > .01 ? "falls" : "still", voice: Math.round(((this.voice % 4) + 4) % 4), high: +this.high.toFixed(3), progress: this.on ? 1 : +clamp(this.cam, 0, 1).toFixed(2), sound: !!(this.au && this.au.buf) }; },
+  free() { const S = this.S; if (this.mouth) { this.mouth.remove(); this.mouth = null; } if (!S) return; const gl = S.gl; this.hush(); this.lens && this.lens.free(); this.lens = null; for (const p of [this.sea, this.body, this.top, this.hill, this.ball]) p && gl.deleteProgram(p.p); this.tops && this.tops.free(); this.melt && this.melt.free(); (this.buf || []).forEach((b) => gl.deleteBuffer(b)); gl.deleteVertexArray(this.vao); gl.deleteVertexArray(this.quad); gl.bindVertexArray(null); this.S = null; },
+  test() { return { act: "voice", state: this.on ? "speaks" : this.high > .01 ? "falls" : "still", voice: Math.round(((this.voice % 4) + 4) % 4), high: +(this.high ?? 0).toFixed(3), progress: this.on ? 1 : +clamp(this.cam, 0, 1).toFixed(2), sound: !!(this.au && this.au.buf) }; },
 };

@@ -95,11 +95,16 @@ void main(){ float i = float(gl_InstanceID); vec3 p; float s; warm = 0.; if(gl_I
 const DUSTFS = `in vec2 q; flat in float k; flat in float warm; out vec4 o; void main(){ float d = max(0., 1. - dot(q, q)); o = vec4(mix(vec3(1., .95, .88), vec3(1., .50, .14), warm*.75)*k*d*d, 0.); }`;
 
 const OWN = ["rest", "main", "dust", "copy", "sink", "show"];
-const SAY = { en: { open: "56 seconds. Tap for the sound.", loud: "Tap again for the whole film." }, ar: { open: "56 ثانية. المس لتسمع الصوت.", loud: "المس مرة ثانية لتشاهد الفيلم كله." } };
+const SAY = { en: { open: "Tap the picture for its sound.", loud: null }, ar: { open: "المس الصورة لتسمع صوتها.", loud: null } };   // loud: back to what the film is
 
 export default {
   id: "turn", get href() { return `/flagship-portfolio/${document.documentElement.lang === "ar" ? "ar" : "en"}/films/?film=one-turn`; },
-  words: { en: ["One Turn", "Give the record a push. Or put the needle down."], ar: ["لفة واحدة", "أدِر الأسطوانة بيدك. أو أنزِل الإبرة."] },
+  work: "one-turn", gesture: { en: "turn the record", ar: "أدِر الأسطوانة" },
+  words: { en: ["One Turn", "A film. A desert that is really a record."], ar: ["لفة واحدة", "فيلم. صحراء هي في الحقيقة أسطوانة."] },
+  steps: { en: ["Drag, and the record turns."], ar: ["اسحب، فتدور الأسطوانة."] },
+  open: { en: "Watch the film · 0:56", ar: "شاهد الفيلم · 0:56" },
+  knobs: { speed: { en: "How fast it turns", ar: "سرعة الدوران", min: .6, max: 1.5, step: .1, is: 1 }, dust: { en: "Dust in the light", ar: "الغبار في الضوء", min: 0, max: 420, step: 30, is: 210 } },
+  demo: [[1.9, .30, .56, "down"], [2.7, .52, .66, "move"], [3.3, .72, .60, "move"], [3.4, .74, .58, "up"], [10, .74, .58, "move"]], still: 4.6,
 
   // true while the line asks for the tap that brings the sound
   get asks() { return !!this.told && !this.loud && !this.gone; },
@@ -125,20 +130,20 @@ export default {
       this.used = true; if (Math.hypot((S.hand.x - n[0])*S.w/S.h, S.hand.y - n[1]) < .14 && !this.key && !this.landed) { this.go(S, 1); this.fallAt = Infinity; this.grab = [S.hand.y, this.up, .34*P.size*FOC/P.tip[1]]; return; } this.on = true; this.lag = this.path = 0; this.at = this.key ? null : Math.atan2(p[1] - P.C[1], p[0] - P.C[0]); this.nudge = 0; }
     else if (e.type === "up") { if (this.press && this.dive < 1 && this.film.el.paused) { if (!this.landed) this.film.el.playbackRate = .07; this.film.play(); } const tap = this.press && S.time - this.press[2] < .4 && Math.hypot(S.hand.x - this.press[0], S.hand.y - this.press[1]) < .03; if (this.grab) { this.grab = null; this.fallAt = S.time; } if (this.on) { this.on = false; this.w += (this.lag || 0)*7; this.lag = 0; this.go(S, Math.sign(Math.abs(this.w) > .05 ? this.w : 1)); } if (tap && this.landed && !this.had && S.time - this.landed > 3 && S.go) S.go(this.href); else if (tap && this.dive >= 1 && this.told) { const w = SAY[S.lang] || SAY.en; if (!this.loud) { this.loud = true; this.film.loud(true); S.say && S.say(w.loud); } else if (S.go) S.go(this.href); } this.at = null; }
   },
-  go(S, sign) { if (this.caught) return; this.caught = S.time || 1e-6; this.fallAt = this.caught + .30; this.sign = sign; S.say && S.say(""); },
+  go(S, sign) { if (this.caught) return; this.caught = S.time || 1e-6; this.fallAt = this.caught + .30; this.sign = sign; S.step?.(null); },
 
   frame(S, time, dt) {
     const gl = S.gl, P = this.place(S), age = time - this.t0, left = this.gone ? time - this.gone : 0, h = this.move(S); this.last = h;
     if (age <= .034 || this.gone && left > .34) { S.pass(this.rest, null, { hand: h, lit: this.gone ? smooth(.36, 1.25, left) : 1 }); return; }
     // ---- the weight. The hand holds the record by friction; let go and it keeps what it has
     const seen = this.a; if (this.on) { if (this.key) this.w += (-2.2 - this.w)*(1 - Math.exp(-dt*3)); else { const p = this.spot(S), a = Math.atan2(p[1] - P.C[1], p[0] - P.C[0]); this.path += Math.hypot(p[0] - this.where[0], p[1] - this.where[1]); this.where = p; if (this.at !== null && dt > 0) { let da = a - this.at; da -= Math.round(da/(2*Math.PI))*2*Math.PI; this.lag = clamp(this.lag - da, -.42, .42); } this.at = a; this.w += (this.lag*300 - this.w*30)*dt; this.lag -= this.w*dt; } }
-    else if (this.caught) this.w += (this.sign*SPEED - this.w)*(1 - Math.exp(-dt*2.6)); else this.w *= Math.exp(-dt*(this.used ? .55 : 2.4));
+    else if (this.caught) this.w += (this.sign*SPEED*(S.knob ? S.knob(this, "speed") : 1) - this.w)*(1 - Math.exp(-dt*2.6)); else this.w *= Math.exp(-dt*(this.used ? .55 : 2.4));
     this.hint = !this.on && !this.caught && !this.gone && S.hand.still > 4 && age > 4 ? this.hint + dt : 0; const wag = this.hint ? Math.exp(-1.7*((this.hint % 5.2) - 1.3)**2) : 0;
     this.a += (this.w + wag*1.7)*dt; if (this.on) this.turned += Math.abs(this.a - seen)*(this.key ? 1 : Math.hypot(this.where[0] - P.C[0], this.where[1] - P.C[1])); if (!this.caught && this.on && (this.turned > .24 || this.path > .45)) this.go(S, Math.sign(this.w) || 1); this.touch += ((this.on ? 1 : 0) - this.touch)*(1 - Math.exp(-dt*(this.on ? 60 : 7)));
     // ---- the needle: waits over the outer grooves, comes down when the record runs, lands, and the camera goes after it
     const come = smooth(.75, 1.75, age), grab = this.grab; if (grab) { this.up += (clamp(grab[1] - (S.hand.y - grab[0])/grab[2], 0, 1.25) - this.up)*(1 - Math.exp(-dt*30)); this.vup = 0; if (this.up < .03) this.up = 0; } else if (time > this.fallAt && !this.landed) { this.vup = Math.min(2.6, this.vup + dt*9); this.up = Math.max(0, this.up - this.vup*dt); } const up = this.up; if (up <= 0 && !this.landed) { this.landed = time; this.grab = null; this.film.play(); this.land(); } if (this.landed) { const r = this.dive >= 1 ? 1 : .3; if (Math.abs(this.film.el.playbackRate - r) > .02) this.film.el.playbackRate = r; }
     if (this.landed && !this.from && this.had && time - this.landed > .28) this.from = time; const since = this.landed ? time - this.landed : -1, k = this.dive = this.from ? clamp((time - this.from)/1.75, 0, 1) : 0, sink = smooth(0, .84, k), bob = (Math.sin(time*1.7)*.006 - wag*.24*P.size)*(this.sway += ((this.caught ? 0 : 1) - this.sway)*(1 - Math.exp(-dt*9)));
-    if (k >= 1 && !this.told) { this.told = true; S.say && S.say((SAY[S.lang] || SAY.en).open); }
+    if (k >= 1 && !this.told) { this.told = true; S.say && S.say((SAY[S.lang] || SAY.en).open); S.step?.(1); }
     const tip = [P.tip[0] + (1 - come)*2.2*P.dir[0] - (since > 0 ? .004*Math.sin(this.a*2) : 0), HIGH + .002 + up*.34*P.size + (1 - come)*.55 + bob*up, P.tip[1] + (1 - come)*2.2*P.dir[1]], grow = smooth(.02, 1.05, age), light = this.gone ? 1 - smooth(0, .24, left) : 1;
     const asp = S.w/S.h, va = this.film.aspect || 16/9, fw = Math.max(1, va/asp), fh = fw*asp/va, ft = this.film.el.currentTime || 0, line = LINE, [place, shot] = shotAt(ft), look = S.tall ? place : .5; { const room = (fw - 1)/2, to = clamp((.5 - look)*fw - (S.hand.x - .5)*room*.3, -room, room); this.pan = k <= 0 || shot !== this.shot ? to : this.pan + (to - this.pan)*(1 - Math.exp(-dt*3)); this.shot = shot; }
     const base = (1 - fh)/2, pic = [(1 - fw)/2 + this.pan, base, fw, fh], horizon = base + line*fh, pitch = lerp(PITCH, (horizon - .5)*.95, smooth(.05, .85, k)), turn = sink*P.yaw, yaw = [Math.cos(turn), Math.sin(turn)];
@@ -150,7 +155,7 @@ export default {
     const U = { hand: h, eye, look: [pitch, FOC], yaw, line, off, read: S.tall ? 0 : 1, disc: [P.C[0], P.C[1], P.R*Math.max(.001, grow), HIGH*smooth(.1, 1, age)], spin: [this.a, this.w, smooth(.35, 1.25, age), .050*smooth(0, .60, k)], tip, arm: [...P.dir, P.size, come > 0 ? 1 : 0], touch: [...this.where, this.touch*(k > 0 ? 0 : 1)], glow: [(1 - .96*sky)*light, (.45 + .55*(1 - up))*come*light, sky*light, land], film: V, small: this.small, label: this.label, pic, puff: [since, .22*this.w/SPEED*P.dir[1]*.4, -.10, this.landed ? 1 : 0], thin: 1 };
     if (k >= 1) return void S.pass(this.show, null, { film: V, pic, lit: light });
     this.lens.begin(); S.set(k > 0 ? this.sink : this.main, U); gl.drawArrays(gl.TRIANGLES, 0, 3);
-    if (come > 0 && k < 1) this.motes(S, this.dust, U, 210);
+    if (come > 0 && k < 1) this.motes(S, this.dust, U, Math.round((S.knob ? S.knob(this, "dust") : 210)));
     this.lens.end({ sharp: k > 0 ? dist : P.tip[1] + .05, power: (S.tall ? 1.1 : 1.0)*smooth(.3, 1.4, age)*(1 - land)*lerp(1, .25, sink), taps: S.tall ? 16 : 26, wide: .012, edges: true });
   },
 

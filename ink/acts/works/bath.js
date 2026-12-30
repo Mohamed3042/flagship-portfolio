@@ -102,7 +102,12 @@ const spring = (s, to, k, c, dt) => { s.v += ((to - s.x)*k - s.v*c)*dt; s.x += s
 
 export default {
   id: "bath", href: "https://atlas.mkcloudapp.com",
-  words: { en: ["Talent Atlas", "Push the CV under. Let it come up."], ar: ["Talent Atlas", "ادفع السيرة تحت الحبر، ثم اتركها تصعد."] },
+  work: "talent-atlas", gesture: { en: "push the CV under", ar: "ادفع السيرة تحت الحبر" },
+  words: { en: ["Talent Atlas", "It checks every CV against its papers."], ar: ["Talent Atlas", "يقارن كل سيرة ذاتية بأوراقها."] },
+  steps: { en: ["Push the CV all the way under.", "Let go. See what is left."], ar: ["ادفع السيرة كلها تحت الحبر.", "اتركها، وانظر ماذا بقي."] },
+  open: { en: "Try it yourself", ar: "جرّبه بنفسك" },
+  knobs: { thick: { en: "How thick the ink is", ar: "كثافة الحبر", min: .6, max: 1.8, step: .1, is: 1 }, zoom: { en: "How close the eye goes", ar: "اقتراب العين", min: 0, max: 1.6, step: .1, is: 1 } },
+  demo: [[1.9, .52, .42, "down"], [3.6, .51, .80, "move"], [5.0, .50, .82, "move"], [5.3, .50, .82, "up"], [10.5, .50, .82, "move"]], still: 8.4,
 
   async load(S) {
     const gl = S.gl; this.p = {}; for (const [k, fs, vs] of [["sea", BATH], ["sheet", SHEET_FS, SHEET_VS], ["pool", POOL], ["slope", SLOPE], ["bed", BED], ["flow", FLOW], ["soft", SOFT], ["drip", DRIP_FS, DRIP_VS]]) { this.p[k] = S.program(fs, vs, "bath " + k); await 0; }
@@ -123,7 +128,7 @@ export default {
   },
   clean(S) { const gl = S.gl; for (const f of [this.film, this.pond]) for (let i = 0; i < 2; i++) { gl.bindFramebuffer(gl.FRAMEBUFFER, f.write.f); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); f.swap(); } },
   enter(S) {
-    this.clean(S); this.t = 0; this.quiet = 0; this.out = 0; this.left = 0; this.deepest = 0; this.told = false; this.under = false; this.touched = false; this.hits = []; this.drips = []; this.apart = -1; this.press = 0; this.grab = null; this.aim = 0; this.lean0 = .30;
+    this.clean(S); this.t = 0; this.quiet = 0; this.out = 0; this.left = 0; this.deepest = 0; this.told = this.low = false; this.under = false; this.touched = false; this.hits = []; this.drips = []; this.apart = -1; this.press = 0; this.grab = null; this.aim = 0; this.lean0 = .30;
     this.D = { x: -1.25, v: 0 }; this.bow = { x: 0, v: 0 }; this.twist = { x: 0, v: 0 }; this.roll = { x: 0, v: 0 }; this.swing = { x: 0, v: 0 }; this.curl = { x: 0, v: 0 }; this.near = 0; this.met = false; this.sunk = false; this.wet = 0; this.owe = [0, 0];
   },
 
@@ -131,7 +136,7 @@ export default {
     if (this.left) return; const push = (x, y, k) => { const p = this.floor(S, x, y); if (p) this.hits.push([p[0], p[1], -k, .05]); };
     if (e.type === "down") { this.touched = true; this.quiet = 0; this.grab = { y: e.y, d: this.D.x, moved: 0, t: 0 }; this.bow.v += 1.5; this.D.v += .35; this.twist.v += (e.x - .5)*1.6; push(e.x, e.y, .010); }
     else if (e.type === "move" && this.grab && S.hand.down) { this.grab.moved = Math.max(this.grab.moved, Math.abs(e.y - this.grab.y)); }
-    else if (e.type === "up") { this.grab = null; }
+    else if (e.type === "up") { this.grab = null; if (!this.low) S.step?.(0); }   // not all of it was under: it says so again
   },
   floor(S, x, y) { const c = this.cam; if (!c) return null; const d = [(x - .5)*S.w/S.h, (.5 - y)*.95 + c.pitch, c.lens]; if (d[1] > -.02) return null; const t = -c.eye[1]/d[1]; return [c.eye[0] + d[0]*t, c.eye[2] + d[2]*t]; },
 
@@ -143,7 +148,7 @@ export default {
     else if (this.wet > .5) to = S.tall ? -.06 : -.12;                                         // once wet it is lifted clear, so that it can run off
     else if (!this.touched && this.quiet > 4) { const k = (this.quiet - 4)%5; to = .026 + (this.foot - .066)*smooth(0, .5, k)*(1 - smooth(.9, 1.9, k)); } // nobody touches it: it dips its own foot, only the blank part, no line is lost without a hand
     const deep = clamp(this.D.x/L, 0, 1), heavy = this.wet*(.35 + .65*deep), D = this.D; if (come) to = .026;
-    { const up = to < D.x, k = up ? 26 : 60, c = up ? 15 + 34*heavy : 12 + 9*deep; D.v += ((to - D.x)*k - D.v*c)*dt; const lim = come ? 1.5 : up ? OUT*(D.x > full*.93 ? .45 : 1) : IN; D.v = clamp(D.v, -(this.wet > .1 ? lim : 1.5), lim); D.x += D.v*dt; force = D.v; }
+    { const up = to < D.x, k = up ? 26 : 60, c = up ? 15 + 34*heavy : 12 + 9*deep; D.v += ((to - D.x)*k - D.v*c)*dt; const lim = (come ? 1 : 1/(S.knob ? S.knob(this, "thick") : 1))*(come ? 1.5 : up ? OUT*(D.x > full*.93 ? .45 : 1) : IN); D.v = clamp(D.v, -(this.wet > .1 ? lim : 1.5), lim); D.x += D.v*dt; force = D.v; }
     if (this.left) { this.left = Math.min(1, this.left + dt/1.5); D.v *= Math.exp(-dt*9); }
     // ---- paper: pushed it bows, pulled it hangs straight and heavy, and it swings when the bath lets go
     const above = clamp(1 - Math.max(D.x, 0)/L, 0, 1), hx = (H.x - .5)*2; spring(this.bow, clamp(force*1.05, -.10, .85)*Math.sqrt(above)*(D.x > 0 ? 1 : .15) + .035*Math.sin(this.t*.9), 90, 7.5, dt);
@@ -161,15 +166,16 @@ export default {
     if (D.x > .02) this.deepest = Math.max(this.deepest, deep); this.wet += ((this.deepest > .12 ? 1 : 0) - this.wet)*Math.min(1, dt*2.5);
     if (dry && !L1 && this.apart < 0 && this.t > 1.2) { this.apart = 0; this.swing.v += .55; this.let(S); } if (!dry && this.apart >= 0) { this.apart = -1; this.drips = []; } if (this.apart >= 0) this.apart += dt;
     if (!this.met && !dry) { this.met = true; for (const k of [-.8, -.3, .3, .8]) this.hits.push([O[0] + U[0]*k*W/2, O[2] + U[2]*k*W/2, .006, .05]); }
+    if (!this.told && !this.low && this.deepest > .9) { this.low = true; S.step?.(1); }
     if (!this.told && this.deepest > .9 && D.v < 0 && deep < .5) {   // half out, the ink runs: now it is true
-      this.told = true; const t = RESULT[S.lang] || RESULT.en; if (S.say) S.say(t); else { const l = document.querySelector("#line"); if (l) l.textContent = t; } }
+      this.told = true; const t = RESULT[S.lang] || RESULT.en; if (S.say) S.say(t); S.step?.(2); }
     const pond = [cx, z0 - .12, SIZE, 0], cut = [O[0] - U[0]*W/2, O[2] - U[2]*W/2, O[0] + U[0]*W/2, O[2] + U[2]*W/2], men = [dry || L1 ? 0 : clamp(.011 - force*.085, -.03, .055)*smooth(0, .06, 1.02 - w + .04)*(gone ? 0 : 1), .026, 0, 0], now = this.hits.splice(0, 6), flat = NONE.slice(); now.forEach((h, i) => flat.set(h, i*4));
     const pull = [dry || gone ? 0 : -force*.055, .040]; let first = true; for (this.owe[0] = Math.min(3, this.owe[0] + dt*60); this.owe[0] > .5; this.owe[0]--) { S.pass(this.p.pool, this.pond.write, { A: this.pond.read, c2: .30, damp: .9827, dt: 1/60, pond, cut, pull, hits: first ? flat : NONE }); this.pond.swap(); first = false; } if (first) this.hits.unshift(...now); S.pass(this.p.slope, this.slope, { A: this.pond.read, cell: SIZE/POND });
     const line = [dry ? 2 : w, slant, 0, 0]; for (this.owe[1] = Math.min(9, this.owe[1] + dt*180); this.owe[1] > .5; this.owe[1]--) { S.pass(this.p.flow, this.film.write, { A: this.film.read, B: this.bed, T: this.type, line, dt: 1/180, dry: dry ? 1 : 0 }); this.film.swap(); } S.pass(this.p.soft, this.seen, { A: this.film.read });
     if (this.ear) this.hear(L1 ? 0 : D.v, deep, this.bow.v);
     // ---- the picture
     // the camera goes in towards the waterline while the paper is in it, along the line that keeps the waterline in its place
-    const dry_ = this.apart >= 0, want = (this.grab || deep > .10) && !this.left ? smooth(.0, .55, deep) : dry_ ? (S.tall ? -.7 : -.16) : 0; this.near += (want - this.near)*Math.min(1, dt*(want > this.near ? 1.5 : 1.0)); const zoom = 1 + (S.tall ? .10 : .42)*this.near, E = this.eye = [cx*(1 - 1/zoom), .85/zoom, z0*(1 - 1/zoom)], cam = this.cam = { eye: E, lens: 1.15, pitch: -.30 }, view = { ...cam, aspect: S.w/S.h };
+    const dry_ = this.apart >= 0, want = (this.grab || deep > .10) && !this.left ? smooth(.0, .55, deep) : dry_ ? (S.tall ? -.7 : -.16) : 0; this.near += (want - this.near)*Math.min(1, dt*(want > this.near ? 1.5 : 1.0)); const zoom = 1 + (S.tall ? .10 : .42)*this.near*(S.knob ? S.knob(this, "zoom") : 1), E = this.eye = [cx*(1 - 1/zoom), .85/zoom, z0*(1 - 1/zoom)], cam = this.cam = { eye: E, lens: 1.15, pitch: -.30 }, view = { ...cam, aspect: S.w/S.h };
     const light = [1.22*(1 - .0*out), 0, 0, 0], side = [...U, W/2], bend = [this.twist.x*.9, this.curl.x*.55, .02 + .02*this.bow.x, L], common = { ...view, T: this.type, F: this.seen, B: this.bed, W: this.slope, key: light, pond, men };
     S.pass(this.p.sea, null, { ...common, hand: this.hollow(S, this.t > .4 && !this.left), amb: 1 - .62*smooth(.2, 1.6, this.t)*(1 - out), live: 1 - smooth(.45, 1, L1), len: L, pO: O.slice(0, 3), pU: U, pV: V, pN: N, half_: [W/2, gone || L1 >= 1 ? 0 : 1, kn, w] });
     if (!gone && L1 < 1) { S.set(this.p.sheet, { ...common, rows, side, bend, size: this.dim, focus: [O[2], S.tall ? 5 : 7] }); S.onto(null); gl.enable(gl.BLEND); gl.blendEquation(gl.FUNC_ADD); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, (ROWS + 1)*2, COLS); if (dry && this.apart >= 0 && !L1) this.drop(S, dt, view, rows, U, W, bend); gl.disable(gl.BLEND); }

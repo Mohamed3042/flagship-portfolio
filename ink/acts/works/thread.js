@@ -71,11 +71,16 @@ const WISP = LIGHTS + `in vec3 P; in float tip; out vec4 o; void main(){ if(P.y 
 // what plays here is one second of the film in slow motion (pictures/thread-loop.mp4): the red thread alone in the night, the snow, its end leading away. No face, no toy. LOOK: the place a tall picture shows, across it
 const LOOK = .52, WAIT = 2.0;       // WAIT: the second at which its end stands under the cloth
 const OWN = ["back", "knit", "cord", "hair", "copy"];
-const SAY = { en: { open: "1 minute 10. Tap for the sound.", loud: "Tap again for the whole film." }, ar: { open: "دقيقة و10 ثوانٍ. المس لتسمع الصوت.", loud: "المس مرة ثانية لتشاهد الفيلم كله." } };
+const SAY = { en: { open: "Tap the picture for its sound.", loud: null }, ar: { open: "المس الصورة لتسمع صوتها.", loud: null } };   // loud: back to what the film is
 
 export default {
   id: "thread", get href() { return `/flagship-portfolio/${document.documentElement.lang === "ar" ? "ar" : "en"}/films/?film=loose-end`; },
-  words: { en: ["Loose End", "One thread hangs out. Pull it."], ar: ["طرف الخيط", "خيطٌ واحد يتدلّى. اسحبه."] },
+  work: "loose-end", gesture: { en: "pull the thread", ar: "اسحب الخيط" },
+  words: { en: ["Loose End", "A film. A freezing moon owns one thread."], ar: ["طرف الخيط", "فيلم. قمر بردان لا يملك إلا خيطًا."] },
+  steps: { en: ["Pull the loose thread."], ar: ["اسحب الخيط المتدلّي."] },
+  open: { en: "Watch the film · 1:10", ar: "شاهد الفيلم · 1:10" },
+  knobs: { rush: { en: "How fast it unravels", ar: "سرعة انفكاك الغزل", min: .5, max: 1.6, step: .1, is: 1 }, calls: { en: "Seconds until the thread tugs by itself", ar: "كم ثانية حتى يهتزّ الخيط وحده", min: 2, max: 9, step: .5, is: 4 } },
+  demo: [[2.0, .50, .60, "down"], [3.2, .53, .84, "move"], [3.7, .54, .90, "move"], [4.4, .54, .90, "up"], [10.5, .54, .90, "move"]], still: 5.0,
 
   // true while the line asks for the tap that brings the sound
   get asks() { return !!this.done && !this.loud && !this.gone; },
@@ -123,14 +128,14 @@ export default {
     if (this.on) { if (this.key) this.fall += dt*.42; const g = this.point(S, Z*(S.tall ? .90 : .87), Math.min(.97, S.hand.y + this.fall)); if (!this.G) { this.G = this.pts[M*.42 | 0].p.slice(); this.far = null; } const k = 1 - Math.exp(-dt*46); for (let i = 0; i < 3; i++) this.G[i] += (g[i] - this.G[i])*k; }
     let tight = 0; const give = (S.tall ? .17 : .28)/this.n;
     if (live && this.on) { const d = Math.hypot(this.G[0] - p0[0], this.G[1] - p0[1]); if (this.far === null) this.far = Math.max(d, .06); const s = d - this.far; tight = smooth(-.03, .05, s); if (s > 0) { const add = Math.min(s/give, 170*dt); this.head = Math.min(T, this.head + add); this.far += add*give; this.v = Math.max(this.v, Math.min(add/dt, 60)); } else this.far = Math.max(d, this.far - dt*.05); }
-    if (!this.run && this.head > Math.max(7, this.n - this.from + 1.5)) { this.run = true; S.say && S.say(""); }       // pulled: the line has been obeyed and goes
-    if (live && this.run) { this.v = Math.min(this.v + 62*dt, T/2.3); this.head = Math.min(T, this.head + this.v*dt); } else this.v *= Math.exp(-dt*5);
+    if (!this.run && this.head > Math.max(7, this.n - this.from + 1.5)) { this.run = true; S.step?.(null); }       // pulled: the line has been obeyed and goes
+    if (live && this.run) { { const rush = (S.knob ? S.knob(this, "rush") : 1); this.v = Math.min(this.v + 62*rush*dt, T/2.3*rush); } this.head = Math.min(T, this.head + this.v*dt); } else this.v *= Math.exp(-dt*5);
     if (live && !this.on && !this.run && this.head % 1 > 0) this.head = Math.min(Math.ceil(this.head), this.head + 9*dt);      // a stitch that was begun pops
     // four seconds without a hand: something under the water tugs at it, one stitch goes
-    if (live && !this.on && !this.run && !this.gone && S.hand.still > 4 && age > 4) { this.hint += dt; const b = this.hint % 4.2; this.tug = Math.sin(Math.PI*clamp(b/.7, 0, 1)); if (b > .34 && b - dt <= .34 && this.head < 3) this.head += .01; } else this.tug = 0;
+    if (live && !this.on && !this.run && !this.gone && S.hand.still > (S.knob ? S.knob(this, "calls") : 4) && age > 4) { this.hint += dt; const b = this.hint % 4.2; this.tug = Math.sin(Math.PI*clamp(b/.7, 0, 1)); if (b > .34 && b - dt <= .34 && this.head < 3) this.head += .01; } else this.tug = 0;
     tight = Math.max(tight, this.tug || 0); this.tight += (tight - this.tight)*(1 - Math.exp(-dt*22));
     for (let k = Math.max(0, this.was + 1); k < Math.floor(this.head); k++) { this.rel[k] = time; this.tick(this.where(k)[1]/this.n*2 - 1); } this.was = Math.max(this.was, Math.floor(this.head) - 1); this.ran += this.v*dt*2.6;
-    if (this.head >= T && !this.done) { this.done = time; S.say && S.say((SAY[S.lang] || SAY.en).open); } this.open = this.done ? smooth(0, .7, time - this.done) : 0;
+    if (this.head >= T && !this.done) { this.done = time; S.say && S.say((SAY[S.lang] || SAY.en).open); S.step?.(1); } this.open = this.done ? smooth(0, .7, time - this.done) : 0;
 
     // ---- the loose thread: points with weight on a line that gets longer
     const g = M*.42 | 0, dip = [this.dipAt[0] + p0[0]*.25*(live ? 1 : 0), -.05, this.dipAt[1]], len = (x, y) => Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]), pts = this.pts, free = !live, held = this.on && this.G && (live || time - this.done < .35), sub = 2, dd = dt/sub || 1e-4;

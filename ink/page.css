@@ -26,6 +26,7 @@ a:hover { border-bottom-width: 2px; }
 
 h1 { font-size: var(--name); font-weight: 400; line-height: 1.12; letter-spacing: -.012em; white-space: nowrap; margin-block-start: calc(1.5 * var(--t)); }
 .who { margin-block-start: calc(.55 * var(--t)); font-size: 1.12em; line-height: 1.5; }
+.how { line-height: 1.5; } #how:not([hidden]) { display: inline-block; }   /* what to do here, in one line */
 section { display: grid; grid-template-columns: calc(9 * var(--t)) 1fr; margin-block-start: calc(1.55 * var(--t)); padding-block-start: calc(.62 * var(--t)); border-block-start: 1px solid var(--ink); }
 h2 { font-size: 1em; font-weight: 600; line-height: inherit; }
 ul { list-style: none; }
@@ -41,13 +42,17 @@ li i { font-style: normal; white-space: nowrap; font-variant-numeric: tabular-nu
 [dir=rtl] h1 { font-size: calc(1.28 * var(--name)); line-height: 1.25; letter-spacing: 0; margin-block-start: calc(.55 * var(--t)); }
 [dir=rtl] section { margin-block-start: calc(1.2 * var(--t)); }
 
-/* The one control: a slip of the same white paper at the lower edge. On the page you see only its words, in the black it is the last piece of page in your hand. */
-#hand { position: fixed; z-index: 3; inset-block-end: 0; inset-inline-start: 50%; translate: -50% 0; font: inherit; line-height: 1; color: var(--ink); background: var(--paper); border: 0; padding: 0 calc(1.5 * var(--t)); min-height: 52px; cursor: pointer; white-space: nowrap; }
+/* Two words at the lower edge. The first is a slip cut out of the same ink that will come for the page: what to press. The second is for whoever only wants to read. */
+#hand { position: fixed; z-index: 3; inset-block-end: 0; inset-inline-start: 50%; translate: -50% 0; display: flex; align-items: stretch; gap: calc(.4 * var(--t)); background: var(--paper); white-space: nowrap; }
 [dir=rtl] #hand { translate: 50% 0; }
+#hand button { font: inherit; line-height: 1; border: 0; background: none; color: var(--ink); min-height: 52px; padding: 0 calc(1.2 * var(--t)); cursor: pointer; }
+#h-go { position: relative; background: var(--ink) !important; color: var(--paper) !important; padding-inline: calc(1.7 * var(--t)) !important; font-weight: 600 !important; }
+#h-go::after { content: ""; position: absolute; inset: auto 0 5px; height: 2px; background: var(--paper); transform: scaleX(0); transform-origin: 0 0; } [dir=rtl] #h-go::after { transform-origin: 100% 0; }
+.counting #h-go::after { transform: none; transition: transform 5s linear; }   /* it fills while the page waits: when it is full, the ink comes by itself */
 @media screen and (min-width: 47.51em) { .reading #hand { inset-inline-start: 100%; translate: -100% 0; } .reading[dir=rtl] #hand { translate: 100% 0; } }   /* down in the lists it goes to the empty edge, off the lines */
 @media (prefers-reduced-motion: no-preference) { #hand { transition: inset-inline-start .35s, translate .35s; } }
-#hand span { border-bottom: 1px solid currentColor; padding-block-end: 2px; }
-@media (hover: hover) { #hand:hover span, #edge button:hover span { border-bottom-width: 2px; } }
+#h-stay span { border-bottom: 1px solid currentColor; padding-block-end: 2px; }
+@media (hover: hover) { #h-stay:hover span, #edge button:hover span { border-bottom-width: 2px; } }
 [hidden] { display: none !important; }
 
 #matter { position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100lvh; z-index: 2; pointer-events: none; visibility: hidden; touch-action: none; }
@@ -80,17 +85,27 @@ a, button { touch-action: manipulation; }
 #plain { width: 100vw; height: 100dvh; max-width: none; max-height: none; border: 0; padding: 0; background: #000; color: var(--paper); font: inherit; } #plain[open] { display: grid; grid-template-rows: minmax(0, 1fr) auto; } #plain::backdrop { background: #000; } #plain video { width: 100%; height: 100%; object-fit: contain; background: #000; }
 #plain p { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 1.2em; padding: .5em max(var(--pad, 1.4em), env(safe-area-inset-right)) max(.7em, env(safe-area-inset-bottom)) max(var(--pad, 1.4em), env(safe-area-inset-left)); } #plain b { font-weight: 600; } #plain span { flex: 1; } #plain button { font: inherit; color: inherit; background: none; border: 0; padding: 0; min-height: 48px; cursor: pointer; text-decoration: underline; text-underline-offset: .25em; text-decoration-thickness: 1px; }
 
-/* The three words. On the page they stand on a strip of its paper, in the dark they are white on the black foot of the picture */
-#edge { position: fixed; z-index: 3; inset-inline: 0; inset-block-end: 0; display: flex; align-items: baseline; gap: 0 calc(1.1 * var(--t)); padding: 0 max(calc(2 * var(--t)), env(safe-area-inset-right)) max(calc(.7 * var(--t)), env(safe-area-inset-bottom)) max(calc(2 * var(--t)), env(safe-area-inset-left)); padding-block-start: calc(3.4 * var(--t)); color: var(--ink); transition: color .5s; pointer-events: none; -webkit-user-select: none; user-select: none; }
+/* The words in the dark: what it is, what the hand can do now, and, when it is done, the way in. Beside them how far the way is. On the page they stand on a strip of its paper, in the dark they are white on the black foot of the picture */
+#edge { position: fixed; z-index: 3; inset-inline: 0; inset-block-end: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 0 calc(2 * var(--t)); padding: calc(3.4 * var(--t)) max(calc(2 * var(--t)), env(safe-area-inset-right)) max(calc(1.1 * var(--t)), env(safe-area-inset-bottom)) max(calc(2 * var(--t)), env(safe-area-inset-left)); color: var(--ink); opacity: 1; transition: color .5s, opacity .4s; pointer-events: none; -webkit-user-select: none; user-select: none; }
 #edge::before, #edge::after { content: ""; position: absolute; inset: 0; z-index: -1; transition: opacity .5s; background: linear-gradient(to top, var(--paper) 30%, rgb(246 246 244 / .8) 55%, transparent); }
 #edge::after { opacity: 0; background: linear-gradient(to top, rgb(0 0 0 / .78), rgb(0 0 0 / .5) 45%, transparent); }
-.dark #edge, .act #edge { color: var(--paper); } .dark #edge::before, .act #edge::before { opacity: 0; } .dark #edge::after { opacity: var(--veil, 1); }   /* the picture itself is dark at its foot once the sea is there (acts/stage.js) */
+.dark #edge, .act #edge { color: var(--paper); } .dark #edge::before, .act #edge::before { opacity: 0; } .dark #edge::after { opacity: var(--veil, 1); }
+.act #edge::after { opacity: 1; inset: auto 0 0; height: calc(100% + 2 * var(--t)); background: radial-gradient(farthest-side at 0 100%, rgb(0 0 0 / .84), rgb(0 0 0 / .72) 40%, rgb(0 0 0 / .28) 74%, transparent) 0 100% / min(62em, 74vw) 100% no-repeat; } [dir=rtl].act #edge::after { background-image: radial-gradient(farthest-side at 100% 100%, rgb(0 0 0 / .84), rgb(0 0 0 / .72) 40%, rgb(0 0 0 / .28) 74%, transparent); background-position: 100% 100%; }   /* the picture itself is dark at its foot (acts/stage.js); under the words it is darker still, whatever burns behind them */
 #edge a, #edge button { pointer-events: auto; font: inherit; line-height: 1; color: inherit; background: none; border: 0; min-width: 48px; min-height: 48px; padding: 0 calc(.35 * var(--t)); margin-inline: calc(-.35 * var(--t)); display: inline-flex; align-items: center; cursor: pointer; white-space: nowrap; }
-#e-name { font-weight: 600; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .22em; } #e-name:not([href]) { display: none; }
-#e-line { flex: 1; text-wrap: balance; line-height: 1.35; }
-#edge button span { border-bottom: 1px solid currentColor; padding-block-end: 2px; } #e-page { margin-inline-start: calc(1.3 * var(--t)) !important; }   /* the way back stands apart: "Next" and it are two things */
-#edge { opacity: 1; transition: color .5s, opacity .4s; } #edge.quiet { opacity: 0; } #edge.quiet :is(a, button) { pointer-events: none; } #edge.quiet:has(:focus-visible) { opacity: 1; }   /* a film without words; whoever goes by keyboard sees where they are */
-#edge.turning #e-line, #edge.turning #e-name { opacity: 0; transition: opacity .3s; }
+#edge button span { border-bottom: 1px solid currentColor; padding-block-end: 2px; }
+#edge #e-name { font-size: 1.55em; font-weight: 600; line-height: 1.2; min-height: 0; white-space: normal; text-decoration: underline; text-decoration-color: rgb(246 246 244 / .45); text-decoration-thickness: 1px; text-underline-offset: .2em; } #e-name:empty { display: none; } #edge #e-name:not([href]) { text-decoration: none; cursor: default; } @media (hover: hover) { #e-name:hover { text-decoration-color: currentColor; } }
+#e-line { line-height: 1.4; margin-block-start: .3em; text-wrap: balance; }
+#e-do { display: grid; align-items: center; min-height: 52px; margin-block-start: .5em; } #e-do > * { grid-area: 1 / 1; justify-self: start; } .bare #e-do { display: none; }
+#e-step { display: flex; align-items: center; gap: .65em; font-weight: 600; line-height: 1.3; transition: opacity .6s; } #e-step:empty { display: none; } #e-step.got { opacity: 0; }
+#e-step::before { content: ""; flex: none; width: .62em; height: .62em; border: 1.5px solid currentColor; border-radius: 50%; animation: press 2.6s ease-in-out infinite; }   /* a fingertip: here is something for your hand */
+@keyframes press { 0%, 55%, 100% { transform: scale(1); background: transparent; } 20%, 38% { transform: scale(.72); background: currentColor; } }
+#edge #e-open { background: var(--paper); color: var(--ink); font-weight: 600; min-height: 52px; padding: 0 calc(1.35 * var(--t)); margin: 0; } @media (hover: hover) { #edge #e-open:hover { text-decoration: underline; text-underline-offset: .25em; } } #e-open[hidden] { display: none; }
+#e-way { display: flex; align-items: center; justify-content: flex-end; gap: 0 calc(1.5 * var(--t)); min-height: 52px; }
+#e-sign { display: flex; align-items: center; gap: 5px; height: 100%; } #e-sign:empty { display: none; } #e-sign i { width: 4px; height: 4px; border-radius: 4px; background: currentColor; opacity: .38; transition: width .5s, opacity .5s; } #e-sign i.on { width: 18px; opacity: 1; } #e-sign i.was { opacity: .8; } #e-sign.many { gap: 2px; } #e-sign.many i { width: 3px; height: 3px; } #e-sign.many i.on { width: 14px; }   /* how far the way is */
+#e-how { line-height: 1.3; } #e-line.now { font-weight: 600; }
+@media (hover: none) { .act #e-way { pointer-events: auto; touch-action: none; } }   /* along this row a finger leads on */
+#edge.quiet { opacity: 0; } #edge.quiet :is(a, button) { pointer-events: none; } #edge.quiet:has(:focus-visible) { opacity: 1; }   /* a film without words; whoever goes by keyboard sees where they are */
+#e-words { transition: opacity .3s; } #edge.turning #e-words { opacity: 0; } body:has(#more.open) #e-words { visibility: hidden; }   /* the crowd's list lies over the picture */
 
 @media screen and (max-width: 47.5em) {   /* 760 px, sooner with larger letters */
   :root { --t: max(clamp(15.5px, 4.25vw, 19px), 1rem); --pad: min(1.45 * var(--t), 7.5vw); --name: min((100vw - 2 * var(--pad)) / 8.95, 3.55 * var(--t)); }   /* the name is 8.8 of its own sizes wide */
@@ -101,19 +116,22 @@ a, button { touch-action: manipulation; }
   h1 { margin-block-start: calc(1.1 * var(--t)); }
   .who { font-size: 1.06em; }
   section { display: block; margin-block-start: calc(1.15 * var(--t)); padding-block-start: calc(.5 * var(--t)); }
-  #edge { flex-flow: row-reverse wrap-reverse; padding-inline: var(--pad); } #e-page { order: 1; margin-inline-start: calc(.5 * var(--t)) !important; } #e-next { order: 2; } #e-more { order: 3; } #e-sound { order: 4; } #e-name { order: 5; margin-inline-end: auto !important; } #e-line { order: 6; flex: 0 0 100%; } #edge:not(.x) #e-name:not([href]) { display: inline-flex; visibility: hidden; }   /* filled from the way back on, from below: when the words need two rows, it is never the way back that moves */
+  #edge { grid-template-columns: minmax(0, 1fr); padding: calc(2.6 * var(--t)) var(--pad) max(6px, env(safe-area-inset-bottom)); }   /* under the words the way: back at one thumb, on at the other */
+  .act #edge::after { background: linear-gradient(to top, rgb(0 0 0 / .86), rgb(0 0 0 / .7) 55%, rgb(0 0 0 / .4) 80%, transparent) !important; }
+  #edge.list #e-words { display: none; } #edge #e-name { font-size: 1.45em; } #e-line { margin-block-start: .2em; } #e-do { margin-block-start: .4em; }
+  #e-way { justify-content: space-between; gap: 0 calc(.7 * var(--t)); } #e-page { order: -1; } #e-way:has(#e-more:not([hidden])):has(#e-sound:not([hidden])) #e-sign { display: none; } #e-sign, #e-how { flex: 1; justify-content: center; text-align: center; } #e-how { font-size: max(15px, .92em); }
   li a, .foot a, .foot button { position: relative; }
   li a::after, .foot a::after, .foot button::after { content: ""; position: absolute; inset: -13px -8px; }   /* a finger is wider than a line of text */
   #works { display: block; padding: calc(2.4 * var(--t)) var(--pad) calc(6 * var(--t)); } #works article { margin-block-end: calc(2.6 * var(--t)); } #works picture { display: block; margin-inline: calc(-1 * var(--pad)); } #works ul, #films ul { columns: 1; margin-block-start: calc(.4 * var(--t)); } #works li { padding-block: calc(.5 * var(--t)); }
   li { display: block; } li i { white-space: normal; } li i::after { content: "."; } #films li i::after { content: none; }
   li + li { margin-block-start: .3em; }
-  html:not(.wet) #hand, html:not(.wet)[dir=rtl] #hand { inset-inline: 0; translate: none; width: 100%; border-block-start: 1px solid var(--ink); }   /* on the page it is a strip at the foot, so that it never bites into a line */
+  html:not(.wet) #hand, html:not(.wet)[dir=rtl] #hand { inset-inline: 0; translate: none; width: 100%; justify-content: space-between; border-block-start: 1px solid var(--ink); padding-block-end: env(safe-area-inset-bottom); } #h-go { flex: 1; }   /* on the page it is a strip at the foot, so that it never bites into a line */
   [dir=rtl] h1 { font-size: min(17vw, 4.6 * var(--t)); margin-block-start: calc(.2 * var(--t)); }
 }
 
 @media print {
   #works { --t: 9.5pt; font-size: var(--t); display: block; background: none; color: inherit; padding: 0; break-before: page; } #works article { display: none; } #works ul { columns: 2; margin: 0; } #films ul { columns: 3; margin-block-end: 1em; } #films li { padding: 0; } #films li :is(span, small) { display: none; }
-  #matter, #hand, #edge, #more, .foot { display: none !important; }
+  #matter, #hand, #edge, #more, .foot, .how { display: none !important; }
   #page { transform: none !important; opacity: 1 !important; padding: 0; }
   #sheet { overflow: visible; min-height: 0; }
   :root { --t: 11pt; --name: 34pt; }

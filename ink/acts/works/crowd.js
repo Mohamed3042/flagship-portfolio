@@ -105,12 +105,18 @@ async function soon(S, list) {
   for (let n = 0; n < 400 && !made.every((p) => gl.getProgramParameter(p, x.COMPLETION_STATUS_KHR)); n++) await new Promise((r) => setTimeout(r, 10)); made.forEach((p) => gl.deleteProgram(p));
 }
 
-export default {
-  id: "crowd", get href() { return P + (document.documentElement.lang === "ar" ? "ar" : "en") + "/darkroom"; }, words: { en: ["Everything else", SAY.en[0]], ar: ["وكل الباقي", SAY.ar[0]] },
+const act = {
+  id: "crowd", get href() { return P + (document.documentElement.lang === "ar" ? "ar" : "en") + (off(P + "en/darkroom") ? "/films" : "/darkroom"); }, work: "", gesture: { en: "press and tear", ar: "اضغط ومزّق" },
+  words: { en: ["Everything else", "The rest of my work, under one skin."], ar: ["وكل الباقي", "بقية أعمالي تحت جلد واحد."] },
+  steps: { en: ["Press one. It comes up.", "Press it again and it opens."], ar: ["اضغط على واحد فيصعد إليك.", "اضغط مرة ثانية فيُفتح."] },
+  open: { en: "Walk past all of it", ar: "تجوّل بينها كلها" },
+  extra: { en: ["The whole list", "Close"], ar: ["كلها في قائمة", "إغلاق"], on: false, press() { act.whole?.(!act.extra.on); } },   // the plain list of everything
+  knobs: { turns: { en: "Seconds until the next one knocks", ar: "كم ثانية حتى يطرق التالي", min: 3.2, max: 9, step: .2, is: 5.2 }, heave: { en: "How hard they push", ar: "قوة الدفع من الداخل", min: .4, max: 1.6, step: .1, is: 1 } },
+  demo: [[2.6, .56, .40, "down"], [2.75, .56, .40, "up"], [5.2, .56, .42, "down"], [5.35, .56, .42, "up"], [8.5, .56, .42, "move"]], still: 4.6,
 
   // the plain list: real links, behind a word. On a wide window three columns, on a phone one that scrolls
   html(box, lang, say) {
-    const ar = lang === "ar", T = SAY[ar ? "ar" : "en"], css = document.createElement("style"); css.textContent = `
+    const css = document.createElement("style"); css.textContent = `
 #more{position:fixed;inset:0;z-index:2;pointer-events:none;color:#f2efe9;font:400 clamp(17px,1.2vw,22px)/1.4 "Stix","Amiri","Times New Roman",Times,serif}
 #more:lang(ar){font-size:clamp(19px,1.35vw,25px)}
 #more ul{display:none;list-style:none;margin:0;padding:0;position:absolute;inset:0 0 9vh;place-content:center;grid:repeat(${Math.ceil(WORKS.length/3)},auto)/auto-flow auto;column-gap:clamp(36px,6vw,120px)}
@@ -120,13 +126,11 @@ export default {
 #more li small{font-size:.86em;color:#a09c95;margin-inline-start:.4em}
 #more .tag{position:absolute;left:0;top:0;width:min(27em,84vw);text-align:center;opacity:0;transition:opacity .22s;pointer-events:none;text-wrap:balance;text-shadow:0 0 14px #000,0 0 5px #000,0 1px 2px #000}#more .tag.up{opacity:1}#more .tag.up a{pointer-events:auto}
 #more .tag a{color:#fff;border:0;text-decoration:underline;font-size:clamp(25px,1.85vw,34px);line-height:1.25;text-underline-offset:.2em;text-decoration-thickness:1px}#more .tag p{margin:.25em 0 0;font-size:clamp(17px,1.2vw,22px);line-height:1.38}#more:lang(ar) .tag p{font-size:clamp(19px,1.35vw,25px)}#more .tag.look a{text-decoration:none;pointer-events:none}
-#more button{position:absolute;bottom:calc(env(safe-area-inset-bottom) + 84px);inset-inline-end:clamp(20px,3vw,56px);min-height:44px;background:none;border:0;padding:0;color:#f2efe9;font:inherit;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.25em;cursor:pointer;pointer-events:auto}
 @media (max-aspect-ratio:1/1),(max-height:560px){#more.open ul{display:block}#more ul{bottom:calc(env(safe-area-inset-bottom) + 132px);padding:calc(env(safe-area-inset-top) + 26px) 24px 56px;overflow:auto;-webkit-mask-image:linear-gradient(#000 calc(100% - 64px),#0000);mask-image:linear-gradient(#000 calc(100% - 64px),#0000);overscroll-behavior:contain}#more li a{font-size:1.12em;line-height:44px}}
 :lang(ar) .still #still{transform:scaleX(-1)}`;
     const ul = document.createElement("ul"); this.links = WORKS.map((w) => { const x = words(w, lang), li = document.createElement("li"), a = document.createElement("a"), k = document.createElement("small"), n = document.createElement("bdi"); a.href = x.href; n.textContent = x.name; a.title = x.line; k.textContent = x.kind; a.append(n, " ", k); li.append(a); ul.append(li); return a; });
-    const b = document.createElement("button"); b.type = "button"; b.textContent = T[2]; b.setAttribute("aria-expanded", "false"); b.onclick = () => { const on = box.classList.toggle("open"); b.textContent = T[on ? 3 : 2]; b.setAttribute("aria-expanded", on); say(on ? "" : T[this.chosen >= 0 ? 1 : 0]); };
-    const tag = document.createElement("div"); tag.className = "tag"; tag.innerHTML = "<a></a><p></p>"; box.classList.remove("open"); box.append(css, tag, ul, b); this.tag = tag; this.box = box;
-    for (const x of [ul, b]) x.onkeydown = (e) => { if (e.key === "Escape" && box.classList.contains("open")) { e.stopPropagation(); b.click(); b.focus(); } };      // Esc closes the list first, then the act
+    this.extra.on = false; this.whole = (on) => { this.extra.on = on; box.classList.toggle("open", on); say(on ? "" : null); };   // its button stands with the other words of the way (shell.js)
+    const tag = document.createElement("div"); tag.className = "tag"; tag.innerHTML = "<a></a><p></p>"; box.classList.remove("open"); box.append(css, tag, ul); this.tag = tag; this.box = box;
     shelf().then((F) => { WORKS.forEach((w, i) => { const t = words(w, lang, F); this.links[i].title = t.line; }); this.said = F; for (const t of this.things || []) t.sum = words(t.w, lang, F); });
   },
 
@@ -137,7 +141,7 @@ export default {
     for (let y = 0; y < 256; y++) for (let x = 0; x < 256; x++) { const X = x/4, Y = y/4, i = X | 0, j = Y | 0, f = (t) => t*t*(3 - 2*t), u = f(X - i), v = f(Y - j), G = (a, b) => g[(b%64)*64 + a%64], h = mix(mix(G(i, j), G(i + 1, j), u), mix(G(i, j + 1), G(i + 1, j + 1), u), v); px.fill(h*255, (y*256 + x)*4, (y*256 + x)*4 + 3); }
     const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 256, 256, 0, gl.RGBA, gl.UNSIGNED_BYTE, px); for (const [k, z] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.REPEAT], [gl.TEXTURE_WRAP_T, gl.REPEAT]]) gl.texParameteri(gl.TEXTURE_2D, k, z); this.noise = { t };
     this.move = seaHand(); this.things = WORKS.slice(0, N).map((w, i) => ({ i, w, cell: Math.max(0, ORDER.indexOf(w[0])), x: 0, y: 0, r: .1, ox: 0, oy: 0, vx: 0, vy: 0, big: 1, vb: 0, push: 0, vp: 0, thin: 0, lit: 0, turn: Math.sin(i*7.7)*.16, late: .15 + (i*.618%1)*.9, sum: words(w, S.lang, this.said) }));
-    this.links && this.links.forEach((a, i) => { a.onmouseenter = a.onfocus = () => { this.look = i; this.byList = true; }; a.onmouseleave = a.onblur = () => { if (this.look === i) this.look = -1; this.byList = false; }; a.onclick = (e) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return; e.preventDefault(); if (this.box.classList.contains("open")) this.box.querySelector("button").click(); this.pick(S, i); this.tear(S, .45); }; });
+    this.links && this.links.forEach((a, i) => { a.onmouseenter = a.onfocus = () => { this.look = i; this.byList = true; }; a.onmouseleave = a.onblur = () => { if (this.look === i) this.look = -1; this.byList = false; }; a.onclick = (e) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return; e.preventDefault(); if (this.box.classList.contains("open")) this.whole(false); this.pick(S, i); this.tear(S, .45); }; });
     if (this.tag) this.tag.firstChild.onclick = (e) => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); this.tear(S); };
     this.size(S);
   },
@@ -162,7 +166,7 @@ export default {
     let best = -1, d0 = 1.4; for (const t of this.things) { const d = from(t, t.x + t.ox, t.y + t.oy); if (d < d0) { d0 = d; best = t.i; } } return best < 0 && this.chosen < 0 ? this.under(S, x, y) : best; },      // on calm skin the one comes whose place it is; beside something that is up, a press lets it go
   under(S, x, y) { const [X, Y] = this.at(S, x, y), up = this.things[this.star]; if (up && this.look === up.i && Math.hypot(X - up.x - up.ox, Y - up.y - up.oy) < up.r*up.big*.66) return up.i;      // a hand that passes by: whose place is it? What is up stays up as long as the hand is on it
     return this.things.reduce((b, t) => { const d = Math.hypot(X - t.x, Y - t.y)/t.r; return d < b[0] ? [d, t.i] : b; }, [2.2, -1])[1]; },
-  pick(S, i) { if (i === this.chosen) return; this.chosen = i; this.idle = 0; S.say && S.say(SAY[S.lang === "ar" ? "ar" : "en"][i < 0 ? 0 : 1]); this.play && this.play(i < 0 ? "back" : "up"); },
+  pick(S, i) { if (i === this.chosen) return; this.chosen = i; this.idle = 0; S.step?.(i < 0 ? 0 : 1); this.play && this.play(i < 0 ? "back" : "up"); },
   tear(S, wait = 0) { if (this.chosen < 0 || this.rip) return; const t = this.things[this.chosen], [X, Y] = this.at(S, S.hand.x, S.hand.y), in_ = Math.hypot(X - t.x - t.ox, Y - t.y - t.oy) < t.r*t.big*.8; this.rip = { i: this.chosen, x: in_ ? X : t.x + t.ox, y: in_ ? Y : t.y + t.oy, own: !in_, t: -wait, gone: false }; },
   hand(S, e) {
     if (this.out) return; this.idle = 0;
@@ -181,10 +185,10 @@ export default {
     const [X, Y] = this.at(S, H.x, H.y), c = this.chosen >= 0 ? L[this.chosen] : null, pull = c && H.down && this.from ? [(H.x - this.from[0])*A, this.from[1] - H.y] : [0, 0];
     this.press += ((H.down ? 1 : 0) - this.press)*Math.min(1, dt*(H.down ? 40 : 7));
     // one is always up: the one under the hand, else they take turns
-    const by = c ? c.i : this.look >= 0 && (this.byList || this.idle < 6) ? this.look : -1, TURN = 5.2; this.since += dt; if (by < 0 && this.look >= 0 && !this.byList) this.look = -1;
+    const by = c ? c.i : this.look >= 0 && (this.byList || this.idle < 6) ? this.look : -1, TURN = (S.knob ? S.knob(this, "turns") : 5.2); this.since += dt; if (by < 0 && this.look >= 0 && !this.byList) this.look = -1;
     if (by >= 0 ? by !== this.star : !this.out && this.t > .9 && (this.star < 0 || this.since > TURN)) { this.star = by >= 0 ? by : this.turns[this.round++%N]; if (by < 0 && this.star === this.last) this.star = this.turns[this.round++%N]; this.last = this.star; this.since = 0; this.beat = 0;
       const s = L[this.star], ang = []; this.half = L.filter((t) => t !== s).map((t) => [Math.hypot(t.x - s.x, t.y - s.y), t]).sort((a, b) => a[0] - b[0]).filter(([d, t]) => { const a = Math.atan2(t.y - s.y, t.x - s.x); if (d < this.R*.75 || ang.length > 2 || ang.some((b) => Math.cos(a - b) > .3)) return false; ang.push(a); return true; }).map(([, t]) => t); }      // two or three round it can be guessed
-    const star = this.out ? null : L[this.star], heave = Math.max(0, Math.sin((this.since - .75)*2.25))**2*(this.since > .75 ? 1 : 0); if (star && !c && this.since > .85 + this.beat*1.396) { this.beat++; if (this.beat < 4) this.play && this.play("knock"); }
+    const star = this.out ? null : L[this.star], heave = Math.max(0, Math.sin((this.since - .75)*2.25))**2*(this.since > .75 ? 1 : 0)*(S.knob ? S.knob(this, "heave") : 1); if (star && !c && this.since > .85 + this.beat*1.396) { this.beat++; if (this.beat < 4) this.play && this.play("knock"); }
     const eye = star, R = this.R, cx = c ? mix(c.x, this.mid[0], .72) : 0, cy = c ? mix(c.y, this.mid[1], .72) : 0;
     for (const t of L) {
       const mine = t === c, near = t !== c && !!c && this.look === t.i && !this.out, born = smooth(0, .8, this.t - .5 - t.late), half = this.half.includes(t); let push = .34*smooth(.42, .85, wave(time*1.5, t.i*1.7))*born, big = 1.3, ox = Math.sin(time*.21 + t.i)*.022, oy = Math.cos(time*.17 + t.i*2.)*.018, thin = 0, seen = 0;      // a slow bulge
@@ -214,7 +218,7 @@ export default {
 
   // how far it is torn. Whoever comes back finds the sheet closing again
   torn(S, dt) {
-    const p = this.rip; if (!p) return [0, 0, 0, 0]; const t = this.things[p.i], R = t.r*t.big; p.t += dt; if (p.t > 0 && !p.kick) { p.kick = 1; this.play && this.play("tear"); S.say && S.say(""); for (const o of this.things) if (o !== t) { o.vp -= 5*Math.sin(o.i*9.1 + 1.6); } if (p.own) { p.x = t.x + t.ox + R*.05; p.y = t.y + t.oy + R*.12; } }
+    const p = this.rip; if (!p) return [0, 0, 0, 0]; const t = this.things[p.i], R = t.r*t.big; p.t += dt; if (p.t > 0 && !p.kick) { p.kick = 1; this.play && this.play("tear"); S.step?.(null); for (const o of this.things) if (o !== t) { o.vp -= 5*Math.sin(o.i*9.1 + 1.6); } if (p.own) { p.x = t.x + t.ox + R*.05; p.y = t.y + t.oy + R*.12; } }
     const open = p.t < 0 ? 0 : p.t < 2.4 ? 1 - (1 - clamp(p.t/.62))**2.6 : 1 - smooth(2.4, 3.1, p.t); if (p.t > .70 && !p.gone) { p.gone = true; S.go && S.go(t.sum.href); } if (p.t > 3.1) { this.rip = null; this.pick(S, -1); return [0, 0, 0, 0]; }
     p.dx = mix(p.x, t.x + t.ox, open*.75); p.dy = mix(p.y, t.y + t.oy, open*.75);
     return [p.dx, p.dy, R*1.25*open, 3.7 + p.i*1.3];
@@ -244,3 +248,4 @@ export default {
   free(S) { if (this.bed) { this.bed[2].stop(); this.bed[3].stop(); this.bed = this.play = null; } for (const p of ["pO", "pC", "pF", "pH", "pG", "pS"]) S.gl.deleteProgram(this[p].p); for (const x of ["A", "O", "F1", "F2", "H", "G", "I"]) this[x].free(); S.gl.deleteTexture(this.noise.t); },
   test() { return { act: "crowd", works: N, up: this.chosen >= 0 ? WORKS[this.chosen][0] : "", torn: !!this.rip }; },
 };
+export default act;
