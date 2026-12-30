@@ -2,6 +2,7 @@
 import { ROOM } from "../stage.js";
 import { SEA, seaHand } from "./rest.js";
 import { mix, clamp, smooth, free, ears } from "./tools-c.js";
+import { tidy } from "../../list.js";
 
 const HIGH = 3.2, LENS = 2, SIZE = HIGH/LENS, WHOLE = 2.4;   // the eye above the page at the end, its lens in window heights (the same as the first picture of the return), sea units for one window height
 
@@ -30,7 +31,7 @@ async function written(S) {
     const at = new URL((window.CV_AT || "../ink/") + (S.lang === "ar" ? "ar.html" : "index.html"), location.href).href, got = await fetch(at); if (!got.ok) throw new Error(got.status + " " + at);
     frame.sandbox = "allow-same-origin"; frame.setAttribute("aria-hidden", "true"); frame.tabIndex = -1; frame.style.cssText = `position:fixed;left:0;top:0;width:${W}px;height:${H}px;border:0;opacity:0;pointer-events:none;z-index:-1`;
     frame.srcdoc = (await got.text()).replace(/<script[\s\S]*?<\/script>/g, "").replace(/ on\w+="[^"]*"/g, "").replace(/<!--works-->[\s\S]*?<!--\/works-->/, '<div style="height:100vh"></div>').replace(/<head>/, `<head><base href="${at}">`); const there = new Promise((r) => frame.onload = r); document.body.append(frame); await Promise.race([there, new Promise((r) => setTimeout(r, 2500))]);
-    const doc = frame.contentDocument, view = doc.defaultView, root = doc.querySelector("#page") || doc.body; view.scrollTo(0, scrollY); await Promise.race([doc.fonts.ready, new Promise((r) => setTimeout(r, 1500))]);
+    const doc = frame.contentDocument, view = doc.defaultView, root = doc.querySelector("#page") || doc.body; tidy(doc); view.scrollTo(0, scrollY); await Promise.race([doc.fonts.ready, new Promise((r) => setTimeout(r, 1500))]);
     const own = doc.createElement("canvas"), y = own.getContext("2d"), walk = doc.createTreeWalker(root, 4), at1 = doc.createRange(); own.width = c.width; own.height = c.height; y.fontKerning = "normal"; let n;
     while ((n = walk.nextNode())) { const s = view.getComputedStyle(n.parentElement), rtl = s.direction === "rtl", em = parseFloat(s.fontSize)*k; if (s.visibility === "hidden" || !n.data.trim()) continue; y.fillStyle = `rgb(255 ${Math.round(255*clamp(em/k/64, .12, 1))} 0)`; y.font = `${s.fontStyle} ${s.fontWeight} ${em}px ${s.fontFamily}`; y.direction = s.direction; y.textAlign = rtl ? "right" : "left"; if ("letterSpacing" in y) y.letterSpacing = s.letterSpacing === "normal" ? "0px" : parseFloat(s.letterSpacing)*k + "px"; const M = y.measureText("x"), up = M.fontBoundingBoxAscent, low = M.fontBoundingBoxDescent;   // big letters stand higher under the ink than small ones
       const add = n.nextSibling ? "" : (view.getComputedStyle(n.parentElement, "::after").content.match(/^"(.*)"$/) || ["", ""])[1], all = [...n.data.matchAll(/\S+/g)];   // what the style sheet writes behind a word

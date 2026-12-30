@@ -2,12 +2,14 @@
 import { ROOM } from "../stage.js";
 import { SEA, seaHand } from "./rest.js";
 import { mix, clamp, smooth, dice, free, ears } from "./tools-c.js";
+import { listed, order, fresh } from "../../list.js";
 
-// The order of the doors is the order of films.json: the names and "next" follow the same one.
+// The order of the doors is the order of the list of works (films.json when it does not come): the names and "next" follow the same one.
 const AJAR = "dont-wake-him";   // wide: the door that opens a hand by itself, and where somebody stands: a dark film with a quiet light, no face in it
 const EDGE = "mk-voice-ad-one-line";   // wide: the last door a hand finds from where one comes in, a dark film. The bright films and the cartoons stand behind it: one has to walk on for them
 const K = { vx: .10, vy: .44, eye: .85, H: 2.3, near: .85, deep: 8, f: 1.15, gap: .165, thick: .07, lod: 1.7, sat: .72, haze: .035, spread: .10, fall: .16, fold: .14, wide: .055, mir: 1, slow: .6 };
-const HERE = new URL("../pictures/", import.meta.url), CELLS = 512, TEX = 1024, FRONT = 2, DOOR = .384;   // FRONT: doors we have already passed. DOOR: metres from door to door
+const HERE = new URL("../pictures/", import.meta.url), CELLS = 512, TEX = 1024, DOOR = .384;   // FRONT: doors we have already passed. DOOR: metres from door to door
+let FRONT = 2;
 export const site = (u) => (u.startsWith("/") && !location.pathname.startsWith("/flagship-portfolio/") ? "https://mohamed3042.github.io" + u : u);   // on the site itself its own files, anywhere else the public ones
 
 export const RAW = `
@@ -99,7 +101,19 @@ export const build = async (S, fs, name) => {
   for (let i = 0, n = g.getProgramParameter(P.p, g.ACTIVE_UNIFORMS); i < n; i++) { const f = g.getActiveUniform(P.p, i); P.u[f.name.replace("[0]", "")] = { at: g.getUniformLocation(P.p, f.name), type: f.type, size: f.size }; } return P;
 };
 // ---- the films in the order of their doors, once for the wall and the player
-export const shelf = () => shelf.all ||= fetch(new URL("films.json", HERE), { signal: AbortSignal.timeout?.(8000) }).then((x) => x.json()).then((d) => { for (const f of d.films) if (f.skip) { const s = Math.floor(f.s + f.skip[0] - f.skip[1]); f.length = `${Math.floor(s/60)}:${String(s % 60).padStart(2, "0")}`; } const films = d.films; return shelf.now = { films, atlas: d.atlas, find: (id) => films.find((f) => f.id === id), after: (f) => films[(films.indexOf(f) + 1) % films.length] }; }).catch((e) => { shelf.all = null; throw e; });
+export const shelf = () => shelf.all ||= fetch(new URL("films.json", HERE), { signal: AbortSignal.timeout?.(8000) }).then((x) => x.json()).then((d) => { for (const f of d.films) if (f.skip) { const s = Math.floor(f.s + f.skip[0] - f.skip[1]); f.length = `${Math.floor(s/60)}:${String(s % 60).padStart(2, "0")}`; } return listed.then(() => made(d)); }).then(({ films, atlas, stills }) => { return shelf.now = { films, atlas, stills, find: (id) => films.find((f) => f.id === id), after: (f) => films[(films.indexOf(f) + 1) % films.length] }; }).catch((e) => { shelf.all = null; throw e; });
+// Which films have a door, and in which order. A film that came into the list after films.json was made gets its door here: its still is laid into a free place of the big picture, and the light of its slit is counted from it, as tools/ink-films.mjs does it. When its still does not come, a dim lamp burns behind the door
+async function made(d) {
+  const { cols, w, h } = d.atlas, more = fresh(d.films.map((f) => f.id)), all = new URL("films.webp", HERE).href, see = (u) => new Promise((ok, no) => { const i = new Image(); i.crossOrigin = "anonymous"; i.onload = () => ok(i); i.onerror = no; i.src = site(u); setTimeout(no, 4000); }), got = await Promise.all(more.map((f) => see(f.poster).then((i) => [f, i], () => [f, null]))); if (!got.length) return { films: order(d.films), atlas: d.atlas, stills: all };
+  const old = await see(all), used = new Set(order(d.films).map((f) => f.cell)), cells = []; for (let i = 0; cells.length < got.length; i++) if (!used.has(i)) cells.push(i); const rows = Math.max(d.atlas.rows, Math.ceil((cells[cells.length - 1] + 1)/cols)), c = document.createElement("canvas"), x = c.getContext("2d", { willReadFrequently: true }); c.width = cols*w; c.height = rows*h; x.drawImage(old, 0, 0);
+  const films = got.map(([f, i], n) => { const cell = cells[n], X = cell % cols*w, Y = Math.floor(cell/cols)*h, W = i?.naturalWidth || w, H = i?.naturalHeight || h, tall = H > W, k = tall ? 0 : Math.max(w/W, h/H), a = tall ? W : w/k, b = tall ? H : h/k; x.fillStyle = "#3a332b"; x.fillRect(X, Y, w, h); if (i) x.drawImage(i, (W - a)/2, (H - b)/2, a, b, X, Y, w, h); return { ...f, cell, tall: tall || undefined, ...burns(x.getImageData(X, Y, w, h).data, w, h), url: { en: f.link || f.film, ar: f.link || f.film }, s: (f.length || "1:00").split(":").reduce((m, s) => m*60 + +s, 0), length: f.length || "", loop: f.loop || undefined, small: { en: f.film, ar: f.filmAr } }; });
+  const jpg = await new Promise((k) => c.toBlob(k, "image/jpeg", .92)); return { films: order(d.films, films), atlas: { ...d.atlas, rows }, stills: URL.createObjectURL(jpg) };
+}
+// the stripe of a still that burns best in a narrow slit: bright, coloured, and not the same from top to bottom
+function burns(p, W, H) {
+  let best = [-1, .5, .3]; const tone = [0, 0, 0], n = H - 8; for (let x = 0; x < W; x++) { let l = 0, l2 = 0, c = 0; for (let y = 4; y < H - 4; y++) { const o = (y*W + x)*4, r = p[o]/255, g = p[o + 1]/255, b = p[o + 2]/255, v = .3*r + .59*g + .11*b; l += v; l2 += v*v; c += Math.max(r, g, b) - Math.min(r, g, b); tone[0] += r; tone[1] += g; tone[2] += b; } const a = l/n, s = Math.sqrt(Math.max(0, l2/n - a*a)), edge = Math.min(x, W - 1 - x)/W, v = (Math.min(a, .62) + 1.5*c/n + .9*s)*(edge < .10 ? .3 + edge*7 : 1); if (v > best[0]) best = [v, x/(W - 1), a]; }
+  return { at: best[1], lit: best[2], tone: tone.map((t) => t/W/n) };
+}
 const first = (name) => name.trim().toLowerCase().replace(/^(the |ال)/, "");   // "The Blank" stands under B
 // words as a picture, white on nothing: the name, below it something small
 export const letters = (S, name, small, soft) => {   // soft: swollen, for letters that press against a skin
@@ -118,7 +132,9 @@ const act = {
   async load(S) {
     const r = this.R = {}, gl = S.gl, rest = () => new Promise((k) => setTimeout(k)); this.move = seaHand(); this.dir = S.lang === "ar" ? -1 : 1;
     const table = (w, h) => { const t = gl.createTexture(), d = new Float32Array(w*h*4); gl.bindTexture(gl.TEXTURE_2D, t); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA32F, w, h); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); return { t, d, w, h, send() { gl.bindTexture(gl.TEXTURE_2D, t); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, w, h, gl.RGBA, gl.FLOAT, d); }, free() { gl.deleteTexture(t); } }; };
-    const [data, stills] = await Promise.all([shelf(), S.picture(new URL("films.webp", HERE).href), Promise.race([new Promise((k) => setTimeout(k, 1200)), Promise.all(["Stix", "Amiri"].map((f) => document.fonts.load(`40px ${f}`, f === "Stix" ? "A" : "ا").catch(() => {})))])]); r.stills = stills; this.atlas = data.atlas; this.films = data.films; this.N = this.films.length;
+    new Image().src = new URL("films.webp", HERE).href;   // on its way while the lists come
+    const [data, stills] = await Promise.all([shelf(), shelf().then((d) => S.picture(d.stills)), Promise.race([new Promise((k) => setTimeout(k, 1200)), Promise.all(["Stix", "Amiri"].map((f) => document.fonts.load(`40px ${f}`, f === "Stix" ? "A" : "ا").catch(() => {})))])]); r.stills = stills; this.atlas = data.atlas; this.films = data.films; this.N = this.films.length; FRONT = this.N < 12 ? 0 : 2; this.end = this.N < 12 ? 0 : this.N - 9;   // end: how far one walks. With few doors they all stand there at once, and nobody walks
+   
     r.gaps = table(this.N, 4); r.find = table(CELLS, 1); r.blank = S.target(1, 1, { fmt: "rgba8" }); await this.shape(S); await rest(); this.reset(); import("./film.js").then((m) => { player = m.default; if (this.R === r) player.warm(S); }).catch(() => {});
   },
   // the programs of this picture: corridor or stairwell
@@ -129,8 +145,8 @@ const act = {
   size(S) { if (S.tall !== this.tall) { this.shape(S); this.reset(this.now && this.film(this.now.n).id); this.T = 1; } this.off = null; this.said = null; },
   film(n) { return this.films[clamp(n, 0, this.N - 1)]; },
   reset(id) {
-    this.ajar = Math.max(4, this.films.findIndex((f) => f.id === AJAR)); const edge = this.films.findIndex((f) => f.id === EDGE); this.edge = edge < 0 ? this.N - 9 : edge; const n = Math.max(0, this.films.findIndex((f) => f.id === id)); this.t = 0; this.T = 0; this.gone = 0; this.idle = 0; this.touched = !!id; this.walk = { x: 0, v: 0, to: 0 }; this.off = null; this.live = []; this.next = null; this.now = null; this.here = 0; this.namesOn = 0; this.said = null; this.grab = null; this.follow = null; this.said = null; this.ink = 0; this.into = null; this.held = false; this.lean = 0; this.leanAt = 0; this.rolls = 0; this.marked = null; shelf.through = null;
-    this.luck = dice(11); this.body = { p: 0, v: 0, on: 0, step: 0, away: 1, hurry: 1, stand: 0, path: [], past: [] }; this.flick = this.films.map(() => ({ x: 1, to: 1, wait: 0 })); if (id) { this.walk.x = this.walk.to = clamp(n - (this.tall ? 7 : 5), 0, this.N - 9); this.choose(n); this.now.want = this.now.o.x = .16; this.body.away = 9; }
+    this.ajar = Math.min(this.N - 1, Math.max(4, this.films.findIndex((f) => f.id === AJAR))); const edge = this.films.findIndex((f) => f.id === EDGE); this.edge = edge < 0 ? Math.max(8, this.N - 9) : edge; const n = Math.max(0, this.films.findIndex((f) => f.id === id)); this.t = 0; this.T = 0; this.gone = 0; this.idle = 0; this.touched = !!id; this.walk = { x: 0, v: 0, to: 0 }; this.off = null; this.live = []; this.next = null; this.now = null; this.here = 0; this.namesOn = 0; this.said = null; this.grab = null; this.follow = null; this.said = null; this.ink = 0; this.into = null; this.held = false; this.lean = 0; this.leanAt = 0; this.rolls = 0; this.marked = null; shelf.through = null;
+    this.luck = dice(11); this.body = { p: 0, v: 0, on: 0, step: 0, away: 1, hurry: 1, stand: 0, path: [], past: [] }; this.flick = this.films.map(() => ({ x: 1, to: 1, wait: 0 })); if (id) { this.walk.x = this.walk.to = clamp(n - (this.tall ? 7 : 5), 0, this.end); this.choose(n); this.now.want = this.now.o.x = .16; this.body.away = 9; }
   },
   enter(S, how = {}) { const from = how.film; this.kept ||= { foot: S.foot, glow: S.glow, grain: S.grain }; Object.assign(S, this.kept, { foot: .055 }); this.closeClip(); this.reset(from); this.T = how.from === "film" ? .7 : 0; },
   async leave(S) { this.gone = 1e-4; this.list(S, false); await new Promise((k) => { this.left = k; setTimeout(k, 1600); }); Object.assign(S, this.kept || {}); this.kept = null; },
@@ -158,7 +174,7 @@ const act = {
     if (e.type === "down") { this.grab = { x: e.x, y: e.y, t: this.t, far: 0, u, first: c.tall && !this.touched && !this.now, n: this.now ? this.now.n : null, walk: this.walk.to, ready: !!this.now && this.now.want === 1 && this.now.o.x > .5 && this.inside(u, c) }; if (!c.tall && touch && !this.grab.ready) this.choose(this.nearest(u), u); return true; }
     if (e.type === "move") { const g = this.grab, h = S.canvas.clientHeight || 900; if (g) { g.far = Math.max(g.far, Math.hypot((e.x - g.x)*c.a, e.y - g.y)*h); g.v = mix(g.v || 0, (e.dy || 0)/Math.max(.004, S.dt || .016), .3); }
       if (c.tall) { if (!g || g.far < 9) return true; const n = (g.first ? 0 : g.n ?? Math.round(this.walk.x + 3)) + (e.y - g.y)/.066; g.at = n; this.choose(Math.round(n)); this.run = null; return true; }
-      if (g && !touch) { if (g.far > 8) { g.pull = true; this.walk.to = g.walk + c.n(g.u) - c.n(clamp(u, c.at(this.N - 6), c.u1 - .02)); if (this.now) this.now.place = u; } return true; }
+      if (g && !touch) { if (g.far > 8) { g.pull = true; this.walk.to = g.walk + c.n(g.u) - c.n(clamp(u, c.at(Math.max(0, this.N - 6)), c.u1 - .02)); if (this.now) this.now.place = u; } return true; }
       this.follow = u; if (this.now?.doze) { this.now.want = 1; this.now.doze = false; return true; } this.under(u, c); return true; }
     if (e.type === "up") { const g = this.grab; this.grab = null; if (!g) return true; const tap = g.far < 10 && this.t - g.t < .6; if (tap && g.ready) { this.go(S); return true; } if (c.tall) { if (tap) this.choose(g.first ? 0 : this.nearest(u)); else if (g.at !== undefined) this.choose(Math.round(g.at + clamp((g.v || 0)*2.2, -3, 3))); } else if (tap && !touch) this.under(u, c); return true; }
   },
@@ -199,7 +215,7 @@ const act = {
   // ---- where everything is now
   layout(S, dt) {
     const I = this.into?.on ? smooth(0, 1, this.into.t) : 0, c = this.camera(S), { a, tall } = c, N = this.N, r = this.R, g = r.gaps.d, wk = this.walk; if (!this.off) this.off = new Float32Array(N*2);
-    if (!tall && this.follow !== null && this.now && !this.grab?.pull && !this.into) { const s = c.n(this.follow); if (s > 27 && this.idle > .35 && this.held) wk.to = Math.max(wk.to, Math.min(wk.to + dt*Math.min(4, (s - 27)*.10), this.now.n - 3)); if (this.follow > c.a/2 - .035 && this.idle > .35) wk.to -= dt*3; if (!this.now.doze) this.under(this.follow, c); } if (tall && this.now) wk.to = this.now.n - 7; wk.to = clamp(wk.to, 0, N - (tall ? 7 : 9));
+    if (!tall && this.follow !== null && this.now && !this.grab?.pull && !this.into) { const s = c.n(this.follow); if (s > 27 && this.idle > .35 && this.held) wk.to = Math.max(wk.to, Math.min(wk.to + dt*Math.min(4, (s - 27)*.10), this.now.n - 3)); if (this.follow > c.a/2 - .035 && this.idle > .35) wk.to -= dt*3; if (!this.now.doze) this.under(this.follow, c); } if (tall && this.now) wk.to = this.now.n - 7; wk.to = clamp(wk.to, 0, tall && this.end ? N - 7 : this.end);
     spring(wk, wk.to, dt, 34, 11.5); const base = Math.floor(wk.x), at = (n) => c.at(n - wk.x);
     const pos = new Float64Array(N), home = new Float64Array(N); for (let j = 0; j < N; j++) pos[j] = home[j] = at(base + j - FRONT); const far = pos[N - 1], win = [], T = this.T;
     for (const d of this.live) {

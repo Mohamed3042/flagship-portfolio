@@ -2,6 +2,7 @@
 // The sheet is one height map in the size of the picture (seen from the bent-over eye): objects -> cloth that falls over them -> folds -> slope -> one ray to a plane. The plain list lies behind a word.
 import { ROOM, HEAD, QUAD } from "../stage.js";
 import { SEA, seaHand } from "./rest.js";
+import { gone, off } from "../../list.js";
 
 const SITE = "https://mohamed3042.github.io/", P = SITE + "flagship-portfolio/";
 // ONE LINE = ONE WORK. object (a name in ORDER), size 1..3, kind, name, line, address ({l} = en or ar). A film gives its id ("#same-pins") instead of the line: its sentence stands in pictures/films.json, once for the whole site. Taking a line away or adding one is all there is to do: places are found by themselves. The order is the order of the list: real apps and dark films first, explainers and the cartoon last.
@@ -21,7 +22,6 @@ const WORKS = [
   ["parrot", 2, "film", "Same Words", "#same-words", P + "{l}/cinema/same-words"],
   ["axe", 1, "world", ["Top of the World", "قمة العالم"], "You start inside a block of ice and climb Everest.", "تبدأ داخل كتلة جليد وتصعد إيفرست.", P + "{l}/edition/ice"],
   ["player", 1, "film", ["Orbit Match", "ماتش أوربت"], "#orbit-match", P + "{l}/films/#orbit-match"],
-  ["magnifier", 1, "site", "ask-repos", "Ask about public code. Every answer shows the file and the line.", "اسأل عن كود منشور، ومع كل إجابة اسم الملف ورقم السطر.", "https://ask-repos-live.netlify.app"],
   ["violin", 1, "film", "MK Tones", "#mk-tones", P + "motion/mk-tones/?lang={l}"],
   ["teapot", 1, "film", "MK Marketplace", "#mk-marketplace", P + "motion/mk-marketplace/?lang={l}"],
   ["ear", 1, "film", ["Perception", "الإدراك"], "#mk-voice-perception", P + "{l}/cinema/mk-voice-perception"],
@@ -32,7 +32,7 @@ const WORKS = [
   ["megaphone", 1, "film", ["One Line", "خط واحد"], "#mk-voice-ad-one-line", P + "{l}/cinema/mk-voice-ad-one-line"],
   ["churchbell", 1, "film", "MK Educate", "#mk-educate", P + "motion/mk-educate/?lang={l}"],
   ["boot", 1, "film", ["Pop & Ship", "Pop & Ship"], "A cartoon sponge in a hard hat walks through eight real projects.", "إسفنجة كرتون بخوذة عمل تمرّ على ثمانية مشاريع حقيقية.", P + "{l}/pop-and-ship"],
-];
+].filter((w) => !(w[4][0] === "#" ? gone(w[4].slice(1)) : off(w[w.length - 1].replace("{l}", "en"))));   // what he took out of the list of works is not under the sheet
 const ORDER = "trash keys tap robot revolver teapot house rocket parrot puppet whisk ear binoculars axe pharaoh musicbox player bread gavel violin boot phone cake box clapper magnifier tome mirror megaphone churchbell glove cassette".split(" ");   // the cells of pictures/crowd.webp; a cell without a line in the list is not drawn
 const KIND = { en: { demo: "demo", film: "film", site: "site", game: "game", world: "page" }, ar: { demo: "جولة", film: "فيلم", site: "موقع", game: "لعبة", world: "صفحة" } };
 const SAY = { en: ["The others want out too. Press one.", "Press again and it tears.", "The whole list", "Close the list"], ar: ["والباقي يريد أن يخرج أيضًا. اضغط على واحد.", "اضغط مرة ثانية فيتمزّق.", "كلها في قائمة", "أغلق القائمة"] };

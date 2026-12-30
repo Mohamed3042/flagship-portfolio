@@ -1,12 +1,14 @@
 // SHELL: decides when. The white page, the fall, the acts one after the other on the same card, the way back, three words at the edge, keys, addresses, sound.
 // view: "page" plain HTML, nothing drawn | "play" the ink eats the page or goes home (ink.js) | "act" one of the works (acts/works/<id>.js)
-import { PLAYS, layout, laid, ready, machine, lost, canvas, paint, follow, ptr, sea } from "./ink.js";
+import { PLAYS, layout, laid, ready as card, machine, lost, canvas, paint, follow, ptr, sea } from "./ink.js";
 import { createStage } from "./acts/stage.js";
 import rest, { seaHand } from "./acts/works/rest.js";
 import { plain } from "./plain.js";
+import { listed, without } from "./list.js";
 
 export const LIST = ["voice", "hunt", "bath", "match", "thread", "turn", "sleeper", "crowd", "drop", "home"];   // the acts, in the order of the film
 export const ASIDE = ["films", "film"];   // beside the row: the wall of all films, one whole film (#film=<id>). From anywhere, and back to exactly where you were
+const listing = listed.then((n) => { for (const id of without(LIST)) LIST.splice(LIST.indexOf(id), 1); if (n === 0) ASIDE.length = 0; stale = true; measure(); }), ready = async () => { await listing; return card(); };   // what the list of works leaves out has no act either. Nothing begins before the list is there
 const BREATH = 5000, KEEP = 3.4, IDLE = 60, STILL = 180;       // ms of plain page before anything stirs; second of the fall until which the word that keeps the page stands; s without a hand until drawing stops, and in the act that asks for no hand at all (its film is 80 s long)
 const $ = (q) => document.querySelector(q), root = document.documentElement, page = $("#page"), hand = $("#hand"), edge = $("#edge"), box = $("#more");
 const [eName, eLine, eNext, ePage, eSound, eMore] = ["#e-name", "#e-line", "#e-next", "#e-page", "#e-sound", "#e-more"].map($), lang = root.lang, rtl = root.dir === "rtl";
@@ -289,10 +291,12 @@ window.INK = { LIST, begin, back, step, home, load, get view() { return view; },
   cost(play, s, n = 40) { const p = PLAYS[play]; for (let i = 0; i < 8; i++) paint(p, s, i * .016, scale); machine().done(); const a = performance.now(); for (let i = 0; i < n; i++) paint(p, s, i * .016, scale); machine().done(); return +((performance.now() - a) / n).toFixed(2); } };
 
 // ---- go
-const wanted = door(read(location.hash)), Q = new URLSearchParams(location.search);
 for (const b of document.querySelectorAll(".foot button")) b.hidden = false;
+listing.then(() => {
+const wanted = door(read(location.hash)), Q = new URLSearchParams(location.search);
 const toStill = () => (document.getElementById("a-" + wanted.id) || document.getElementById(tag(wanted).slice(1)) || (wanted.ok && wordOf(wanted)))?.scrollIntoView();   // no ink here: the act's still, the film in the list, or its word on the page
 if (dead()) { asked = true; words(); if (wanted.id) toStill(); if (wanted.id === "film") plain.open(wanted.film); }
 else if (wanted.ok) { history.scrollRestoration = "manual"; scrollTo(0, 0); ready().then((ok) => { scale = cap(); if (!ok) { broken = true; toStill(); if (wanted.id === "film") plain.open(wanted.film); return words(); } linked = true; begin(wanted, wordOf(wanted), false); }); }
 else if (Q.has("quiet")) { asked = true; ready().then(words); }
 else ready().then((ok) => { broken = !ok; scale = cap(); wait(); still(async () => { if (broken || view !== "page") return; if (!laid()) { await layout(null); } still(() => { if (!broken) { stage(); load(LIST[0]); still(film); } }); }); });
+});
