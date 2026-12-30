@@ -7,9 +7,9 @@ const MINE = { "mkcloudapp.com": "mk-cloud", "montage-pro": "montage-pro", "cake
 export const gone = (id) => list.on && !list.works[id]?.show;   // a film or a scene that is not in the list is out too
 export const off = (href) => { const u = bare(href), id = list.at.get(u) || MINE[u.replace(/^mohamed3042\.github\.io\/(flagship-portfolio\/)?/, "")] || (u.includes("/en/edition/") ? "editions" : ""); return !!id && gone(id); };   // an address that belongs to a work that is out. One that nobody knows stays
 export const without = (acts) => acts.filter((a) => SCENES[a] && gone(SCENES[a]));
-// Films stand in the order of the list. The films of the apps keep their places between them: the list has the app there, not its film
+// Films stand in the order of the list. An app has a door of its own only when its entry names a film (`film`): the first films of the apps are from October and are out
 export function order(all, more = []) {
-  if (!list.on) return all; const at = new Map(list.order.map((id, i) => [id, i])), film = (x) => list.works[x.id].kind === "film", here = all.filter((x) => !gone(x.id)), row = [...here.filter(film), ...more].map((x, i) => [at.get(x.id) ?? 1e6 + i, x]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
+  if (!list.on) return all; const at = new Map(list.order.map((id, i) => [id, i])), film = (x) => list.works[x.id].kind === "film", here = all.filter((x) => !gone(x.id) && (film(x) || list.works[x.id].film)), row = [...here.filter(film), ...more].map((x, i) => [at.get(x.id) ?? 1e6 + i, x]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
   return [...here.map((x) => (film(x) ? row.shift() : x)), ...row];
 }
 // films that came into the list after this folder was made
