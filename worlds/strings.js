@@ -9,13 +9,9 @@
   const readProgress = () => clamp(Number.parseFloat(scene.style.getPropertyValue('--p') || '0'));
   const runtime = 200;
   const shotRuntime = runtime / definitions.length;
-  const shots = definitions.map((figure) => ({ id:figure.dataset.sourceId, clip:figure.dataset.clip, poster:figure.dataset.poster, title:figure.dataset.title, revision:figure.dataset.revision, defect:figure.dataset.defect === 'true' }));
+  const shots = definitions.map((figure) => ({ id:figure.dataset.sourceId, clip:figure.dataset.clip, poster:figure.dataset.poster }));
   const floor = scene.querySelector('.floor');
   const ambient = scene.querySelector('.ambient');
-  const count = document.getElementById('strings-shot-number');
-  const title = document.getElementById('strings-shot-title');
-  const source = document.getElementById('strings-source');
-  const disclosure = document.getElementById('strings-disclosure');
   let activeSlot = -1;
   let currentShot = -1;
   let currentFraction = 0;
@@ -85,10 +81,6 @@
     const shot = shots[index];
     floor.src = shot.poster;
     ambient.src = shot.poster;
-    count.textContent = `${String(index + 1).padStart(2, '0')} / 40`;
-    title.textContent = shot.title;
-    source.textContent = `${shot.id} · ${shot.revision}`;
-    disclosure.hidden = !shot.defect;
     scene.dataset.currentShot = String(index + 1);
     scene.dataset.currentSource = shot.id;
     scene.dataset.currentClip = shot.clip;
@@ -128,7 +120,7 @@
   load(slots[1], 1);
   render(readProgress());
   window.CTS_ONE_PLAYHEAD = Object.freeze({
-    version:'2.0.0', runtime, acceptedSourceIds:shots.map((shot) => shot.id),
+    version:'2.1.0', runtime, acceptedSourceIds:shots.map((shot) => shot.id),
     snapshot:() => ({ progress:paintedProgress, index:currentShot, sourceId:shots[currentShot]?.id || '', currentTime:currentFraction*shotRuntime, globalTime:paintedProgress*runtime, activeBuffers:videos.filter((video) => video.classList.contains('on')).length }),
   });
 })();
