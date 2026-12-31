@@ -68,8 +68,8 @@ export default {
   async load(S) { const r = this.R = {}; this.move = seaHand(); r.glassP = S.program(GLASS, undefined, "glass"); await new Promise((k) => setTimeout(k)); r.water = S.program(WATER, undefined, "water"); r.hall = await S.picture("pictures/the-hall.webp"); this.size(S); this.reset(); },
   // one still view of its hall, the same for every window: a room that moves cannot be told from a smear in so small a drop
   size(S) { const r = this.R; for (const k of ["glass", "fast"]) r[k] && r[k].free(); r.glass = S.target(S.w, S.h, { mips: true }); r.fast = S.target(S.w*.86, S.h*.86, { mips: true }); },
-  reset() { Object.assign(this, { t: 0, x: 0, y: .04, vx: 0, vy: 0, ax: 0, avx: 0, st: 1, vst: 0, lean: 0, vl: 0, wave: 0, dive: 0, diving: false, went: false, fall: 0, fy: 0, end: 0, splash: null, blink: null, idle: 0, known: false, met: 0, from: null, tx: 0, ty: 0 }); },
-  enter() { this.reset(); },
+  reset() { Object.assign(this, { t: 0, x: 0, y: .04, vx: 0, vy: 0, ax: 0, avx: 0, st: 1, vst: 0, lean: 0, vl: 0, wave: 0, dive: 0, diving: false, went: false, fall: 0, fy: 0, end: 0, splash: null, blink: null, idle: 0, known: false, met: 0, seen: false, from: null, tx: 0, ty: 0 }); },
+  enter() { this.ears?.still(); this.reset(); },
   hand(S, e) {
     const a = S.w/S.h, touch = e.event && e.event.pointerType === "touch", q = [(e.x - .5)*a, .5 - e.y]; if (e.type === "wheel") return false; this.idle = 0; if (this.diving) return true;
     if (e.type === "key") { const k = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key]; if (!k) return false; this.known = true; this.tx = clamp(this.tx + k[0]*.12*Math.min(a, 1), -a*.3, a*.3); this.ty = clamp(this.ty + k[1]*.05, -.07, .07); return true; }
@@ -77,11 +77,14 @@ export default {
     if (e.type === "move") { if (!this.known) this.met = S.time; this.known = true; if (this.from) this.way += Math.hypot(e.dx*a, e.dy); if (touch) { if (this.from) { this.tx = clamp(this.from[3] + (e.x - this.from[0])*a*1.15, -a*.40, a*.40); this.ty = clamp(this.from[4] - (e.y - this.from[1])*.55, -.10, .10); } } else { this.tx = clamp(q[0]*.62, -a*.32, a*.32); this.ty = clamp(q[1]*.20, -.08, .09); } }
     if (e.type === "up") { const quick = this.from && S.time - this.from[2] < .5 && this.way < .035*Math.min(1, a*1.2); this.from = null; if ((quick || e.key) && this.t > .9 && !this.end) { this.diving = true; this.vst += 1.5; } if (touch) { this.tx *= .35; this.ty = 0; } return true; }
   },
+  // first the whole picture moves the drop. Once that has been seen it wants a tap, and every flick leads on
+  takes() { return !this.seen && !this.diving && !this.end; },
+
   frame(S, time, dt) {
     const r = this.R, a = S.w/S.h, tall = S.tall; dt = Math.min(dt, .04); this.t += dt; this.idle += dt; const calm = smooth(.1, 1.7, this.t)*(1 - smooth(.42, 1, this.end)), low = tall ? -.255 : -.205;
     // weight: the bulb hangs on a spring and is late, the neck follows it, everything rings on once and is quiet
     if (this.idle > 4 && !this.diving && !this.end) { const u = (this.idle - 4)%6; if (u < dt) { this.vst += 1.1; this.wave = .018; } if (!this.known) this.tx = Math.sin((this.idle - 4)*.55)*.10*Math.min(1, a); }
-    this.listen(this.dive); if (this.met && S.time - this.met > 2.5) { this.met = 0; S.step?.(1); } const swing = (S.knob ? S.knob(this, "swing") : 1), steps = 4, h = dt/steps, home = (tall ? .075 : .065) + .006*Math.sin(time*.9); for (let i = 0; i < steps; i++) { const fx = (mix(this.tx, this.ax, .75) - this.x)*46 - this.vx*4.2/swing, fy = (home + this.ty - this.y)*60 - this.vy*5; this.vx += fx*h; this.vy += fy*h; this.x += this.vx*h; if (!this.fall) this.y += this.vy*h; this.avx += ((this.tx - this.ax)*90 - this.avx*15)*h; this.ax += this.avx*h; const goal = 1.03 + clamp(-this.vy*.35, -.12, .16); this.vst += ((goal - this.st)*170 - this.vst*5.5)*h; this.st += this.vst*h*.55; this.vl += (((this.ax - this.x)*1.3 - this.lean)*120 - this.vl*7)*h; this.lean += this.vl*h; }
+    this.listen(this.dive); if (this.met && S.time - this.met > 2.5) { this.met = 0; this.seen = true; S.step?.(1); } const swing = (S.knob ? S.knob(this, "swing") : 1), steps = 4, h = dt/steps, home = (tall ? .075 : .065) + .006*Math.sin(time*.9); for (let i = 0; i < steps; i++) { const fx = (mix(this.tx, this.ax, .75) - this.x)*46 - this.vx*4.2/swing, fy = (home + this.ty - this.y)*60 - this.vy*5; this.vx += fx*h; this.vy += fy*h; this.x += this.vx*h; if (!this.fall) this.y += this.vy*h; this.avx += ((this.tx - this.ax)*90 - this.avx*15)*h; this.ax += this.avx*h; const goal = 1.03 + clamp(-this.vy*.35, -.12, .16); this.vst += ((goal - this.st)*170 - this.vst*5.5)*h; this.st += this.vst*h*.55; this.vl += (((this.ax - this.x)*1.3 - this.lean)*120 - this.vl*7)*h; this.lean += this.vl*h; }
     this.st = clamp(this.st, .8, 1.4); this.wave = Math.max(this.wave*Math.exp(-dt*3.2), Math.min(.02, Math.abs(this.vx)*.012));
     // the way in: it sinks down on its neck, still ink, and goes clear from below. The way out: the neck thins, it falls, and the ring is white
     const come = smooth(.35, 1.75, this.t), y0 = this.y + (1 - come)*(1 - come)*.62; let pull = 0;

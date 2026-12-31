@@ -2,6 +2,7 @@
 // What is wet, what is gone and what runs is kept per point of the paper (film), so half a push takes half the lines, and for good. Sizes are metres, the camera is the one of rest.js.
 import { ROOM } from "../stage.js";
 import { SEA, seaHand } from "./rest.js";
+import { onPic, free_, still } from "./tools-c.js";
 
 const CV = {
   en: { name: "A. N. Other", tag: "a made-up CV", lines: [["Team player"], ["Led a team of 40"], ["Forklift licence, valid to 2028", "licence"], ["Fluent in five languages"], ["English, level C1", "test result"], ["Doubled sales in one year"], ["Eight years at one company", "their letter"], ["Expert in Excel"], ["Works well under pressure"], ["First aid course, 2025", "certificate"], ["Passionate about people"]] },
@@ -127,7 +128,7 @@ export default {
     const flat = new Float32Array(48); isles.slice(0, 12).forEach((s, i) => flat.set(s, i*4)); S.pass(this.p.bed, this.bed, { isles: flat, size });
   },
   clean(S) { const gl = S.gl; for (const f of [this.film, this.pond]) for (let i = 0; i < 2; i++) { gl.bindFramebuffer(gl.FRAMEBUFFER, f.write.f); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); f.swap(); } },
-  enter(S) {
+  enter(S) { if (this.ear) still(this.ear.ctx, this.ear.drag.g, this.ear.suck.g, this.ear.crack.g);
     this.clean(S); this.t = 0; this.quiet = 0; this.out = 0; this.left = 0; this.deepest = 0; this.told = this.low = false; this.under = false; this.touched = false; this.hits = []; this.drips = []; this.apart = -1; this.press = 0; this.grab = null; this.aim = 0; this.lean0 = .30;
     this.D = { x: -1.25, v: 0 }; this.bow = { x: 0, v: 0 }; this.twist = { x: 0, v: 0 }; this.roll = { x: 0, v: 0 }; this.swing = { x: 0, v: 0 }; this.curl = { x: 0, v: 0 }; this.near = 0; this.met = false; this.sunk = false; this.wet = 0; this.owe = [0, 0];
   },
@@ -139,6 +140,10 @@ export default {
     else if (e.type === "up") { this.grab = null; if (!this.low) S.step?.(0); }   // not all of it was under: it says so again
   },
   floor(S, x, y) { const c = this.cam; if (!c) return null; const d = [(x - .5)*S.w/S.h, (.5 - y)*.95 + c.pitch, c.lens]; if (d[1] > -.02) return null; const t = -c.eye[1]/d[1]; return [c.eye[0] + d[0]*t, c.eye[2] + d[2]*t]; },
+
+  // what still stands out of the bath is pushed down
+  sheet(S) { const c = this.cam, r = this.rows; if (!c || !r || this.low || this.left) return null; let a = null, b = null; for (let j = 0; j <= ROWS; j++) { if (r[j*4 + 1] <= 0) break; const q = onPic(S, c.eye, -c.pitch, [r[j*4], r[j*4 + 1], r[j*4 + 2]], c.lens); q[2] = this.dim[0]/2*c.lens/(r[j*4 + 2] - c.eye[2])/(S.w/S.h); a ||= q; b = q; } return a && [a, b]; },
+  takes(S, x, y) { const l = !free_(x, y) && this.sheet(S); if (!l) return false; const [a, b] = l, m = 24/S.canvas.clientHeight; return y > a[1] - m && y < b[1] + m && Math.abs(x - a[0]) < Math.max(a[2], b[2]) + 24/S.canvas.clientWidth; },
 
   frame(S, time, dt) {
     const gl = S.gl, [W, L] = this.dim, H = S.hand; this.t += dt; this.quiet += dt; const full = L + .16, L1 = this.left, out = L1 ? smooth(0, .62, L1) : 0, fall = L1 > .66 ? (L1 - .66)/.34 : 0;

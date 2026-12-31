@@ -103,7 +103,7 @@ export default {
   size(S) { this.sizes(S); },
 
   reset() { Object.assign(this, { state: "rise", t: 0, all: 0, turn: 0, speed: 0, cam: 0, drop: -2.75, wet: 1, light: 0, mine: 0, gone: 0, second: false, low: 0, lost: -1, chip: null, rings: [], over: null, idle: 0, told: 0, played: 0, readyAt: 0, held: -1, shakeV: 0, shake: 0 }); this.cells = new Float32Array(LANES*ROWS); this.want = new Float32Array(LANES*ROWS); this.vel = new Float32Array(LANES*ROWS); this.was = new Float32Array(LANES*ROWS).fill(9); this.teeth = Array.from({ length: LANES }, () => ({ x: 0, a: 0, t: 9, push: 0, hz: 0 })); this.pipes = TALL.map(() => ({ h: 0, v: 0, on: 0 })); this.sing = new Float32Array(LANES); this.set(4, 5); this.cells[5*LANES + 4] = 1; },
-  enter(S) { this.reset(); S.step?.(0); },
+  enter(S) { this.ears?.still(); this.reset(); S.step?.(0); },
   set(l, r) { this.want[r*LANES + l] = 1; },
 
   // ---- the hand: where the ray of the finger meets the drum, there a pin comes up; on the comb it plucks a tooth
@@ -119,6 +119,9 @@ export default {
   wake(l) { const p = this.pipes[l]; p.on = 1; p.v += 2.6; this.sing[l] = 1; this.wave((l - 3.5)*LANE, 1.75, .30); this.sound_("deep", 1, l); },
   wave(x, z, k) { this.rings.unshift([x, z, 0, k]); this.rings.length = Math.min(6, this.rings.length); },
   snap(S, l) { this.lost = l; this.state = "broken"; this.t = 0; this.chip = { p: [(l - 3.5)*LANE, C - .1, mix(base(l), -TIP, .78)], v: [.35*(l < 4 ? 1 : -1), 3.3, -.55], a: [0, 0, 0], w: [7.5, 2.2, 3.1] }; this.shakeV = -1.1; this.sound_("snap"); void S; },
+
+  // a tap and a hold reach it from everywhere: it needs no stroke, so every flick leads on
+  takes: () => false,
 
   frame(S, time, dt) {
     const gl = S.gl, R = this.R, V = this.view0, knob = (k) => S.knob ? S.knob(this, k) : this.knobs[k].is; this.t += dt; this.all += dt; this.idle += dt; if (this.gone) this.gone += dt; const st = this.state;

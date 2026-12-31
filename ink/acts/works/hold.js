@@ -99,8 +99,8 @@ export default {
   vol(S, p) { const gl = S.gl, u = p.u.block; if (!u) return; gl.activeTexture(gl.TEXTURE0 + 12); gl.bindTexture(gl.TEXTURE_3D, this.R.block.t); gl.uniform1i(u.at, 12); gl.activeTexture(gl.TEXTURE0); },
   sizes(S) { const R = this.R; for (const k of ["plate", "air", "a0", "a1", "b0", "b1", "over"]) R[k] && R[k].free(); R.plate = S.target(S.w, S.h); const q = S.tall ? 4 : 3; for (const k of ["air", "a0", "a1", "b0", "b1"]) R[k] = S.target(S.w/q, S.h/q); this.kept = 0; R.over = S.target(S.w/2, S.h/2, { mips: true }); this.shape = S.tall ? { Z: 8.0, water: .385, eye: .45, star: .80, goes: .66 } : { Z: 7.3, water: .325, eye: .45, star: .82, goes: .60 }; },
   size(S) { this.sizes(S); },
-  reset(S) { const h = this.shape; Object.assign(this, { state: "rise", t: 0, up: 0, sink: 1, dive: 0, lamp: [0, 0, 0], green: [0, 0, 0], flood: [0, 0, 0], press: 0, pressV: 0, down: false, ember: 0, tl: -1, y: 0, z: 0, v: 0, lean: 0, leanV: 0, fire: 0, arm: 0, shake: 0, count: -1, shown: -1, slide: .30, slideV: 0, cam: 0, rings: [[0, 8, 9, 0], [0, 8, 9, 0], [0, 8, 9, 0]], ring: 0, frames: 0, star: 0, starAge: 0, gone: 0, tries: 0, near: 0, told: 0, idle: 0, quake: 0, fail: 0, still: 0, wasUp: false }); this.on.fill(0); void h; },
-  enter(S) { this.reset(S); S.step?.(0); },
+  reset(S) { const h = this.shape; Object.assign(this, { oldStar: 0, kept: 0, state: "rise", t: 0, up: 0, sink: 1, dive: 0, lamp: [0, 0, 0], green: [0, 0, 0], flood: [0, 0, 0], press: 0, pressV: 0, down: false, ember: 0, tl: -1, y: 0, z: 0, v: 0, lean: 0, leanV: 0, fire: 0, arm: 0, shake: 0, count: -1, shown: -1, slide: .30, slideV: 0, cam: 0, rings: [[0, 8, 9, 0], [0, 8, 9, 0], [0, 8, 9, 0]], ring: 0, frames: 0, star: 0, starAge: 0, gone: 0, tries: 0, near: 0, told: 0, idle: 0, quake: 0, fail: 0, still: 0, wasUp: false }); this.on.fill(0); void h; },
+  enter(S) { this.ears?.still(); this.reset(S); S.step?.(0); },
 
   // ---- the button. It may be pressed at any moment, that is the whole trouble
   hand(S, e) {
@@ -115,6 +115,9 @@ export default {
     else if (this.state === "star") { this.again(S); }
   },
   again(S) { const { slide, slideV, cam, lamp, tries, rings, star } = this; this.reset(S); Object.assign(this, { slide, slideV, cam, tries, rings, oldStar: star, lamp: lamp.map(() => 0) }); this.up = 0; this.wasUp = true; S.step?.(0); },
+
+  // a press reaches it from everywhere: it needs no stroke, so every flick leads on
+  takes: () => false,
 
   frame(S, time, dt) {
     const gl = S.gl, R = this.R, h = this.shape, knob = (k) => S.knob ? S.knob(this, k) : this.knobs[k].is, heavy = knob("weight"), mist = knob("mist"); this.t += dt; this.idle += dt; this.frames++; let st = this.state;

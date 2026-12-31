@@ -4,7 +4,7 @@
 // so nothing here is an animation until it gets up; and then only pelvis, chest, head and feet are led, the arms hang as they like. Height of the puppet = 1. x right, y up, z away.
 import { ROOM } from "../stage.js";
 import { SEA, seaHand } from "./rest.js";
-import { mix, clamp, smooth, ears, dice, blend, free } from "./tools-c.js";
+import { mix, clamp, smooth, ears, dice, blend, free, free_ } from "./tools-c.js";
 import { programs, breathe } from "./lens-a.js";
 import { createLens, distance } from "./lens-b.js";
 
@@ -96,7 +96,7 @@ export default {
     this.ties = TIES.map(([n, piece, eye, [ax, az], hang]) => { const at = hang || add(POINTS[n], [0, .035, 0]), anchor = [ax, TOP, az], len = dist(anchor, at); return { i: AT[n], piece, eye, ax, az, len, whole: true, at: anchor, up: [], low: [], cutAt: 0, k: 0 }; }); this.twist = {}; Object.assign(this, { state: "drawn", t: 0, all: 0, up_: 0, cam: 0, wet: 1.6, rings: [], left: 9, gone: 0, blade: [], from: null, yaw: 0, place: [0, 0], close: 0, closeV: 0, comes: 0, stares: 0, gaze: [0, 0], knocks: [], step_: 0, feet: null, spot: null, walk: 0, stride: 0, twitched: 0, creaked: 0, lit: .35, lean: [0, 0], q0: null, led: null, posed: false, pan: 0, panV: 0, panTo: 0, lifeIs: 1, view: null, floorOn: false, lead: 0, wind: 0, touched: false, calm: 0, yWas: -1.42 });
     this.settle(); for (const t of this.ties) this.rope(t);
   },
-  enter(S) { this.reset(); S.step?.(0); },
+  enter(S) { this.ears?.still(); this.reset(); S.step?.(0); },
   settle() { this.anchors(0, -1.42); if (this.rested) this.p.set(this.rested); else { for (let i = 0; i < 260; i++) this.body(1/240, 9, .94); this.rested = this.p.slice(); } this.q.set(this.p); this.hBody = this.hRope = 0; },   // how it hangs at rest is the same every time: thought out once, while loading
   rope(t) { const e = this.eyeOf(t), n = KNOTS; t.pts = new Float64Array(n*3); t.old = new Float64Array(n*3); for (let i = 0; i < n; i++) for (let c = 0; c < 3; c++) t.pts[i*3 + c] = t.old[i*3 + c] = mix(t.at[c], e[c], i/(n - 1)); t.seg = t.len/(n - 1); },
   eyeOf(t) { const m = this.m, b = t.piece*12, e = t.eye; return this.posed ? [0, 1, 2].map((r) => m[b + r*4]*e[0] + m[b + r*4 + 1]*e[1] + m[b + r*4 + 2]*e[2] + m[b + r*4 + 3]) : [this.p[t.i*3], this.p[t.i*3 + 1], this.p[t.i*3 + 2]]; },
@@ -171,6 +171,10 @@ export default {
     const h = c > 0 ? 1 - Math.pow(1 - c, 2.4) : 0; if (h > 0) { const nk = this.point(AT.neck), gz = this.gaze, look = (1 - smooth(.05, .5, out)), dn = mix(1.0, .02 - gz[1]*.35*look, h), sd = gz[0]*.55*look*h - turn*1.45, tilt = .16*Math.sin(clamp((t - T4 + .5)/1.4)*Math.PI*.5)*look*h; for (const n of ["hookL", "hookR", "nose", "skull"]) { const r = sub(REST[AT[n]], REST[AT.neck]); let [x, y, z] = r; [x, y] = [x*Math.cos(tilt) - y*Math.sin(tilt), x*Math.sin(tilt) + y*Math.cos(tilt)]; [y, z] = [y*Math.cos(dn) + z*Math.sin(dn), -y*Math.sin(dn) + z*Math.cos(dn)]; [x, z] = [x*Math.cos(sd) + z*Math.sin(sd), -x*Math.sin(sd) + z*Math.cos(sd)]; put(n, [nk[0] + x, nk[1] + y, nk[2] + z], 5 + 22*h); } }
     this.led = led; this.stares = c > .7 && !out ? 1 : 0; this.comes = c > .02 && !out ? 1 : 0; const half = S.w/S.h/2*this.look.Z/F; if (out && Math.abs(s.x - this.pan) > half + .34) { this.state = "away"; this.t = 0; this.led = null; }
   },
+
+  // the strings that are still whole, from the top of the picture to the limb they hold
+  hung(S) { if (!this.left || this.gone || this.state !== "hangs" && this.state !== "drawn" || !this.view) return null; const a = S.w/S.h, b = [9, 9, -9, -9]; for (const t of this.ties) if (t.whole) for (const p of [t.at, this.eyeOf(t)]) { const q = this.seen(p), x = .5 + q[0]/a, y = .5 - q[1]; b[0] = Math.min(b[0], x); b[1] = Math.min(b[1], y); b[2] = Math.max(b[2], x); b[3] = Math.max(b[3], y); } return b; },
+  takes(S, x, y) { const b = !free_(x, y) && this.hung(S), w = 28/S.canvas.clientWidth, h = 28/S.canvas.clientHeight; return !!b && x > b[0] - w && x < b[2] + w && y < b[3] + h; },
 
   frame(S, time, dt) {
     const gl = S.gl, R = this.R, look = this.look, knob = (k) => S.knob ? S.knob(this, k) : this.knobs[k].is, g = knob("weight"); this.lifeIs = knob("life"); this.t += dt; this.all += dt; if (this.gone) this.gone += dt; if (this.state === "away" && this.t > 3.2 && !this.gone) this.again(S);   // before the hidden hand is placed, or it would tear the puppet out of the ink

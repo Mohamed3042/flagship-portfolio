@@ -5,7 +5,7 @@
 import { ROOM, QUAD } from "../stage.js";
 import { SEA, seaHand } from "./rest.js";
 import { createLens, programs, pictures } from "./lens-a.js";
-import { page, mix, clamp, smooth, ears } from "./tools-c.js";
+import { page, mix, clamp, smooth, ears, onPic, on } from "./tools-c.js";
 import { spring } from "./solid-a.js";
 
 // W half width, D depth of the lying page, H height of the rising one, Z where the crease lies; box: x0, x1, d, h, size of its windows (0 = none), how wide they are for their height; you: the box with the empty chair, its column and row
@@ -183,7 +183,7 @@ export default {
     // the cold lamp sees the whole city: a box along its light
     const z = KEY, x = unit(cross([0, 1, 0], z)), y = cross(z, x), lo = [9, 9, 9], hi = [-9, -9, -9]; for (const a of [-P.W, P.W]) for (const b of [0, P.H]) for (const c of [P.Z - P.D, P.Z + P.H]) if (!(b && c > P.Z + P.H*.8)) [x, y, z].forEach((v, i) => { const q = dot3(v, [a, b, c]); lo[i] = Math.min(lo[i], q); hi[i] = Math.max(hi[i], q); }); const m = []; for (let c = 0; c < 3; c++) m.push(x[c]*2/(hi[0] - lo[0]), y[c]*2/(hi[1] - lo[1]), -z[c]*2/(hi[2] - lo[2]), 0); this.sun = [...m, -(hi[0] + lo[0])/(hi[0] - lo[0]), -(hi[1] + lo[1])/(hi[1] - lo[1]), (hi[2] + lo[2])/(hi[2] - lo[2]), 1];
   },
-  enter() { const i = this.M.you*8, V = this.M.V; this.mine = [V[i], V[i + 1], V[i + 2], V[i + 3], V[i + 4]]; Object.assign(this, { t: 0, T: { x: 0, v: 0 }, want: 0, drag: null, stood: 0, idle: 0, go: 0, walk: { x: 0, v: 0 }, show: 0, shown: false, gone: 0, ext: { x: 0, v: 0 }, slam: [-1, 9], wrong: 0, sway: { x: 0, v: 0 }, rise: { x: 0, v: 0 }, playing: false, ticked: 0, from: null, tug: 0, still0: 0 }); if (this.R.film?.el) this.R.film.el.currentTime = 0; },
+  enter() { this.E?.still(); const i = this.M.you*8, V = this.M.V; this.mine = [V[i], V[i + 1], V[i + 2], V[i + 3], V[i + 4]]; Object.assign(this, { t: 0, T: { x: 0, v: 0 }, want: 0, drag: null, stood: 0, idle: 0, go: 0, walk: { x: 0, v: 0 }, show: 0, shown: false, gone: 0, ext: { x: 0, v: 0 }, slam: [-1, 9], wrong: 0, sway: { x: 0, v: 0 }, rise: { x: 0, v: 0 }, playing: false, ticked: 0, from: null, tug: 0, still0: 0, nudge: 0, call: 0 }); if (this.R.film?.el) { this.R.film.stop(); this.R.film.el.currentTime = 0; } },
 
   // ---- the hand
   hand(S, e) {
@@ -196,6 +196,10 @@ export default {
   },
   tap(S, x, y) { const V = this.M.V, a = S.w/S.h; let best = -1, d = .07; for (let i = 0; i < V.length/8; i++) { const p = this.spotOf(this.P, a, [V[i*8], V[i*8 + 1], V[i*8 + 2]], this.cam), q = Math.hypot((p[0] - x)*a, p[1] - y)*(i === this.M.you ? .36 : 1); if (q < d) { d = q; best = i; } } if (best === this.M.you || (best < 0 ? ++this.wrong : this.wrong += best >= 0 ? 1 : 0) > 2) return this.walkIn(S); if (best >= 0) { this.slam = [best, 0]; this.tok(.26, 300 + 200*luck(best)); } this.call = 1.4; },
   walkIn(S) { if (this.go) return; this.go = 1e-6; this.from = null; S.step?.(null); S.say?.(null); this.sweep(); },
+
+  // the corner that shines is lifted; the window is a tap
+  corner(S) { const P = this.P, C = this.cam; if (!C || this.stood || this.gone) return null; const r = this.ext.x*.70711, see = (k) => onPic(S, C.eye, C.cam[0], [P.W - r*k, .06, P.Z + P.H - r*k]); return [see(0), see(1.5)]; },
+  takes(S, x, y) { return on(S, x, y, this.corner(S), 40); },
 
   frame(S, time, dt) {
     const gl = S.gl, R = this.R, P = this.P, a = S.w/S.h, tall = S.tall, H = S.hand, knob = (k, d) => (S.knob ? S.knob(this, k) : d); this.t += dt; this.idle += dt; const t = this.t; if (this.gone) this.gone += dt; const G = this.gone;

@@ -4,7 +4,7 @@
 import { ROOM, QUAD } from "../stage.js";
 import { SEA, seaHand } from "./rest.js";
 import { createLens, programs } from "./lens-a.js";
-import { mix, clamp, smooth, dice, ears } from "./tools-c.js";
+import { mix, clamp, smooth, dice, ears, free_ } from "./tools-c.js";
 
 const THICK = .10, REL = .022;                                       // the glass; one unit of tar height in metres
 const PANE = { wide: { W: 2.6, H: 1.28, z: 2.3, x: 0, yaw: -.10, eye: [.70, .115], cells: [640, 315] }, tall: { W: 1.02, H: 1.48, z: 2.9, x: 0, yaw: -.07, eye: [.80, .127], cells: [320, 464] } };
@@ -109,7 +109,7 @@ export default {
   screen(S) { const R = this.R; R.deep && R.deep.free(); R.air && R.air.free(); R.deep = S.target(S.w/2, S.h/2, { mips: true }); R.air = S.target(S.w/4, S.h/4); },
   size3() { return [this.pane.W, this.pane.H, THICK]; },
   hang(S) { const R = this.R, L = THINGS[S.tall ? "tall" : "wide"]; S.pass(R.hang, R.things, { atlas: R.atlas, size: this.size3(), at: L.flatMap(([, x, y, s, a]) => [x + this.pane.W/2, y, s, a]), cell: L.map((x) => x[0]) }); S.mips(R.things); },
-  enter(S) {
+  enter(S) { this.E?.still();
     const R = this.R, U = { size: this.size3() }; S.pass(R.coat, R.tar.write, U); R.tar.swap(); S.pass(R.bedP, R.bed, U);
     Object.assign(this, { t: 0, rnd: dice(5), P: null, on: false, way: [1, 0], V: 0, R0: 0, free_: 0, lit: 0, seenN: 0, done: 0, gone: 0, idle: 0, hint: 0, auto: null, row: 0, rings: [], ringAt: 0, due: [], told: 0, exp: 1, sq: 0, owe: 0, sync: null, down0: null, last: null, cells: new Float32Array(L_*M_).fill(.62), touched: false });
   },
@@ -132,6 +132,9 @@ export default {
   put(S, r) {   // it lets the bead go: from now on that tar is loose
     const b = this.bead(r); if (b[3] && this.P) { S.pass(this.R.sweep, this.R.tar.write, { ...this.U, A: this.R.tar.read, things: this.R.things, from: [0, 0, 0, 0], press: [1, 0], bead: b, way: this.way, stamp: 1, ridge: 0 }); this.R.tar.swap(); this.due.push([this.P[0] - this.pane.W/2, this.t + this.P[1]/.27, .14]); this.thud(b[3]); } this.V = 0; this.P = null; this.last = null;
   },
+
+  // a stroke on the glass wipes it
+  takes(S, x, y) { const P = this.pane, p = this.told < 2 && !this.gone && !free_(x, y) && this.at(x, y); return !!p && p[0] > 0 && p[0] < P.W && p[1] > 0 && p[1] < P.H; },
 
   frame(S, time, dt) {
     const gl = S.gl, R = this.R, P = this.pane, H = S.hand, knob = (k, d) => (S.knob ? S.knob(this, k) : d); this.t += dt; this.idle += dt; const t = this.t, tall = S.tall; if (this.gone) this.gone += dt; const G = this.gone;

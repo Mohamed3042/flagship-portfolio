@@ -4,7 +4,7 @@
 import { ROOM, QUAD } from "../stage.js";
 import { SEA, seaHand } from "./rest.js";
 import { createLens, programs, pictures } from "./lens-a.js";
-import { mix, clamp, smooth, page, dice, ears } from "./tools-c.js";
+import { mix, clamp, smooth, page, dice, ears, onPic, on } from "./tools-c.js";
 import { box, curve, tube, turn, mesh, spring } from "./solid-a.js";
 
 const DZ = 2.4, HIGH = 2.06, SLOT = 1.50, BOLT = 1.07, THICK = .05, F = (x) => x.toFixed(4);      // where the door stands, how high it is, the heights of the slot and the bolt
@@ -160,7 +160,7 @@ export default {
     if (this.R.type) this.R.type.free(); const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, c); gl.generateMipmap(gl.TEXTURE_2D); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
     const an = gl.getExtension("EXT_texture_filter_anisotropic"); if (an) gl.texParameterf(gl.TEXTURE_2D, an.TEXTURE_MAX_ANISOTROPY_EXT, 4); this.R.type = { t, free() { gl.deleteTexture(t); } }; const tile = (y0, y1) => [0, y1/H, 1, y0/H]; this.tiles = [0, 1, 2].map((i) => [tile(i*h, i*h + h), tile(h*3, h*4)]).concat([[tile(h*4, h*4 + hs), tile(h*4 + hs, H)]]);
   },
-  enter(S) { Object.assign(this, { t: 0, gone: 0, idle: 0, rnd: dice(9), shut: { x: 0, v: 0 }, fell: false, bolt: { x: 0, v: 0 }, aim: 0, door: { x: 0, v: 0 }, drag: null, turn: -1, V: null, inK: 0, win: 0, show: 0, playing: false, rings: [], ringAt: 0, shake: { x: 0, v: 0 }, told: -1, tone: [1, .93, .84], blink: 0, held: 0, said: "", boast: 0 }); },
+  enter(S) { this.E?.still(); Object.assign(this, { t: 0, gone: 0, idle: 0, rnd: dice(9), shut: { x: 0, v: 0 }, fell: false, bolt: { x: 0, v: 0 }, aim: 0, door: { x: 0, v: 0 }, drag: null, turn: -1, V: null, inK: 0, win: 0, show: 0, playing: false, rings: [], ringAt: 0, shake: { x: 0, v: 0 }, told: -1, tone: [1, .93, .84], blink: 0, held: 0, said: "", boast: 0, pull: false, nagged: false, up_: false, look: null }); this.R?.film?.stop(); },
   next(S) { this.turn++; const [who, card] = ORDER[this.turn % ORDER.length]; this.V = { who, card, t: 0, all: 0, is: "come", x: { x: .85, v: 0 }, up: { x: 0, v: 0 }, over: { x: 0, v: 0 }, puff: { x: 0, v: 0 }, air: { x: 0, v: 0 }, low: { x: 0, v: 0 }, gaze: [0, 0] }; if (card !== 3) this.tell(S, 0); },
   tell(S, n) { if (this.told !== n) { this.told = n; S.step && S.step(n); } },
   phase(k) { this.V.is = k; this.V.t = 0; },
@@ -173,6 +173,10 @@ export default {
   },
   canOpen() { const V = this.V; return V && !this.gone && (V.is === "show" || V.is === "asked" || V.is === "come" && V.t > .2); },
   ask(S) { const V = this.V; this.knock(.5); if (!V || V.is !== "show" && !(V.is === "come" && V.t > .4)) return; this.phase("asked"); this.rustle(.5); },
+
+  // a tap asks from everywhere. The bolt is taken where it lies
+  bar(S) { if (!this.look || this.V?.card !== 3 || !this.canOpen()) return null; const L = this.L, x1 = L.w + .055 - this.bolt.x*L.way, h = x1 - L.long*.52, see = (x, y) => onPic(S, ...this.look, [x, y, DZ - .08]); return [see(x1 - L.long, BOLT), see(x1, BOLT), see(h, BOLT), see(h, BOLT - .118)]; },
+  takes(S, x, y) { return on(S, x, y, this.bar(S), 30); },
 
   frame(S, time, dt) {
     const gl = S.gl, R = this.R, L = this.L, tall = S.tall, a = S.w/S.h, H = S.hand, knob = (k, d) => (S.knob ? S.knob(this, k) : d); this.t += dt; this.idle += dt; if (this.gone) this.gone += dt; const t = this.t, G = this.gone, near = (x, to, k) => mix(x, to, 1 - Math.exp(-dt*k));
@@ -197,7 +201,7 @@ export default {
     for (const x of this.rings) x[2] += dt;
     // ---- the camera
     const come = smooth(.40, 1.65, t)*(1 - smooth(.42, 1.35, G)), lean = [(H.x - .5)*.10*come, (.5 - H.y)*.05*come], view = tall ? [1.32, DZ - 1.44, .086] : [1.34, DZ - 1.30, .012], low = tall ? [mix(1.0, .72, air), DZ - 2.95, mix(.146, .10, air)] : [mix(1.0, .62, air), DZ - 2.48, mix(.086, .045, air)], end = tall ? [1.36, DZ - 1.42, .115] : [1.34, DZ - .99, .062], p2 = view.map((x, i) => mix(mix(x, low[i], smooth(0, 1, this.inK)), end[i], smooth(0, 1, this.win)));
-    const eye = [lean[0], mix(.85, p2[0] + lean[1], come), mix(0, p2[1], come)], cam = [mix(.30, p2[2], come), 1.15]; this.scale = 1.15/(DZ - eye[2]);
+    const eye = [lean[0], mix(.85, p2[0] + lean[1], come), mix(0, p2[1], come)], cam = [mix(.30, p2[2], come), 1.15]; this.scale = 1.15/(DZ - eye[2]); this.look = [eye, cam[0]];
     // ---- light
     const day = mix(.55, 1.45, knob("lamp", .5)), glow = smooth(1.3, 1.6, t)*day*1.7*(1 - smooth(.30, .60, G)), gold = [1, .62, .24], tone = proof && (is === "show" || is === "asked" || is === "won") ? gold : [1, .90, .74]; this.tone = this.tone.map((x, i) => near(x, tone[i], 5)); const warm = [1, .84, .62], op = clamp(this.shut.x), dark = smooth(.9, 1.7, t)*(1 - smooth(.5, 1.35, G)), amb = mix(1, .62, dark)*(1 - .55*this.win);
     // ---- him

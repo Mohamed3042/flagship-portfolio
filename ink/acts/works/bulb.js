@@ -4,7 +4,7 @@
 import { ROOM, QUAD } from "../stage.js";
 import { SEA, seaHand } from "./rest.js";
 import { createLens, programs, pictures } from "./lens-a.js";
-import { mix, clamp, smooth, page, dice, ears } from "./tools-c.js";
+import { mix, clamp, smooth, page, dice, ears, onPic, on } from "./tools-c.js";
 import { add, sub, unit, curve, tube, turn, mesh, spring, rot, by, back } from "./solid-a.js";
 
 const LZ = 1.77, TOP = 5.2, JOINT = 2.35, LONG = .418;             // how far away the lamp hangs, where the cord is fastened, where the joint is, how long the glass is
@@ -151,8 +151,8 @@ export default {
     const all = await programs(S, { plasterP: [PLASTER, QUAD, (p) => S.pass(p, R.plaster, {})], back: [BACKFS, QUAD, both[1]], solid: [SOLID, VS, both], glassP: [GLASS, GLASSVS, both], deep: [DEEP, GLASSVS, both[1]], bit: [BIT, BITVS, both], arcP: [ARC, ARCVS, both[1]], ...this.lens.list() }, "bulb"); this.lens.take(all); for (const k of ["plasterP", "back", "solid", "glassP", "deep", "bit", "arcP"]) R[k] = all[k];
     S.pass(R.plasterP, R.plaster, {}); S.mips(R.plaster); R.film = S.film(LOOP()); this.fresh = pictures(R.film, 30); this.enter(S);
   },
-  enter(S) {
-    Object.assign(this, { t: 0, n: 0, tall: S.tall, rnd: dice(11), bulb: { born: 1.05, g: { x: 0, v: 0 }, ink: 0, heat: 0, tw: 0, off: 0 }, old: [], bits: [], rings: [], ringAt: 0, swing: [{ x: 0, v: 0 }, { x: 0, v: 0 }], tilt: [{ x: 0, v: 0 }, { x: 0, v: 0 }], cam: 0, want: 0, rise: { x: 0, v: 0 }, drag: null, tight: { x: 0, v: 0 }, fixed: 0, pulse: 0, open: 0, show: 0, gone: 0, volt: 1, last: 1, arc: 0, arcSeed: 0, told: 0, idle: 0, tug: { x: 0, v: 0 }, down: { x: 1, v: 0 }, hum: 0, at: null, tip: null, pane: null, playing: false });
+  enter(S) { this.E?.still();
+    Object.assign(this, { t: 0, n: 0, tall: S.tall, rnd: dice(11), bulb: { born: 1.05, g: { x: 0, v: 0 }, ink: 0, heat: 0, tw: 0, off: 0 }, old: [], bits: [], rings: [], ringAt: 0, swing: [{ x: 0, v: 0 }, { x: 0, v: 0 }], tilt: [{ x: 0, v: 0 }, { x: 0, v: 0 }], cam: 0, want: 0, rise: { x: 0, v: 0 }, drag: null, tight: { x: 0, v: 0 }, fixed: 0, pulse: 0, open: 0, show: 0, gone: 0, volt: 1, last: 1, arc: 0, arcSeed: 0, told: 0, idle: 0, tug: { x: 0, v: 0 }, down: { x: 1, v: 0 }, hum: 0, at: null, tip: null, pane: null, playing: false }); this.R?.film?.stop();
   },
   ring(x, z, a) { this.rings[this.ringAt++ % 4] = [x, z, 0, a]; },
   bit(kind, p, v, size, life, heat, g) { if (this.bits.length < BITS) this.bits.push({ kind, p: [...p], q: [...p], v, size, life, age: 0, heat, g, s: this.rnd() }); },
@@ -179,6 +179,10 @@ export default {
   // the current: the same broken pattern for every bulb, counted from the moment it is lit
   current(t) { const n = this.S.knob ? this.S.knob(this, "nervous") : .6, k = Math.floor(t/.115), h = luck(k*1.7 + 3), long = luck(Math.floor(t/.92)*3.1 + 5) < .16 + .42*n && t % .92 < .16 + .26*n; if (t < .30) return t < .05 ? .9 : t < .12 ? .1 : 1; return long ? .03 + .1*luck(k + 60) : h < .10 + .34*n ? .22 + .4*luck(k + 9) : .92 + .08*luck(k + 31); },
 
+  // the lamp is changed by a tap. Its wire is followed upwards: the lamp and the cord, and up there only the loose place
+  wire(S) { if (this.n < 2 || this.fixed || this.gone || !this.eye || !this.at) return null; const see = (p) => onPic(S, this.eye, this.pitch, p), top = [this.at[0], TOP, LZ]; return this.rise.x > .72 && this.want > .5 ? { joint: see([.012, this.jy, LZ]) } : { lamp: [see(this.tip), see(this.at)], cord: [see(this.at), see([this.at[0]*.5, this.jy, LZ]), see(top)] }; },
+  takes(S, x, y) { const w = this.wire(S); return !!w && (w.joint ? on(S, x, y, [w.joint], 44) : on(S, x, y, w.lamp, S.tall ? 62 : 90) || on(S, x, y, w.cord, 30)); },
+
   frame(S, time, dt) {
     const gl = S.gl, R = this.R, tall = S.tall, a = S.w/S.h, H = S.hand; this.t += dt; this.idle += dt; const t = this.t, b = this.bulb, knob = (k, d) => (S.knob ? S.knob(this, k) : d), rnd = this.rnd;
     // ---- the bulb: out of the socket, black first, then the ink runs off it, then it burns
@@ -198,7 +202,7 @@ export default {
     if (this.fixed > .75) { this.open += dt*(this.fixed < 2 ? 5.2 : 7); if (this.fixed > 1.5) { if (!this.playing && !this.gone) { this.playing = true; R.film.play(); } this.show = Math.min(1, this.show + (R.film.el.readyState > 1 ? dt/1.3 : 0)); } } if (this.gone) { this.gone += dt; this.show = Math.max(0, this.show - dt*7); } if (this.show > 0) this.fresh();
     // ---- the camera: down from the sea of rest.js to the lamp; up along the wire; back into the room
     const come = smooth(.05, 1.35, t)*(1 - smooth(.35, 1.35, this.gone)), u = clamp(r.x, 0, 1.03), wide = smooth(.7, 2.5, this.fixed), E0 = [mix(0, tall ? 0 : .56, wide), .15, mix(tall ? .50 : .72, tall ? -.80 : -.10, wide)], pit = mix(tall ? -.110 : -.119, tall ? -.112 : -.095, wide), hang = mix(tall ? 0 : -.112, tall ? .50 : 0, wide);   // first the lamp fills half the picture, then the room gets its place
-    this.jy = JOINT + hang; let ey = mix(E0[1], this.jy, u), ez = mix(E0[2], LZ - (tall ? .40 : .36), smooth(.25, 1, u)), ex = mix(E0[0], tall ? .004 : .004, u), pi = mix(pit, 0, smooth(0, .8, u)); const eye = [mix(0, ex, come), mix(.85, ey, come), mix(0, ez, come)], cam = [mix(.30, pi, come), 1.15]; this.eye = eye;
+    this.jy = JOINT + hang; let ey = mix(E0[1], this.jy, u), ez = mix(E0[2], LZ - (tall ? .40 : .36), smooth(.25, 1, u)), ex = mix(E0[0], tall ? .004 : .004, u), pi = mix(pit, 0, smooth(0, .8, u)); const eye = [mix(0, ex, come), mix(.85, ey, come), mix(0, ez, come)], cam = [mix(.30, pi, come), 1.15]; this.eye = eye; this.pitch = cam[0];
     // ---- where everything hangs. The cord comes down out of the dark first
     const drop = (this.gone ? smooth(.45, 1.15, this.gone)*1.6 : 0) + (1 - smooth(.35, 1.15, t))*1.5, lift = drop + this.tug.x*.12 - (this.gone > 0 && this.gone < .3 ? Math.sin(this.gone/.3*Math.PI)*.05 : 0), A = rot(this.swing[0].x, this.swing[1].x), piv = [0, TOP, LZ], sock = add(by(A, [0, hang + .625 - TOP, 0]), [0, TOP + lift, LZ]), la = this.swing[0].x + this.tilt[0].x*.06, lb = this.swing[1].x + this.tilt[1].x*.05, Bm = rot(la, lb, this.bulb.tw + .4), a0 = add(piv, add(by(A, [0, hang - TOP, 0]), [0, lift, 0])), H0 = rot(la, lb, .4);
     this.vx = this.at ? (sock[0] - this.at[0])/Math.max(dt, .004) : 0; this.at = sock; this.B = Bm; this.tl = la; this.tip = add(sock, by(Bm, [0, -LONG, 0]));

@@ -3,7 +3,7 @@
 // Places: the picture plane of the press is Z away from the eye, y = 0 is the ink. The camera only slides its picture, so plumb lines stay plumb.
 import { ROOM } from "../stage.js";
 import { SEA, seaHand } from "./rest.js";
-import { mix, clamp, smooth, page, ears, blend, free } from "./tools-c.js";
+import { mix, clamp, smooth, page, ears, blend, free, on } from "./tools-c.js";
 import { programs, breathe } from "./lens-a.js";
 
 const F = 1.15, RISE = 1.9, A0 = 64, A1 = -34, RAD = Math.PI/180, PIVOT = { big: [0, 1.5307], small: [.3551, 1.2534], bar: [.3638, 1.2608] };   // where the middles of the wheels and of the lever are seen: they stand before the picture plane
@@ -100,8 +100,8 @@ export default {
     const [x0, y0, x1, y1] = h.field, top = H*(1 - y1), low = H*(1 - y0), z = u*(S.tall ? 4.2 : 2.35); font(400, z); x.fillText(t.label, s, top - z*.45); const lw = Math.max(2, u*(S.tall ? .42 : .24)); x.lineWidth = lw; x.strokeRect(W*x0, top, W*(x1 - x0), low - top); font(400, z); x.fillText(t.foot, s, H - u*(S.tall ? 6.4 : 4.4)); x.textAlign = "end"; void e; rule(H - u*(S.tall ? 3.6 : 2.4), u*(S.tall ? .3 : .14));
     R.print && R.print.free(); const tx = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tx); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, c); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.generateMipmap(gl.TEXTURE_2D); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); const an = gl.getExtension("EXT_texture_filter_anisotropic"); an && gl.texParameteri(gl.TEXTURE_2D, an.TEXTURE_MAX_ANISOTROPY_EXT, 4); R.print = { t: tx, free() { gl.deleteTexture(tx); } };
   },
-  reset(S) { Object.assign(this, { state: "rise", t: 0, all: 0, sink: 1, cam: 0, light: 0, u: 0, v: 0, grab: null, auto: 0, tick: 0, out: -1, sheets: 0, wrote: 0, last: null, pen: null, idlePen: 0, dried: 0, rings: [[0, 9, 9, 0], [0, 9, 9, 0], [0, 9, 9, 0]], ring: 0, gone: 0, slide: .30, slideV: 0, shake: 0, shakeV: 0, lit: 0, soft: 0, idle: 0, cool: 0, nudge: 0, away: 0, wipe: true, side: 0, sideV: 0, sideWas: 0 }); void S; },
-  enter(S) { this.reset(S); S.step?.(0); },
+  reset(S) { Object.assign(this, { state: "rise", t: 0, all: 0, sink: 1, cam: 0, light: 0, u: 0, v: 0, grab: null, auto: 0, tick: 0, out: -1, sheets: 0, wrote: 0, last: null, pen: null, idlePen: 0, dried: 0, rings: [[0, 9, 9, 0], [0, 9, 9, 0], [0, 9, 9, 0]], ring: 0, gone: 0, slide: .30, slideV: 0, shake: 0, shakeV: 0, lit: 0, soft: 0, idle: 0, cool: 0, nudge: 0, away: 0, wipe: true, side: 0, sideV: 0, sideWas: 0, printed: false, next: false, speed: 0, fat: 0, smooth: null }); void S; },
+  enter(S) { this.ears?.still(); this.reset(S); S.step?.(0); },
 
   wave(x, z, k) { this.rings[this.ring = (this.ring + 1) % 3] = [x, z, 0, k]; },
   // ---- the hand: on the sheet's empty line it writes; anywhere else it has hold of the lever
@@ -119,6 +119,10 @@ export default {
   ink(S, a, b, r0, r1) { const gl = S.gl, R = this.R; if (!R.penP) return; const T = R.ink, h = this.shape, W = T.w, H = T.h, r = Math.max(r0, r1)*2.2, x0 = Math.floor((Math.min(a[0], b[0]) - r/h.box[0])*W), x1 = Math.ceil((Math.max(a[0], b[0]) + r/h.box[0])*W), y0 = Math.floor((Math.min(a[1], b[1]) - r/h.box[1])*H), y1 = Math.ceil((Math.max(a[1], b[1]) + r/h.box[1])*H); blend(gl, "max"); gl.enable(gl.SCISSOR_TEST); gl.scissor(Math.max(0, x0), Math.max(0, y0), Math.max(1, x1 - Math.max(0, x0)), Math.max(1, y1 - Math.max(0, y0))); S.pass(R.penP, T, { line: [...a, ...b], fat: [r0, r1], box: h.box }); gl.disable(gl.SCISSOR_TEST); blend(gl); },
   clean(S) { const gl = S.gl; S.onto(this.R.ink); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); },
 
+  // the lever, then the empty line on the sheet
+  lever(S, u = this.u) { const v = this.view, h = this.shape; if (!v || this.state !== "ready" || this.gone) return null; const a = (A0 + (A1 - A0)*u)*RAD, see = (l) => [.5 + (PIVOT.bar[0] + h.ox + this.side + Math.cos(a)*l)*F/h.Z/(S.w/S.h), .5 - ((PIVOT.bar[1] + Math.sin(a)*l - v.E)*F/h.Z + v.P)/v.K]; return [see(.18), see(.54)]; },
+  takes(S, x, y) { return on(S, x, y, this.lever(S), 60) || this.state === "write" && !this.gone && !!this.inField(this.onSheet(S, x, y), .05); },
+
   frame(S, time, dt) {
     const gl = S.gl, R = this.R, h = this.shape, knob = (k) => S.knob ? S.knob(this, k) : this.knobs[k].is, heavy = knob("heavy"); this.t += dt; this.all += dt; this.idle += dt; if (this.gone) this.gone += dt; if (this.wipe) { this.wipe = false; this.clean(S); }
     this.cam += this.gone ? -this.cam*(1 - Math.exp(-dt*4.2*smooth(.45, .85, this.gone))) : (1 - this.cam)*(1 - Math.exp(-dt*2.6)); this.light += ((this.gone > .5 ? 0 : 1) - this.light)*(1 - Math.exp(-dt*(this.gone ? 6 : 1.7)));
@@ -131,7 +135,7 @@ export default {
     // ---- the sheet: out from under the platen, over the edge of the bed, up to your face
     if (this.out >= 0) this.out += dt; if (this.away) { this.away += dt; if (this.away > .55) { this.away = 0; this.out = this.next ? -.0001 : -1; this.next = false; this.wipe = true; this.wrote = 0; this.dried = 0; if (this.out > -1) this.out = 0; } }
     if (this.state === "out" && this.out > 1.55) { this.state = "write"; this.t = 0; S.step?.(1); }
-    if (this.state === "write") { this.idlePen += this.pen ? 0 : dt; if (!this.dried && this.wrote > .30 && !this.pen && this.idlePen > .8) { this.dried = 1e-6; S.step?.(2); this.sound_("done"); } } if (this.dried) this.dried += dt;
+    if (this.state === "write") { this.idlePen += this.pen ? 0 : dt; if (!this.dried && this.wrote > .30 && !this.pen && this.idlePen > 1.4) { this.dried = 1e-6; S.step?.(2); this.sound_("done"); } } if (this.dried) this.dried += dt;
     { gl.enable(gl.BLEND); gl.blendEquation(gl.FUNC_ADD); gl.blendColor(1, Math.exp(-dt/knob("dry")*1.6), 1, 1); gl.blendFunc(gl.ZERO, gl.CONSTANT_COLOR); if (this.wrote > 0) S.pass(R.overP, R.ink, { plate: R.print }); gl.disable(gl.BLEND); }
     const near = this.out > 0 ? smooth(.35, 1.4, this.out)*(this.away ? 1 - smooth(0, .4, this.away) : 1) : 0; this.soft += ((this.gone ? 0 : near) - this.soft)*(1 - Math.exp(-dt*5)); for (const r of this.rings) r[2] += dt; this.nudge *= Math.exp(-dt*7); this.listen(dt); this.speed = (this.speed || 0)*Math.exp(-dt*14);
     const K = mix(.95, 1, this.cam), E = mix(.85, h.eye, this.cam), base = (h.water - .5)*K + E*F/h.Z, want = this.gone ? .30 : base; { const k = this.gone ? 30 : 14, c = 2*Math.sqrt(k)*.95; this.slideV += ((want - this.slide)*k - this.slideV*c)*dt; this.slide += this.slideV*dt; } const P = this.slide + this.shake*.004, cam = [E, P, F, K]; { if (this.gone) { this.sideV = 0; this.side = this.sideWas*(1 - smooth(.10, 1.30, this.gone)); } else { const to = this.out > .30 || this.away ? h.aside : 0; this.sideV += ((to - this.side)*8 - this.sideV*5.3)*dt; this.side += this.sideV*dt; this.sideWas = this.side; } } this.view = { E, P: P, K }; this.pose = this.where(S, cam, near); const hold = this.move(S, this.gone > 0 || this.cam > .2); if (S.dry) return;

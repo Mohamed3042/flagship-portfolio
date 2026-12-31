@@ -3,7 +3,7 @@
 import { ROOM, QUAD } from "../stage.js";
 import { SEA, seaHand } from "./rest.js";
 import { createLens, programs, pictures } from "./lens-a.js";
-import { REST, look, between, project, mix, clamp, smooth, page, dice } from "./tools-c.js";
+import { REST, look, between, project, mix, clamp, smooth, page, dice, free_ } from "./tools-c.js";
 
 const STROKE = { s0: [0, .6], t0: [.66, .6], l0: [1.32, 2.7], b0: [4.08, .7], h0: [4.84, 2.5], s1: [7.4, .6], t1: [8.06, .6], l1: [8.72, 2.7], b1: [11.48, .7], h1: [12.24, 2.5], s2: [14.8, .6], t2: [15.46, .6], l2: [16.12, 2.7], b2: [18.88, .7], h2: [19.64, 2.5], s3: [22.2, .6], t3: [22.86, .6], l3: [23.52, 2.7], b3: [26.28, .7], h3: [27.04, 2.5], td: [29.6, 1.5], ta: [31.16, 1.5], tg: [32.72, 1.5], bd: [34.28, 1.4], cr: [35.74, 3], sw: [38.8, 3.2] };
 const LEAST = .028, BRASS = [.105, .165], DRUMS = [.185, .25], FULL = 8;   // size of a stroke in heights of the picture: the smallest that counts, from when the brass and the drums come in; so many strokes with everybody and the loaf opens
@@ -68,7 +68,7 @@ export default {
     const gl = S.gl, vao = gl.createVertexArray(), buf = gl.createBuffer(), none = gl.createVertexArray(); this.line = new Float32Array(LONG*8); gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, this.line.byteLength, gl.DYNAMIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 0, 0); gl.bindVertexArray(none); R.lineBuf = { vao, buf, none, free() { gl.deleteVertexArray(vao); gl.deleteVertexArray(none); gl.deleteBuffer(buf); } };
     R.film = S.film(LOOP()); this.fresh = pictures(R.film, 30); this.enter(S);
   },
-  enter(S) { Object.assign(this, { t: 0, gone: 0, idle: 0, known: false, last: null, way: 0, from: null, dir: null, vel: [0, 0], size_: 0, beats: 0, full: 0, beatAt: -9, tempo: .5, hit: { x: 0, v: 0 }, parts: [0, 0, 0], to: [0, 0, 0], open: 0, fin: 0, got: 0, first: false, over: 0, wideAt: 0, stage_: 0, trail: [], rings: [], ringAt: 0, near: 0, map: [0, 0], playing: false, held: 0, rnd: dice(5) }); this.view = this.camera(S); this.S = S; },
+  enter(S) { Object.assign(this, { t: 0, gone: 0, idle: 0, known: false, last: null, way: 0, from: null, dir: null, vel: [0, 0], size_: 0, beats: 0, full: 0, beatAt: -9, tempo: .5, hit: { x: 0, v: 0 }, parts: [0, 0, 0], to: [0, 0, 0], open: 0, fin: 0, got: 0, first: false, over: 0, wideAt: 0, stage_: 0, trail: [], rings: [], ringAt: 0, near: 0, map: [0, 0], playing: false, held: 0, rnd: dice(5) }); this.view = this.camera(S); this.S = S; this.R?.film?.stop(); this.hushNow(); },
   camera(S) { this.above = S.tall ? look(0, 2.42, .98, 1.10, 1.28) : look(0, 1.52, 1.46, 1.02, 1.5); return S.tall ? look(0, 1.95, -.62, .60, 1.28) : look(0, 1.30, .22, .60, 1.5); },   // above: where the eye goes when the loaf stands wide open
 
   hand(S, e) {
@@ -86,6 +86,10 @@ export default {
     if (this.to[1] > .1) { this.play((b === 0 ? "h" : "b") + chord, (b === 0 ? .60 : b === 2 ? .46 : .22)*this.to[1]); } if (this.to[2] > .1) { const k = this.to[2]; this.play(["td", "td", "tg", "ta"][chord], (b === 0 ? .8 : b === 2 ? .55 : .34)*k); if (b === 0) this.play("bd", .62*k); if (b === 0 && chord % 2 === 0) this.play("cr", .34*k); if (chord === 3 && b === 1) this.play("sw", .30*k); }
   },
   next(S, n) { this.stage_ = n; S.step && S.step(n); },
+
+  // the loaf is waved over, up and down
+  loaf(S) { if (this.stage_ > 2 || this.gone || !this.view) return null; const a = S.w/S.h, see = (x, y, z) => { const q = project(this.view, [x, y, z]); return [.5 + q[0]/a, .5 - q[1]]; }, [x, y, z] = LOAF, [w, h, d] = SIZE; return { x: .5, y: (see(x, y + h, z)[1] + see(x, 0, z - d*.8)[1])/2, w: see(x + w, y, z)[0] - .5, h: (see(x, 0, z - d*.8)[1] - see(x, y + h, z)[1])/2 }; },
+  takes(S, x, y) { const l = !free_(x, y) && this.loaf(S); return !!l && Math.hypot((x - l.x)/(l.w + 24/S.canvas.clientWidth), (y - l.y)/(l.h + 24/S.canvas.clientHeight)) < 1; },
 
   frame(S, time, dt) {
     const gl = S.gl, R = this.R, a = S.w/S.h, H = S.hand, knob = (k, d) => (S.knob ? S.knob(this, k) : d); this.t += dt; this.idle += dt; const t = this.t;
@@ -110,10 +114,12 @@ export default {
 
   // ---- the orchestra: recorded strokes in a small hall made of noise
   sound(ctx, out) {
-    const g = ctx.createGain(), wet = ctx.createGain(), hall = ctx.createConvolver(), press = ctx.createDynamicsCompressor(), n = Math.floor(ctx.sampleRate*1.9), ir = ctx.createBuffer(2, n, ctx.sampleRate), r = dice(3); for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); let low = 0; for (let i = 0; i < n; i++) { const s = i/n; low += ((r()*2 - 1) - low)*mix(.55, .10, s); d[i] = low*Math.pow(1 - s, 2.6)*(i < ctx.sampleRate*.012 ? 0 : 1); } } hall.buffer = ir; press.threshold.value = -16; press.ratio.value = 3.2; press.attack.value = .004; press.release.value = .18; g.gain.value = .60; wet.gain.value = .55; g.connect(press); g.connect(hall).connect(wet).connect(press); press.connect(out);
-    this.E = { ctx, g, press, live: new Set() }; fetch(new URL("../sounds/bread-orchestra.mp3", import.meta.url)).then((x) => x.arrayBuffer()).then((b) => ctx.decodeAudioData(b)).then((b) => { if (this.E) this.E.buf = b; }).catch(() => {});
+    const n = Math.floor(ctx.sampleRate*1.9), ir = ctx.createBuffer(2, n, ctx.sampleRate), r = dice(3); for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); let low = 0; for (let i = 0; i < n; i++) { const s = i/n; low += ((r()*2 - 1) - low)*mix(.55, .10, s); d[i] = low*Math.pow(1 - s, 2.6)*(i < ctx.sampleRate*.012 ? 0 : 1); } }
+    const room = () => { const g = ctx.createGain(), wet = ctx.createGain(), hall = ctx.createConvolver(), press = ctx.createDynamicsCompressor(); hall.buffer = ir; press.threshold.value = -16; press.ratio.value = 3.2; press.attack.value = .004; press.release.value = .18; g.gain.value = .60; wet.gain.value = .55; g.connect(press); g.connect(hall).connect(wet).connect(press); press.connect(out); return { g, press }; };
+    this.E = { ctx, room, live: new Set(), ...room() }; fetch(new URL("../sounds/bread-orchestra.mp3", import.meta.url)).then((x) => x.arrayBuffer()).then((b) => ctx.decodeAudioData(b)).then((b) => { if (this.E) this.E.buf = b; }).catch(() => {});
   },
-  play(k, v, wait = 0) { const E = this.E, s = STROKE[k]; if (!E || !E.buf || !s || v < .01 || E.ctx.state !== "running") return; const c = E.ctx, t = c.currentTime + wait, x = c.createBufferSource(), g = c.createGain(); x.buffer = E.buf; g.gain.value = v; if (k[0] === "l" || k[0] === "h") for (const o of E.live) if (o.k[0] === k[0]) { o.g.gain.setTargetAtTime(0, t, .09); } const o = { k, g }; E.live.add(o); x.onended = () => { E.live.delete(o); g.disconnect(); }; x.connect(g).connect(E.g); x.start(t, s[0], s[1]); },
+  hushNow() { const E = this.E; if (!E) return; for (const o of E.live) { try { o.x.stop(); } catch {} } E.live.clear(); E.press.disconnect(); Object.assign(E, E.room()); },   // what is still ringing in the hall from the visit before: a hall without it
+  play(k, v, wait = 0) { const E = this.E, s = STROKE[k]; if (!E || !E.buf || !s || v < .01 || E.ctx.state !== "running") return; const c = E.ctx, t = c.currentTime + wait, x = c.createBufferSource(), g = c.createGain(); x.buffer = E.buf; g.gain.value = v; if (k[0] === "l" || k[0] === "h") for (const o of E.live) if (o.k[0] === k[0]) { o.g.gain.setTargetAtTime(0, t, .09); } const o = { k, g, x }; E.live.add(o); x.onended = () => { E.live.delete(o); g.disconnect(); }; x.connect(g).connect(E.g); x.start(t, s[0], s[1]); },
 
   leave(S) { if (!this.gone) { this.gone = 1e-6; this.hit.v += 34; this.play("h0", .8); this.play("l0", .5); this.play("b0", .6); this.play("td", .9); this.play("bd", .8); this.play("cr", .4); this.R.film.stop(); } return new Promise((ok) => { const w = () => (this.gone >= 1.6 ? ok() : setTimeout(w, 16)); w(); }); },
   size(S) { if (this.R) this.view = this.camera(S); },

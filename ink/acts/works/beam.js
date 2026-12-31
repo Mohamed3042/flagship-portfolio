@@ -4,7 +4,7 @@
 import { ROOM, QUAD } from "../stage.js";
 import { SEA, seaHand } from "./rest.js";
 import { createLens, programs, pictures } from "./lens-a.js";
-import { page, mix, clamp, smooth, dice, ears } from "./tools-c.js";
+import { page, mix, clamp, smooth, dice, ears, onPic, on } from "./tools-c.js";
 
 // slit: where the curtains meet; scr: the screen's middle height and half its width; w: width of one curtain; lamp: where the projector stands; wild: half the height of the picture while it is still looked for; e0, e1: eye x y z and pitch before and after; from: where the light begins
 const SET = {
@@ -84,8 +84,8 @@ export default {
   array: (gl) => { const vao = gl.createVertexArray(); return { vao, free() { gl.deleteVertexArray(vao); } }; },
   mirror(S) { const gl = S.gl, R = this.R; R.mirror && R.mirror.free(); const m = S.target(S.w/2, S.h/2, { mips: true }), d = gl.createRenderbuffer(), off = m.free; gl.bindRenderbuffer(gl.RENDERBUFFER, d); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, m.w, m.h); gl.bindFramebuffer(gl.FRAMEBUFFER, m.f); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, d); m.free = () => { gl.deleteRenderbuffer(d); off(); }; R.mirror = m; },
   net(S) { const gl = S.gl, R = this.R, [a, b] = this.set.grid, v = [], x = []; for (let j = 0; j <= b; j++) for (let i = 0; i <= a; i++) v.push(i/a, j/b); for (let j = 0; j < b; j++) for (let i = 0; i < a; i++) { const p = j*(a + 1) + i, q = p + a + 1; x.push(p, p + 1, q, q, p + 1, q + 1); } R.net && R.net.free(); const vao = gl.createVertexArray(), B = [gl.createBuffer(), gl.createBuffer()]; gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, B[0]); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, B[1]); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(x), gl.STATIC_DRAW); gl.bindVertexArray(R.none.vao); R.net = { vao, n: x.length, free() { gl.deleteVertexArray(vao); B.forEach((q) => gl.deleteBuffer(q)); } }; },
-  enter(S) {
-    const R = this.R, P = this.set; if (R && R.copyP) { S.pass(R.copyP, R.pic, { a: R.first }); S.mips(R.pic); if (R.film.el) R.film.el.currentTime = 0; }
+  enter(S) { this.E?.still();
+    const R = this.R, P = this.set; if (R && R.copyP) { S.pass(R.copyP, R.pic, { a: R.first }); S.mips(R.pic); if (R.film.el) { R.film.stop(); R.film.el.currentTime = 0; } }
     Object.assign(this, { t: 0, rnd: dice(77), at: [...P.from], to: [...P.from], found: 0, dwell: 0, full: 0, gone: 0, idle: 0, hint: 0, playing: false, key: 0, late: 0, tap: null, speed: 0, glint: 0, touched: false });
   },
 
@@ -97,6 +97,10 @@ export default {
     else if (e.type === "move") { const p = this.spot(e.x, e.y); if (p && !this.found) { this.to = p; this.touched = true; } }
     else if (e.type === "up") { const D = this.tap; this.tap = null; if (this.key) this.late = this.t + 1; this.key = 0; if (this.full && D && this.t - this.full > .6 && this.t - D.t < .4 && Math.hypot(e.x - D.x, e.y - D.y) < .03 && S.go && !key) return S.go(this.href); }
   },
+
+  // the round light on the curtain is moved, wherever it is now
+  patch(S) { const C = this.cam, P = this.set; if (!C || this.found || this.gone) return null; const p = [...this.at, P.z - .1], q = onPic(S, C.eye, C.cam[0], p); q[2] = P.wild*1.15/(p[2] - C.eye[2])/.95; return q; },
+  takes(S, x, y) { const q = this.patch(S); return !!q && on(S, x, y, [q], q[2]*S.canvas.clientHeight + 12); },
 
   frame(S, time, dt) {
     const gl = S.gl, R = this.R, P = this.set, a = S.w/S.h, tall = S.tall, knob = (k, d) => (S.knob ? S.knob(this, k) : d); this.t += dt; const t = this.t; this.idle += dt; if (this.gone) this.gone += dt; const G = this.gone, tf = this.found ? t - this.found : 0, sy = P.scr[0], zs = P.z + .05;

@@ -5,7 +5,7 @@ import { ROOM } from "../stage.js";
 import { SEA, seaHand } from "./rest.js";
 import { createLens, programs } from "./lens-a.js";
 import { spring, tube, turn, box, curve, mesh, unit } from "./solid-a.js";
-import { mix, clamp, smooth, dice, ears } from "./tools-c.js";
+import { mix, clamp, smooth, dice, ears, onPic, on } from "./tools-c.js";
 
 // lan: where the lantern stands; way: from the door of the hut down to it; tree, hut: foot; cam: eye and tilt while it stands, and when it is carried
 const SET = {
@@ -136,7 +136,7 @@ export default {
     { const c = Math.cos(.16), s = Math.sin(.16); for (let i = 0; i < 420; i++) { const x = (D()*2 - 1)*(W + .22), f = D() < .6 ? 0 : D(), z = -E - .30 + f*.75, y = hy + H - .05 + f*.60; out.push(hx + x*c + z*s, y + .03, hz - x*s + z*c, .16 + .14*D(), (D() - .5)*.5, .006 + .005*D(), D(), 2); } }
     const vao = gl.createVertexArray(), b = gl.createBuffer(); gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(out), gl.STATIC_DRAW); [0, 1].forEach((i) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, 4, gl.FLOAT, false, 32, i*16); gl.vertexAttribDivisor(i, 1); }); gl.bindVertexArray(none); R.blades = { n: out.length/8, draw(n) { gl.bindVertexArray(vao); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 9, n || this.n); gl.bindVertexArray(none); }, free() { gl.deleteVertexArray(vao); gl.deleteBuffer(b); } };
   },
-  enter() { Object.assign(this, { t: 0, en: .05, lean: { x: 0, v: 0 }, down: false, auto: 0, cover: 0, safe: 0, U: 0, stepped: -1, came: 0, lift: { x: 0, v: 0 }, want: 0, carry: 0, drag: null, arrived: 0, gone: 0, idle: 0, swing: { x: 0, v: 0 }, pitch_: { x: 0, v: 0 }, sway: { x: 0, v: 0 }, rise: { x: 0, v: 0 }, eyeK: { x: 0, v: 0 }, blow: 1, prints: [], quiet: 0, old: null, there: 0, hung: 0, stand: 0 }); },
+  enter() { this.E?.still(); Object.assign(this, { t: 0, en: .05, lean: { x: 0, v: 0 }, down: false, auto: 0, cover: 0, safe: 0, U: 0, stepped: -1, came: 0, lift: { x: 0, v: 0 }, want: 0, carry: 0, drag: null, arrived: 0, gone: 0, idle: 0, swing: { x: 0, v: 0 }, pitch_: { x: 0, v: 0 }, sway: { x: 0, v: 0 }, rise: { x: 0, v: 0 }, eyeK: { x: 0, v: 0 }, blow: 1, prints: [], quiet: 0, old: null, at: null, there: 0, hung: 0, stand: 0 }); },
 
   // ---- the hand
   hand(S, e) {
@@ -149,6 +149,10 @@ export default {
   // the walker: where his feet stand at step U (0 .. 12 down to the lantern, 12 .. 24 back up with it)
   print(i) { const P = this.P, down = i <= STEPS, u = clamp(down ? i/STEPS : 2 - i/STEPS), e = .01, a = along(P, u), b = along(P, clamp(u + (down ? e : -e))), c = along(P, clamp(u - (down ? e : -e))), dx = b[0] - c[0], dz = b[1] - c[1], l = Math.hypot(dx, dz) || 1, s = (i % 2 ? 1 : -1)*.062; return [a[0] + dz/l*s, a[1] - dx/l*s, Math.atan2(-dx, dz)]; },
   walk() { const P = this.P, U = this.U, k = Math.floor(U), f = smooth(.12, .88, U - k), lift = Math.sin(Math.PI*clamp((U - k - .1)/.8))*.075, A = this.print(k), B = this.print(Math.max(0, k - 1)), C = this.print(k + 1), u = clamp(U <= STEPS ? U/STEPS : 2 - U/STEPS), m = along(P, u), g = height(P, ...m), foot = (q) => [q[0], height(P, q[0], q[1]) + .03, q[1]], a = foot(A), b0 = foot(B), c = foot(C), b = [mix(b0[0], c[0], f), mix(b0[1], c[1], f) + lift, mix(b0[2], c[2], f)], bob = Math.abs(Math.sin(Math.PI*(U - k)))*.022; return { m, g, a, b, hip: [m[0], g + .62 + bob, m[1]], neck: [m[0], g + 1.03 + bob, m[1]] }; },
+
+  // the hand beside the flame is held still, from everywhere. The lantern is taken by its light
+  light(S) { const C = this.cam, b = this.old; return this.came > .5 && this.want < 1 && !this.gone && C && b && this.at ? [this.at, onPic(S, C, C[3], [b[0], b[1] + .02, b[2]])] : null; },
+  takes(S, x, y) { return on(S, x, y, this.light(S), 40); },
 
   frame(S, time, dt) {
     const gl = S.gl, R = this.R, P = this.P, a = S.w/S.h, tall = S.tall, H = S.hand, knob = (k, d) => (S.knob ? S.knob(this, k) : d); this.t += dt; this.idle += dt; const t = this.t; if (this.gone) this.gone += dt; const X = this.gone;

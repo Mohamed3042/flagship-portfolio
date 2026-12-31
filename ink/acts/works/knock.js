@@ -113,7 +113,7 @@ export default {
   },
   // the furniture does not move, so every lamp's shadow is taken only once
   shadows(S) { const gl = S.gl, R = this.R, L = new Float32Array(28); this.L.forEach((l, i) => L.set([...l, 1], i*4)); S.onto(R.shade); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.depthFunc(gl.LEQUAL); gl.clear(gl.DEPTH_BUFFER_BIT); for (let i = 0; i < 7; i++) { gl.viewport((i % 4)*512, Math.floor(i/4)*512, 512, 512); S.set(R.cast_, { L, tile: i, go: SAME, sink: 0, flip: 0 }); R["r" + i].draw(); } gl.disable(gl.DEPTH_TEST); },
-  enter() { Object.assign(this, { t: 0, W: [], plan: [[.55, "in", 1.0], [.74, "in", .8]], count: 0, answers: 0, open: 0, leaf: { x: 0, v: 0 }, go: 0, show: 0, shown: false, gone: 0, idle: 0, playing: false, sway: { x: 0, v: 0 }, rise: { x: 0, v: 0 }, from: null, glow: 0, at: 1, seed: 0 }); this.b = new Array(7).fill(0); if (this.R.film?.el) this.R.film.el.currentTime = 0; },
+  enter() { this.E?.still(); Object.assign(this, { t: 0, W: [], plan: [[.55, "in", 1.0], [.74, "in", .8]], count: 0, answers: 0, open: 0, leaf: { x: 0, v: 0 }, go: 0, show: 0, shown: false, gone: 0, idle: 0, playing: false, sway: { x: 0, v: 0 }, rise: { x: 0, v: 0 }, from: null, glow: 0, at: 1, seed: 0, shut: 0, down_: null }); this.b = new Array(7).fill(0); if (this.R.film?.el) { this.R.film.stop(); this.R.film.el.currentTime = 0; } },
 
   // ---- the hand
   hand(S, e) {
@@ -123,6 +123,9 @@ export default {
   },
   speed() { return 2.7*(this.S.knob ? this.S.knob(this, "speed") : 1); },
   wave(x, y, v) { this.W.push([x, y, 0, v, this.t]); if (this.W.length > 8) this.W.shift(); },
+
+  // a tap and a hold reach it from everywhere: it needs no stroke, so every flick leads on
+  takes: () => false,
 
   frame(S, time, dt) {
     const gl = S.gl, R = this.R, P = this.P, a = S.w/S.h, tall = S.tall, H = S.hand, knob = (k, d) => (S.knob ? S.knob(this, k) : d); this.t += dt; this.idle += dt; const t = this.t; if (this.gone) this.gone += dt; const X = this.gone, D = this.doorAt(P), door = [D[0], D[1] + .28], c = this.speed();

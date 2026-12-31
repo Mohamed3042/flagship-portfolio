@@ -158,7 +158,8 @@ const act = {
     const A = S.w/S.h, tall = A < 1, h = tall ? 400 : 256, gh = tall ? Math.min(S.h/2, 860) : Math.min(S.h*.85, 1000); for (const x of ["A", "O", "F1", "F2", "H", "G"]) this[x] && this[x].free();
     this.A = S.pair(h*A, h); this.O = S.target(gh*A, gh); this.F1 = S.target(h*A, h, { fmt: "rg16f" }); this.F2 = S.target(h*A, h, { fmt: "rg16f" }); this.H = S.target(gh*A, gh); this.G = S.target(gh*A, gh); this.place(S);
   },
-  enter(S) { this.t = 0; this.out = 0; this.owe = 0; this.chosen = -1; this.look = -1; this.star = -1; this.since = 0; this.round = 0; this.tight = 0; this.hub = -1; this.half = []; this.rip = null; this.spot = null; this.idle = 9; this.press = 0; for (const t of this.things) Object.assign(t, { seen: 0, ox: 0, oy: 0, vx: 0, vy: 0, big: 1, vb: 0, push: 0, vp: 0, thin: 0, lit: 0 }); this.calm = [0, 0, .1, 0]; },
+  enter(S) { if (this.A) { const gl = S.gl; gl.clearColor(0, 0, 0, 0); for (const c of [this.A.read, this.A.write]) { S.onto(c); gl.clear(gl.COLOR_BUFFER_BIT); } }   // the cloth lies flat again, whatever stood in it
+    this.from = null; this.was = this.told = -2; this.byList = false; if (this.bed) { const [ax, g, , , deep] = this.bed, t = ax.currentTime; g.gain.setTargetAtTime(.10, t, .3); deep.gain.setTargetAtTime(.06, t, .3); } this.t = 0; this.out = 0; this.owe = 0; this.chosen = -1; this.look = -1; this.star = -1; this.since = 0; this.round = 0; this.tight = 0; this.hub = -1; this.half = []; this.rip = null; this.spot = null; this.idle = 9; this.press = 0; for (const t of this.things) Object.assign(t, { seen: 0, ox: 0, oy: 0, vx: 0, vy: 0, big: 1, vb: 0, push: 0, vp: 0, thin: 0, lit: 0 }); this.calm = [0, 0, .1, 0]; },
 
   at(S, x, y) { return [(x - .5)*S.w/S.h, .5 - y]; },
   hit(S, x, y) { const [X, Y] = this.at(S, x, y); if (this.chosen >= 0 && this.spot && Math.hypot(X - this.spot[0], Y - this.spot[1]) < .035) return this.chosen;      // it moved to the middle, the finger did not: pressing again in the same place still means this one
@@ -177,6 +178,9 @@ const act = {
       else if ((this.chosen < 0 || this.chosen !== this.was) && this.from && Math.hypot((e.x - this.from[0])*S.w/S.h, e.y - this.from[1]) > .12) { const i = this.under(S, e.x, e.y); if (i >= 0 && i !== this.chosen) { this.pick(S, i); this.was = -2; this.from = [e.x, e.y]; this.spot = this.at(S, e.x, e.y); } } }      // a finger that wanders takes the big one along
     if (e.type === "up") { if (this.chosen >= 0 && this.chosen === this.was) this.tear(S); this.from = null; if (e.event && e.event.pointerType !== "mouse") this.look = -1; }
   },
+
+  // a tap and a hold reach it from everywhere: it needs no stroke, so every flick leads on
+  takes: () => false,
 
   frame(S, time, dt) {
     const L = this.things, A = S.w/S.h, H = S.hand; this.t += dt; if (this.out) this.out += dt; this.idle += dt;

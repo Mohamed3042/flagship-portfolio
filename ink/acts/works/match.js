@@ -1,6 +1,6 @@
 // Act 4, the film One More. The ink has dried like the side of a matchbox. Strike across it, fast: it burns a hole into the black and the film is behind it.
 // Strike = the match moves fast enough for long enough (rubbing makes heat, heat leaks away). Slow: scratches, a few sparks, a thread of smoke. The flame lights the crust, the crust smoulders, the wind of the hand feeds it.
-import { REST, look, between, project, floor, mix, clamp, smooth, page, filmUrl, dice, blend, within, free } from "./tools-c.js";
+import { REST, look, between, project, floor, mix, clamp, smooth, page, filmUrl, dice, blend, within, free, free_, still } from "./tools-c.js";
 import { seaHand } from "./rest.js";
 import { createSmoke } from "./smoke-c.js";
 import * as G from "./match-c.js";
@@ -43,7 +43,7 @@ export default {
   },
   blank(S) { const R = this.R, gl = S.gl; gl.clearColor(1, 0, 0, 1); for (const t of [R.burn.read, R.burn.write]) { S.onto(t); gl.clear(gl.COLOR_BUFFER_BIT); } gl.clearColor(0, 0, 0, 0); for (const t of [R.marks.read, R.marks.write]) { S.onto(t); gl.clear(gl.COLOR_BUFFER_BIT); } },   // whole paper, no stroke on it
   reset() { Object.assign(this, { t: 0, luck: dice(7), head: null, vel: [0, 0], path: [], heat: 0, tries: 0, state: "dry", lit: 0, age: 0, flash: 0, burned: 0, open: 0, wind: [0, 0, 0, 0], sparks: [], idle: 0, auto: null, gone: 0, end: 0, on: 0, loud: false, letGo: false, falling: 0, out: 0, eaten: 0, warm: 0, peak: 0, moving: 0, pts: null, root: null, rims: null, map: null, trail: [], bend: [0, 0], stroke: 0, touch: false, seed: 1, air: .5, smell: 0, ash: 0, run: 0, runT: 0, pressed: 0, hot: 0, jumps: 0, told: false }); this.R.smoke && this.R.smoke.clear(); },
-  enter(S) { this.drop(S); this.blank(S); Object.assign(this, { asked: -1, known: false, rest: null, away: null, lead: null, hotMarks: 0, fire: null, from: null, tap: false, press: 0, jump: 0, way: 0, speed: 0, relight: 0, holes: 0, move: seaHand() }); this.reset(); },   // nothing of the visit before
+  enter(S) { const E = this.ears; if (E) still(E.ctx, E.rub.g, E.low.g, E.fire.g, E.hiss.g); this.drop(S); this.blank(S); Object.assign(this, { asked: -1, known: false, rest: null, away: null, lead: null, hotMarks: 0, fire: null, from: null, tap: false, press: 0, jump: 0, way: 0, speed: 0, relight: 0, holes: 0, move: seaHand() }); this.reset(); this.R.film.loud(false); this.R.film.stop(); },   // nothing of the visit before, not its sound either
   size(S) { const was = this.state; this.shape(S); if (was !== "dry") { this.relight = 1; } },
 
   // where the head of the match wants to be (q). A finger holds the match below the head, a mouse points with the head
@@ -80,6 +80,9 @@ export default {
   light() { this.state = "lit"; this.lit = 1; this.age = 0; this.flash = 1; this.fire = [...this.head]; for (let i = 0; i < 90; i++) { const a = this.luck()*6.28, v = .5 + this.luck()*3.4; this.spark(this.head, [Math.cos(a)*.8 + this.lead[0]*.9, Math.sin(a)*.8 + .25], v*.8, .7 + this.luck()*.5, true); } this.R.film.play(); },
   spark(at, way, speed, heat, free_) { if (this.sparks.length >= SPARKS) this.sparks.shift(); const r = this.luck, a = (r() - .5)*(free_ ? .5 : 1.3), c = Math.cos(a), s = Math.sin(a), v = (.25 + r()*.9)*Math.min(2.4, .35 + speed*.55)*(this.far || 1); this.sparks.push({ x: at[0], y: at[1], px: at[0], py: at[1], vx: (way[0]*c - way[1]*s)*v, vy: (way[0]*s + way[1]*c)*v + .12*r(), life: .12 + r()*r()*.6, age: 0, heat, size: .0009 + r()*.0014 }); },
   mark(S, seg, how) { const R = this.R, gl = S.gl; S.onto(R.marks.read); blend(gl, "max"); S.set(R.markP, { dom: this.dom, seg, how }); gl.drawArrays(gl.TRIANGLES, 0, 3); blend(gl); this.hotMarks = 1; },
+
+  // the ground is the box: one strike, anywhere on it
+  takes(S, x, y) { return this.state === "dry" && !free_(x, y); },
 
   frame(S, time, dt) {
     const R = this.R, gl = S.gl, a = S.w/S.h, luck = this.luck; dt = Math.min(dt, .05); if (this.end) { this.end = Math.min(1, this.end + dt/1.4); this.lit = Math.max(0, this.lit - dt*5); } const tip = smooth(.10, 1.9, this.t)*(1 - smooth(.05, 1, this.end)); this.cam = between(REST, this.view, tip); this.step(S, dt); const cam = this.cam, view = { eye: cam.eye, fwd: cam.fwd, up: cam.up }, H = this.head;

@@ -4,7 +4,7 @@
 import { ROOM, QUAD } from "../stage.js";
 import { SEA, seaHand } from "./rest.js";
 import { createLens, programs } from "./lens-a.js";
-import { mix, clamp, smooth, dice, ears, REST, look, between, floor, project } from "./tools-c.js";
+import { mix, clamp, smooth, dice, ears, REST, look, between, floor, project, on } from "./tools-c.js";
 
 const N = 24, LOST = N - 1, READ = 1.6;   // READ: "One is missing." stands a good second before anybody can find it, also when the hand is on the hill already
 // sc: length of a body; cam: eye and pitch; gate: x, z, half its width; hill: x, z, how wide, how high; hide: where the last one stands; way: how it comes round; field: where the drops lie; pen: where they stand when they are counted; sum: the middle of the light number and its height
@@ -110,7 +110,7 @@ export default {
   },
   mound(S) { const gl = S.gl, R = this.R, A = 72, r = 40, v = [], x = []; for (let j = 0; j <= r; j++) for (let i = 0; i <= A; i++) v.push(i/A*6.283185, j/r); for (let j = 0; j < r; j++) for (let i = 0; i < A; i++) { const p = j*(A + 1) + i, q = p + A + 1; x.push(p, p + 1, q, q, p + 1, q + 1); } const vao = gl.createVertexArray(), B = [0, 1].map(() => gl.createBuffer()); gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, B[0]); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, B[1]); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(x), gl.STATIC_DRAW); gl.bindVertexArray(R.none.vao); R.mound = { vao, n: x.length, free() { gl.deleteVertexArray(vao); B.forEach((b) => gl.deleteBuffer(b)); } }; },
 
-  enter() {
+  enter() { this.E?.still();
     const P = this.set, rnd = this.rnd = dice(31), [x0, x1, z0, z1] = P.field, L = []; for (let i = 0; i < N - 1; i++) { let best = null, far = -1; for (let k = 0; k < 24; k++) { const c = [mix(x0, x1, rnd()), mix(z0, z1, rnd())], d = L.reduce((m, b) => Math.min(m, Math.hypot(b.x - c[0], b.z - c[1])), 9); if (d > far) { far = d; best = c; } } L.push(this.one(best[0], best[1], rnd()*6.28)); }
     L.push(Object.assign(this.one(P.hide[0], P.hide[1], 2.6), { lost: true })); this.L = L;
     const [a, b, c, d] = P.pen, s = P.sc*.74, spots = []; for (let z = d; z > c; z -= s*1.25) for (let x = a + ((spots.length % 2) ? s*.5 : 0); x < b; x += s*1.05) spots.push([x + (rnd() - .5)*s*.4, z + (rnd() - .5)*s*.4]); const gx = P.gate[0]; this.spots = spots.sort((p, q) => (q[1] - Math.abs(q[0] - gx)*.55) - (p[1] - Math.abs(p[0] - gx)*.55)).slice(0, N); while (this.spots.length < N) this.spots.push([mix(a, b, rnd()), mix(c, d, rnd())]);
@@ -122,15 +122,15 @@ export default {
   at(x, y) { const S = this.S; return this.cam ? floor(this.cam, (x - .5)*S.w/S.h, .5 - y) : null; },
   hand(S, e) {
     if (this.gone) return; if (e.type !== "move" || S.hand.down) { this.idle = 0; this.hint = 0; } const key = !!e.key;
-    if (e.type === "down") { if (this.full) { this.tap = { x: e.x, y: e.y, t: this.t }; return; } if (key) { this.key = 1; return; } const p = this.at(e.x, e.y); this.dog = p && { x: p[0], z: p[1], on: true }; }
+    if (e.type === "down") { this.lifted = false; if (this.full) { this.tap = { x: e.x, y: e.y, t: this.t }; return; } if (key) { this.key = 1; return; } const p = this.at(e.x, e.y); this.dog = p && { x: p[0], z: p[1], on: true }; }
     else if (e.type === "move") { const p = this.at(e.x, e.y); if (p) this.dog = { x: p[0], z: p[1], on: S.hand.down }; }
-    else if (e.type === "up") { const D = this.tap; this.tap = null; this.key = 0; if (this.full && D && this.t - this.full > 1.2 && this.t - D.t < .4 && Math.hypot(e.x - D.x, e.y - D.y) < .03 && S.go && !key) return S.go(this.href); if (this.dog) this.dog.on = false; if (e.event?.pointerType === "touch") this.dog = null; }
+    else if (e.type === "up") { const D = this.tap; this.tap = null; this.key = 0; if (this.full && D && this.t - this.full > 1.2 && this.t - D.t < .4 && Math.hypot(e.x - D.x, e.y - D.y) < .03 && S.go && !key) return S.go(this.href); if (this.dog) this.dog.on = false; if (e.event?.pointerType === "touch") this.lifted = true; }
   },
 
   // ---- the flock: away from the hand, together, not on each other's feet, and where one goes the others follow
   flock(dt) {
     const P = this.set, L = this.L, sc = P.sc, [gx, gz, gw] = P.gate, shy = this.shy, out = L.filter((b) => !b.in && !b.lost), t = this.t; let cx = 0, cz = 0; for (const b of out) { cx += b.x/out.length; cz += b.z/out.length; }
-    let dog = this.dog && { x: this.dog.x, z: this.dog.z, r: (this.dog.on ? 1.05 : .62)*Math.sqrt(sc/.315)*shy, p: this.dog.on ? 5.6 : 2.8 };
+    let dog = this.dog && { x: this.dog.x, z: this.dog.z, r: (this.dog.on ? 1.05 : .62)*Math.sqrt(sc/.315)*shy, p: this.dog.on ? 5.6 : 2.8 }; if (this.lifted) { this.dog = null; this.lifted = false; }   // a finger that is gone frightens nobody; the shortest tap was still seen once
     if (this.key) { if (this.miss && !this.found) { if (t - this.miss > READ) this.find(); } else if (out.length) { const dx = gx - cx, dz = gz - cz, d = Math.hypot(dx, dz) || 1; dog = { x: cx - dx/d*.42, z: cz - dz/d*.42, r: 1.2, p: 5 }; for (const b of out) b.fear = Math.max(b.fear, .8); } }
     if (this.miss && !this.found && dog && this.t - this.miss > READ && (this.nearPic(P.hide) < .17 || Math.min(Math.hypot(dog.x - P.hide[0], dog.z - P.hide[1]), Math.hypot(dog.x - P.hill[0], dog.z - P.hill[1])) < P.hill[2]*2.1)) this.find();
     const share = this.count/(N - 1);
@@ -164,6 +164,11 @@ export default {
   nearPic(p) { const S = this.S, H = S.hand, q = project(this.cam, [p[0], .12, p[1]]); return Math.hypot((H.x - .5)*S.w/S.h - q[0], .5 - H.y - q[1]); },
   pass(b) { b.in = true; b.t0 = this.t; b.fear = .5; b.path = null; b.spot = this.spots[this.count]; b.num = ++this.count; for (const c of this.L) if (!c.in && !c.lost) c.fear = Math.max(c.fear, .30 + .35*this.count/N); b.fresh = 1; this.flash = 1; this.tock(b.num); },
   find() { if (this.found) return; this.found = this.t; const b = this.L[LOST]; b.fear = 1; b.path = this.set.way.map((p) => [...p]); b.path.push([this.set.gate[0], this.set.gate[1] - .22]); this.ring(1); },
+
+  // the sheep that are still out, and room behind them for the finger that drives them. Then the hill
+  seat(p, h = .10) { const S = this.S, q = project(this.cam, [p[0], h, p[1]]); return [.5 + q[0]/(S.w/S.h), .5 - q[1]]; },
+  hill() { const P = this.set; return this.miss && !this.found && !this.gone && this.cam ? [this.seat(P.hill, .12), this.seat(P.hide, .12)] : null; },
+  takes(S, x, y) { if (this.full || this.gone || !this.cam) return false; const h = this.hill(), low = 76/S.canvas.clientHeight; if (h) return on(S, x, y, h, 44); return this.L.some((b) => { if (b.in || b.lost && !this.found) return false; const q = this.seat([b.x, b.z]); return on(S, x, y, [q, [q[0], q[1] + low]], S.tall ? 30 : 40); }); },
 
   frame(S, time, dt) {
     const gl = S.gl, R = this.R, P = this.set, knob = (k, d) => (S.knob ? S.knob(this, k) : d); this.t += dt; const t = this.t; this.idle += dt; if (this.gone) this.gone += dt; const G = this.gone, L = this.L; this.shy = knob("shy", 1);

@@ -5,7 +5,7 @@ import { ROOM } from "../stage.js";
 import { SEA, seaHand } from "./rest.js";
 import { createLens, programs } from "./lens-a.js";
 import { spring } from "./solid-a.js";
-import { mix, clamp, smooth, ears } from "./tools-c.js";
+import { mix, clamp, smooth, ears, onPic, on } from "./tools-c.js";
 
 const N = 9;
 const SET = {
@@ -66,7 +66,7 @@ export default {
     const all = await programs(S, { main: [FS, undefined, [(p) => S.pass(p, R.low, { n: 1, flip: 1 }), (p) => { this.lens.begin(true); S.set(p, { n: 1 }); S.gl.drawArrays(S.gl.TRIANGLES, 0, 3); }]], ...this.lens.list() }, "one"); this.lens.take(all); R.main = all.main; this.enter(S);
   },
   mirror(S) { this.R.low && this.R.low.free(); this.R.low = S.target(S.w/2, S.h/2, { mips: true }); },
-  enter(S) {
+  enter(S) { this.E?.still();
     const P = this.P = SET[(S || this.S).tall ? "tall" : "wide"]; Object.assign(this, { t: 0, hold: 0, pull: 0, core: null, auto: 0, together: 0, turn: { x: 0, v: 0 }, want: 0, drag: null, opened: 0, gone: 0, idle: 0, joined: 0, rings: [], ringT: 0, sway: { x: 0, v: 0 }, rise: { x: 0, v: 0 }, flash: 0, near: { x: 0, v: 0 }, far: { x: 0, v: 0 }, at: [...P.at] });
     this.B = P.drops.map(([x, z, r], i) => ({ i, x, z, vx: 0, vz: 0, m: r*r*r, m0: r*r*r, a: 0, b: 0, va: 0, vb: 0, h: 0, vh: 0, up: 0, vu: 0, into: null, luck: (i*.618 + .31) % 1, born: .06 + .075*((i*4) % N) }));
     this.L = this.B.map((b, i) => ({ own: b, x: b.x, y: 0, z: b.z, vx: 0, vy: 0, vz: 0, on: 0, ph: i*2.399 }));
@@ -115,6 +115,10 @@ export default {
     if (small.into || big.into) return; small.into = big; small.mj = small.m; this.joined++; const dx = small.x - big.x, dz = small.z - big.z, l2 = dx*dx + dz*dz + 1e-6, s = 1.6*Math.cbrt(small.m/big.m); big.va += (dx*dx - dz*dz)/l2*s*2.4; big.vb += 2*dx*dz/l2*s*2.4; big.vh -= s*1.6; if (small === this.core) this.core = big;
     this.flash = 1; this.ring(big.x + dx*.5, big.z + dz*.5, .15); this.D[(this.joined*4 + 3) % N].go = 0; const k = [0, 2, 4, 7, 9, 12, 14, 16, 19][Math.min(8, this.joined - 1)], hz = 293.7*Math.pow(2, k/12); this.tone(hz, .17, .9); this.tone(hz*2.01, .06, .5); this.tone(hz*.25, .12, .35); this.drip(hz);
   },
+
+  // holding gathers the drops from everywhere. The key is turned where it lies
+  key(S) { const G = this.big, C = this.cam; if (!(this.together > .7) || this.opened || this.gone || !G?.b || !C) return null; const y = this.high(G.b); return [-.575, .58].map((x) => onPic(S, C, C[3], [G.b.x + x*G.R, y, G.b.z])); },
+  takes(S, x, y) { const l = this.key(S); return !!l && on(S, x, y, l, 26 + (l[1][0] - l[0][0])*.18*S.canvas.clientWidth); },
 
   frame(S, time, dt) {
     const gl = S.gl, R = this.R, P = this.P, a = S.w/S.h, tall = S.tall, h = S.hand, knob = (k, d) => (S.knob ? S.knob(this, k) : d); this.t += dt; this.idle += dt; const t = this.t; if (this.gone) this.gone += dt; const X = this.gone;

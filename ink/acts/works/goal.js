@@ -6,7 +6,7 @@ import { ROOM } from "../stage.js";
 import { SEA, seaHand } from "./rest.js";
 import { createLens, programs, pictures } from "./lens-a.js";
 import { spring, tube, turn, box, curve, mesh, unit } from "./solid-a.js";
-import { filmUrl, mix, clamp, smooth, ears } from "./tools-c.js";
+import { filmUrl, mix, clamp, smooth, ears, on } from "./tools-c.js";
 
 const LOOP = new URL("../pictures/goal-film.mp4", import.meta.url).href;   // two moments of the film without letters
 const TURNS = [1, 18, 37, 59], FOOT = .56, BALL = .105, TIP = .088, SIDE = -.080, AWAY = .10;        // how far each wheel of the number rolls: 1, 8, 7, 9; how long a man is below the rod
@@ -70,7 +70,8 @@ function man(M, x, s, mat, far, part) {
 export default {
   id: "goal", work: "orbit-match", gesture: { en: "flick a shot", ar: "سدّد الكرة" }, get href() { return filmUrl("orbit-match"); },
   words: { en: ["Orbit Match", "A match about jobs. Every number is true."], ar: ["ماتش أوربت", "مباراة عن الوظائف، وكل رقم فيها حقيقي."] },
-  steps: { en: ["Flick up, and shoot.", "Shoot once more."], ar: ["اسحب بسرعة إلى أعلى وسدّد.", "سدّد مرة أخرى."] },
+  low: 26,   // the ball lies right above the words: so many px down into them a thumb is still the act's (shell.js, begun)
+  steps: { en: ["Flick the ball up.", "Shoot once more."], ar: ["اسحب الكرة بسرعة إلى أعلى.", "سدّد مرة أخرى."] },
   open: { en: "Watch the film · 1:07", ar: "شاهد الفيلم · 1:07" },
   knobs: { spin: { en: "How freely the rod spins", ar: "سهولة دوران العمود", min: .3, max: 3, step: .1, is: 1 }, wet: { en: "How wet the field is", ar: "بلل الملعب", min: 0, max: 1.6, step: .1, is: 1 }, mist: { en: "How much light hangs in the air", ar: "الضوء العالق في الهواء", min: 0, max: 2.5, step: .1, is: 1 } },
   get demo() { const P = SET[innerHeight > innerWidth ? "tall" : "wide"], [x, y] = this.spot(P, innerWidth/innerHeight, 0, .42, P.rod[0]), one = (t) => [[t, x, y, "down"], [t + .24, x, y + .06, "move"], [t + .35, x, y - .30, "move"], [t + .38, x, y - .30, "up"]]; return [...one(1.9), ...one(5.7), [12, .5, .5, "move"]]; }, still: 3.95,
@@ -96,7 +97,7 @@ export default {
     put("ball", (M) => turn(M, Array.from({ length: 19 }, (_, i) => { const a = i/18*Math.PI; return [Math.sin(a), Math.cos(a)]; }), 30, 7, 0));
     this.z0 = P.rod[0] + TIP + BALL + AWAY;
   },
-  enter() { Object.assign(this, { t: 0, A: 0, W: 0, slide: { x: 0, v: 0 }, ball: { p: [1.3, BALL, 1.2], v: [0, 0, 0], mode: "in", t: -.30 }, turn_: [1, 0, 0, 0, 1, 0, 0, 0, 1], goals: 0, kicks: 0, net: { x: 0, v: 0 }, hit: [0, .5], rollT: 0, hot: .0, grab: null, auto: 0, go: 0, show: 0, shown: false, playing: false, gone: 0, idle: 0, fans: ROWS.map(() => ({ a: 0, w: 0 })), plan: [], from: null, sway: { x: 0, v: 0 }, rise: { x: 0, v: 0 }, said: 0, tick: 0, lampOn: [0, 0], seed: 0, slotZ: null, clunk: 0 }); if (this.R.film?.el) this.R.film.el.currentTime = 0; },
+  enter() { this.E?.still(); Object.assign(this, { t: 0, A: 0, W: 0, slide: { x: 0, v: 0 }, ball: { p: [1.3, BALL, 1.2], v: [0, 0, 0], mode: "in", t: -.30 }, turn_: [1, 0, 0, 0, 1, 0, 0, 0, 1], goals: 0, kicks: 0, net: { x: 0, v: 0 }, hit: [0, .5], rollT: 0, hot: .0, grab: null, auto: 0, go: 0, show: 0, shown: false, playing: false, gone: 0, idle: 0, fans: ROWS.map(() => ({ a: 0, w: 0 })), plan: [], from: null, sway: { x: 0, v: 0 }, rise: { x: 0, v: 0 }, said: 0, tick: 0, lampOn: [0, 0], seed: 0, slotZ: null, clunk: 0, down_: null }); if (this.R.film?.el) { this.R.film.stop(); this.R.film.el.currentTime = 0; } },
 
   // ---- the hand
   hand(S, e) {
@@ -113,6 +114,10 @@ export default {
   goal() { this.goals++; this.swish(); const n = this.goals; this.fans.forEach((f, i) => this.plan.push([this.t + .10 + .07*i, "spin", i])); if (n === 1) { this.plan.push([this.t + .16, "roll"], [this.t + 1.15, "said"]); this.S.step?.(1); } else if (n === 2) { this.plan.push([this.t + .62, "go"]); this.S.step?.(null); this.S.say?.(null); } },
   // the ball turns as it goes: around the axis across its way, one radius a radian
   rollBall(dx, dz, k = 1) { const l = Math.hypot(dx, dz); if (l < 1e-6) return; const a = l/BALL*k, x = dz/l, z = -dx/l, c = Math.cos(a), s = Math.sin(a), q = 1 - c, m = [c + x*x*q, z*s, x*z*q, -z*s, c, x*s, x*z*q, -x*s, c + z*z*q], o = this.turn_, r = new Array(9); for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) r[i*3 + j] = m[j]*o[i*3] + m[3 + j]*o[i*3 + 1] + m[6 + j]*o[i*3 + 2]; this.turn_ = r; },
+
+  // the man who shoots, the ball before his feet, and a thumb's room under it
+  foot(S) { if (this.goals > 1 || this.go || this.gone || !this.cam) return null; const P = this.P, a = S.w/S.h, see = (x, y, z) => this.spot(P, a, x, y, z, this.cam); return [see(SIDE, BALL, this.z0), see(SIDE*.5, P.rod[1] + .16, P.rod[0])]; },
+  takes(S, x, y) { const l = this.foot(S); if (!l) return false; const b = l[0]; return on(S, x, y, [[b[0], b[1] + 44/S.canvas.clientHeight], ...l], S.tall ? 46 : 60); },
 
   frame(S, time, dt) {
     const gl = S.gl, R = this.R, P = this.P, a = S.w/S.h, tall = S.tall, H = S.hand, knob = (k, d) => (S.knob ? S.knob(this, k) : d), [gz, gw, gh, gd] = P.goal, [wz, wy, ww, wh] = P.wall, B = this.ball; this.t += dt; this.idle += dt; const t = this.t; if (this.gone) this.gone += dt; const X = this.gone;
@@ -140,7 +145,7 @@ export default {
     // ---- leaving: a hole opens under the ball
     if (X && this.slotZ === null) { if (B.mode !== "wait" && B.mode !== "roll") { B.p = [SIDE, BALL, this.z0]; } B.mode = "slot"; this.slotZ = B.p[2]; } if (B.mode === "slot") { B.p[1] = BALL - 5.5*Math.max(0, X - .22)**2; if (B.p[1] < -.24 && !this.clunk) { this.clunk = 1; this.thud(1, 1); } } const slot = [SIDE, this.slotZ ?? this.z0, X ? .145*smooth(.06, .20, X)*(1 - smooth(.60, .74, X)) : 0];
     // ---- the eye
-    const come = smooth(0, 1.05, t), back = smooth(.48, 1.32, X), par = come*(1 - back)*(1 - .8*smooth(0, 1, this.go)); spring(this.sway, (H.x - .5)*par, 9, 6, dt); spring(this.rise, (H.y - .5)*par, 9, 6, dt); let C = [...P.cam]; C[0] += this.sway.x*(tall ? .26 : .55); C[1] -= this.rise.x*.16; C[2] += .10*smooth(0, 10, t);
+    const come = smooth(0, 1.05, t), back = smooth(.48, 1.32, X), par = come*(1 - back)*(1 - .8*smooth(0, 1, this.go)); spring(this.sway, (H.x - .5)*par, 9, 6, dt); spring(this.rise, (H.y - .5)*par, 9, 6, dt); let C = [...P.cam]; C[3] += .95*Math.max(0, 1 - innerHeight/S.canvas.clientHeight); /* an iPhone's bar hides the foot of the picture: the ball stays above the words */ C[0] += this.sway.x*(tall ? .26 : .55); C[1] -= this.rise.x*.16; C[2] += .10*smooth(0, 10, t);
     if (this.go) { this.from ||= [...C]; const k = smooth(0, 2.35, this.go)*(1 - smooth(.05, .8, X)), z0 = wz - this.from[2], z = wz - Math.exp(mix(Math.log(z0), Math.log(P.fill), k)), e = mix(k, 1 - (wz - z - P.fill)/(z0 - P.fill), .3); C = [mix(this.from[0], 0, smooth(0, .8, e)), mix(this.from[1], wy + wh/2, smooth(0, .75, e)), z, mix(this.from[3], P.up, e)]; } const rest = [0, .85, 0, .30]; C = C.map((v, i) => mix(mix(rest[i], v, come), rest[i], back)); this.cam = C;
     // ---- to the card
     const born = smooth(.02, .92, t), sunk = smooth(.62, 1.32, X), sink = (1 - born)*P.deep + sunk*(P.deep + .1), there = born > .001 && sunk < .999, Ls = new Float32Array(8); P.L.forEach((l, i) => Ls.set([l[0], l[1] - sink, l[2], lamp[i]], i*4)); const hd = this.move(S, t > .3); hd[2] *= 1 - come;

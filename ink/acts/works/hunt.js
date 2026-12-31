@@ -2,6 +2,7 @@
 // The ground is one height map bent towards the eye (near = fine): still dunes + what the body has pushed. The picture is one ray against that map.
 import { ROOM } from "../stage.js";
 import { SEA, seaHand } from "./rest.js";
+import { still } from "./tools-c.js";
 
 // What comes back: words, because the public front page shows no count. A number would stand here like this: { en: ["1234"], ar: ["1234"] }
 const FOUND = { en: ["a job", "that fits you"], ar: ["وظيفة", "تناسبك"] }, LINE = { en: "And nothing is sent without your yes.", ar: "ولا يُرسل شيء إلا بموافقتك." };
@@ -124,9 +125,9 @@ export default {
     const an = gl.getExtension("EXT_texture_filter_anisotropic"); if (an) gl.texParameterf(gl.TEXTURE_2D, an.TEXTURE_MAX_ANISOTROPY_EXT, 4); this.type = { t: tx, free() { gl.deleteTexture(tx); } };
   },
 
-  enter(S) {
+  enter(S) { if (this.ear) still(this.ear.ctx, this.ear.low.g, this.ear.run.g);
     const gl = S.gl; for (let i = 0; i < 2; i++) { gl.bindFramebuffer(gl.FRAMEBUFFER, this.moved.write.f); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); this.moved.swap(); }
-    this.t = 0; this.quiet = 0; this.left = 0; this.lamp = null; this.taken = 0; this.gave = 0; this.heard = 0; this.ember = 0; this.back = 0; this.dig = 0; this.told = false; this.times = 0; this.rest(S, true);
+    this.t = 0; this.quiet = 0; this.left = 0; this.lamp = null; this.taken = 0; this.gave = 0; this.heard = 0; this.ember = 0; this.back = 0; this.dig = 0; this.told = false; this.times = 0; this.touched = this.fill = false; this.thump = this.top = 0; this.near = 2.7; this.rest(S, true);
   },
   // somewhere far out it goes its own way; nobody sees more than a low back
   rest(S, first) { const w = S.tall ? 1 : 2.2, s = Math.random() < .5 || first ? -1 : 1; if (first || !this.head) { this.head = { x: s*(S.tall ? 1.6 : 4.2), z: S.tall ? 6.0 : 6.2, a: s < 0 ? 1.45 : -1.45, v: .75 }; this.trail = Array.from({ length: LINKS }, (_, i) => ({ x: this.head.x - Math.sin(this.head.a)*i*GAP, z: this.head.z - Math.cos(this.head.a)*i*GAP, up: 0 })); this.gone = 0; } this.big = .35; this.swell = 0; this.phase = 0; this.wide = w; },
@@ -138,6 +139,9 @@ export default {
     if (e.type === "down" || (e.type === "move" && S.hand.down && this.lamp && !this.lamp.sunk)) { let y = e.y; const p = this.floor(S, e.x, y) || this.floor(S, e.x, .5); if (!p) return; const zz = clamp(p[1], 1.45, S.tall ? 3.9 : 4.0), X = clamp(p[0]*zz/p[1], -(zz*(S.tall ? .22 : .68)), zz*(S.tall ? .22 : .68)); this.quiet = 0; this.touched = true;
       if (e.type === "down" && (!this.lamp || this.lamp.sunk)) { this.lamp = { x: X, z: zz, tx: X, tz: zz, y: .16, v: 0, on: 0, sunk: 0 }; this.taken = 0; this.gave = 0; this.heard = 0; this.fill = true; this.times++; this.t = Math.max(this.t, 2.2); if (!this.told) S.step?.(1); } else { this.lamp.tx = X; this.lamp.tz = zz; } }
   },
+
+  // a tap and a hold reach it from everywhere: it needs no stroke, so every flick leads on
+  takes: () => false,
 
   frame(S, time, dt) {
     if (this.was !== S.tall) { this.make(S); this.enter(S); } this.t += dt; this.quiet += dt; if (this.left) this.left = Math.min(1, this.left + dt/1.9);

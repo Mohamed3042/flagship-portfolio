@@ -106,6 +106,7 @@ export default {
     return c.sort((p, q) => p.y - q.y);      // near ones first: what they hide is never computed
   },
   enter(S) {
+    this.au?.bus?.disconnect(); this.hush(); this.mouth?.remove(); this.mouth = null;   // the visit before may have been left in the middle of a word
     Object.assign(this, { move: seaHand(), on: false, t0: 0, cam: 0, camV: 0, C: [0, 2.2], cv: 0, eye: [0, .85, 0], from: 0, voice: 0, seen: 0, V: { ...VOICES[0] }, ring: [9, 0], drop: null, said: -1, slid: false, x0: .5, hint: 0, held: false, gone: false, heard: false, tall: S.tall }); this.cells.forEach((c) => { c.h = c.v = 0; });
   },
 
@@ -119,6 +120,9 @@ export default {
     else if (e.type === "key" && (e.key === "ArrowLeft" || e.key === "ArrowRight") && this.on) { this.slid = true; this.from = Math.round(this.goal) + (e.key === "ArrowRight" ? 1 : -1); this.goal = this.from; this.x0 = S.hand.x; }
   },
   loud(k, band, t) { const T = this.table[k*3 + band], x = t*60; if (x < 0 || x >= T.length - 1) return 0; const i = x | 0; return lerp(T[i], T[i + 1], x - i); },
+
+  // a tap and a hold reach it from everywhere: it needs no stroke, so every flick leads on
+  takes: () => false,
 
   frame(S, time, dt) {
     const gl = S.gl, V = this.V, R = S.tall ? .60 : 1.32; this.wideR = R;

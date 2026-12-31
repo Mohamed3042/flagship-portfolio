@@ -4,7 +4,7 @@
 import { ROOM, QUAD } from "../stage.js";
 import { SEA, seaHand } from "./rest.js";
 import { createLens, programs, pictures, breathe } from "./lens-a.js";
-import { mix, clamp, smooth, page, dice, ears } from "./tools-c.js";
+import { mix, clamp, smooth, page, dice, ears, onPic, on } from "./tools-c.js";
 import { curve, mesh, box, spring } from "./solid-a.js";
 
 const W = .5, FOC = 1.15, HEADS = 5, RECT = [-.64, -.98, .64, .94], GW = 160, GH = 240, HOLD = [.545, -.185], LIPS = [.405, -.262], F = (x) => x.toFixed(4);      // W: chin to crown in metres. RECT: the piece of a head that is drawn, the ear hole at 0,0, one = chin to crown. HOLD: where the whisper hangs
@@ -127,8 +127,8 @@ export default {
     else { const e = [0, .339, 0], p = .026; let qx = -.60, dz = .917; for (let i = 0; i < HEADS; i++) { H.push([put(e, p, qx, 0, dz)[0], .45 - .029*i, dz]); qx += .52*W*FOC/.95/dz; dz *= 1.22; } this.view = H.map((_, i) => ({ eye: [e[0] + .045*i, e[1], e[2] + .035*i], p })); this.last = { eye: [1.62, .30, .45], p: -.158 }; this.site = [this.last.eye[0] + .10*(BACKZ - .45)/FOC, BACKZ]; }
     this.H_ = H;
   },
-  enter(S) {
-    this.row(S); const r = dice(21); Object.assign(this, { t: 0, gone: 0, idle: 0, k: 0, mode: "wait", mt: 0, s: { x: 0, v: 0 }, drag: null, auto: false, jaw: Array(HEADS).fill(0), lean: Array.from({ length: HEADS }, () => ({ x: 0, v: 0 })), glide: { x: 0, v: 0 }, up: 0, said: 0, end: 0, show: 0, playing: false, rings: [], ringAt: 0, told: -1, eager: false, pull: 0, rolls: null, ears_: null, spot: [0, .4, 1], power: 0, inner: null, thud: 0, shake: { x: 0, v: 0 }, rnd: dice(5) });
+  enter(S) { this.E?.still();
+    this.row(S); const r = dice(21); Object.assign(this, { t: 0, gone: 0, idle: 0, k: 0, mode: "wait", mt: 0, s: { x: 0, v: 0 }, drag: null, auto: false, jaw: Array(HEADS).fill(0), lean: Array.from({ length: HEADS }, () => ({ x: 0, v: 0 })), glide: { x: 0, v: 0 }, up: 0, said: 0, end: 0, show: 0, playing: false, rings: [], ringAt: 0, told: -1, eager: false, pull: 0, rolls: null, ears_: null, spot: [0, .4, 1], power: 0, inner: null, thud: 0, shake: { x: 0, v: 0 }, rnd: dice(5) }); this.R?.film?.stop();
     this.dots = Array.from({ length: this.N }, (_, i) => ({ p: [0, -1, 1], q: [0, -1, 1], v: [0, 0, 0], a: 0, r: r(), r2: r(), r3: r(), at: SAID.map((B, k) => { if (!B) { const y = 1 - 2*(i + .5)/this.N, o = Math.sqrt(1 - y*y), g = i*GOLD; return [o*Math.cos(g), y*.8, o*Math.sin(g)]; } return edgeAt(B, i, r); }) }));
   },
   ring(x, z, a, big) { this.rings[this.ringAt++ % 4] = [x, z, 0, a, big ? 1 : 0]; },
@@ -137,10 +137,15 @@ export default {
   // ---- the hand: a stroke along the row pushes the whisper on; a tap does it too
   hand(S, e) {
     if (this.gone) return; this.idle = 0; const key = !!e.key; if (e.type === "down") { this.drag = { x: e.x, y: e.y, s: this.s.x, way: 0 }; if (key) { if (this.mode === "stands") { if (this.mt > 2.4 && S.go) S.go(this.href); } else this.push(S); this.drag = null; } }
-    else if (e.type === "move" && this.drag && S.hand.down) { const D = this.drag, a = S.w/S.h, dx = (e.x - D.x)*a, dy = e.y - D.y; D.way = Math.max(D.way, Math.hypot(dx, dy)); if (this.mode === "held") { D.x0 ??= e.x; this.pull = clamp(((e.x - D.x0)*a - dy*.25)/(S.tall ? .15 : .20) + .12); if (this.pull > .72) this.push(S); } else { D.x0 = undefined; if (this.mode === "born" || this.mode === "inside") { D.b0 ??= e.x; if ((e.x - D.b0)*a > .07) { this.eager = true; D.b0 = undefined; } } } }
+    else if (e.type === "move" && this.drag && S.hand.down) { const D = this.drag, a = S.w/S.h, dx = (e.x - D.x)*a, dy = e.y - D.y; D.way = Math.max(D.way, Math.hypot(dx, dy)); if (this.mode === "held") { D.x0 ??= e.x; const w = this.way(S), wx = w ? (w[1][0] - w[0][0])*a : 0, wy = w ? w[1][1] - w[0][1] : 1; this.pull = clamp(Math.max(((e.x - D.x0)*a - dy*.25)/(S.tall ? .15 : .20), w ? (dx*wx + dy*wy)/(wx*wx + wy*wy)*.9 : 0) + .12);   // along the row, or straight from the whisper down into the ear under it
+      if (this.pull > .72) this.push(S); } else { D.x0 = undefined; if (this.mode === "born" || this.mode === "inside") { D.b0 ??= e.x; if ((e.x - D.b0)*a > .07) { this.eager = true; D.b0 = undefined; } } } }
     else if (e.type === "up") { const D = this.drag; this.drag = null; this.pull = 0; if (key || !D) return; if (D.way < .025) { if (this.mode === "stands") { if (this.mt > 2.4 && S.go) S.go(this.href); } else this.push(S); } }
   },
   push(S) { if (this.mode === "held" && this.mt > .15) { this.auto = true; this.hush_(.5); } else if (this.mode === "held" || this.mode === "born" || this.mode === "inside") this.eager = true; },
+
+  // from the whisper to the next ear
+  way(S) { const e = this.ears_, k = this.k; if (!this.eyeNow || !e || k > HEADS - 2 || !["inside", "born", "held"].includes(this.mode) || this.gone) return null; const see = (p) => onPic(S, this.eyeNow, this.pitch, p); return [see(this.spot), see(e[k + 1])]; },
+  takes(S, x, y) { return on(S, x, y, this.way(S), 32); },
 
   frame(S, time, dt) {
     const gl = S.gl, R = this.R, tall = S.tall, a = S.w/S.h, H = S.hand, HD = this.H_, knob = (k, d) => (S.knob ? S.knob(this, k) : d), near = (x, to, k) => mix(x, to, 1 - Math.exp(-dt*k)); this.t += dt; this.mt += dt; this.idle += dt; if (this.gone) this.gone += dt; const t = this.t, G = this.gone, breath = knob("breath", .5)*2;
@@ -152,7 +157,7 @@ export default {
     if (this.mode === "aloud") { if (this.mt > .35) { if (!this.said) { this.said = 1; this.ring(this.site[0], BACKZ - 1, 1.0, 1); } this.up = Math.min(1, this.up + dt/1.75); } const step = Math.floor(this.up*5); if (step > this.thud) { this.thud = step; this.stone(.5 + .1*step); this.shake.v += .5; this.ring(this.site[0] + (step % 2 ? -1 : 1), BACKZ - .9, .5, 1); } if (this.mt > .95) this.end = Math.min(1, this.end + dt/1.7); if (this.mt > 1.5 && !this.playing && !G) { this.playing = true; R.film.play(); } if (this.mt > 2.35) { this.tell(S, 3); this.go_("stands"); } } if (this.mode === "stands") { this.end = Math.min(1, this.end + dt/1.7); if (!G) this.show = Math.min(1, this.show + (R.film.el.readyState > 1 ? dt/.9 : 0)); } if (this.show > 0) this.fresh(); spring(this.shake, 0, 500, 14, dt);
     if (G) { this.show = Math.max(0, this.show - dt*5); this.up = Math.max(0, this.up - dt*1.35); this.end = near(this.end, 0, 2.6); }
     // ---- the eye goes along
-    spring(this.glide, this.mode === "inside" || this.mode === "held" && this.auto ? Math.min(HEADS - 1, this.k + 1) : this.k, 22, 8.6, dt); const g = clamp(this.glide.x, 0, HEADS - 1), i0 = Math.min(HEADS - 2, Math.floor(g)), V = this.view, f = g - i0, lerp = (A, B, x) => ({ eye: A.eye.map((v, i) => mix(v, B.eye[i], x)), p: mix(A.p, B.p, x) }), come = smooth(.05, 1.5, t)*(1 - smooth(.50, 1.40, G)), vw = lerp(lerp(V[i0], V[i0 + 1], f), this.last, smooth(0, 1, this.end)), C = lerp({ eye: [0, .85, 0], p: .30 }, vw, come), eye = [C.eye[0] + (H.x - .5)*.05*come, C.eye[1] + (.5 - H.y)*.03*come + this.shake.x*.010, C.eye[2]], cam = [C.p, FOC]; this.eyeNow = eye;
+    spring(this.glide, this.mode === "inside" || this.mode === "held" && this.auto ? Math.min(HEADS - 1, this.k + 1) : this.k, 22, 8.6, dt); const g = clamp(this.glide.x, 0, HEADS - 1), i0 = Math.min(HEADS - 2, Math.floor(g)), V = this.view, f = g - i0, lerp = (A, B, x) => ({ eye: A.eye.map((v, i) => mix(v, B.eye[i], x)), p: mix(A.p, B.p, x) }), come = smooth(.05, 1.5, t)*(1 - smooth(.50, 1.40, G)), vw = lerp(lerp(V[i0], V[i0 + 1], f), this.last, smooth(0, 1, this.end)), C = lerp({ eye: [0, .85, 0], p: .30 }, vw, come), eye = [C.eye[0] + (H.x - .5)*.05*come, C.eye[1] + (.5 - H.y)*.03*come + this.shake.x*.010, C.eye[2]], cam = [C.p, FOC]; this.eyeNow = eye; this.pitch = C.p;
     // ---- the heads come up one after the other, breathe, lean towards who whispers
     const listen = this.mode === "held" ? k + 1 : this.mode === "inside" ? k + 1 : -1; this.rolls = []; const earsNow = HD.map((h, i) => { const r = 1.25*(1 - smooth(.20 + i*.10, 1.25 + i*.10, t)) + (i === HEADS - 1 ? 1.05 : 1.15)*smooth(.60 + (HEADS - 1 - i)*.04, 1.22 + (HEADS - 1 - i)*.04, G); spring(this.lean[i], i === listen ? 1 : 0, 60, 8, dt); const roll = .20 + .016*breath*Math.sin(t*1.1 + i*1.9) - .055*this.lean[i].x + (i === k && this.mode !== "stands" ? .03 : 0) + (this.mode === "aloud" || this.mode === "stands" ? (i === HEADS - 1 ? .05 : 0) : 0); this.rolls.push(roll); return [h[0] - .012*this.lean[i].x, h[1] - r*W + .003*breath*Math.sin(t*1.1 + i*1.9), h[2]]; }); this.ears_ = earsNow; if (t > .35 && !this.rose) { this.rose = true; HD.forEach((h, i) => i < 4 && this.ring(h[0], h[2], .22)); } if (t < .3) this.rose = false;
     for (let i = 0; i < HEADS; i++) { let o = 0; if (i === k) o = this.mode === "born" ? Math.sin(clamp(this.mt/.75)*Math.PI)*.95 : this.mode === "aloud" ? 1.35*smooth(0, .18, this.mt)*(1 - smooth(1.5, 2.3, this.mt))*(1 + .10*Math.sin(this.mt*31)) : this.mode === "held" ? .10 : 0; this.jaw[i] = near(this.jaw[i], G ? 0 : o, 22); }

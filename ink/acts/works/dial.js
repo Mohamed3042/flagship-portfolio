@@ -111,7 +111,7 @@ export default {
     // the lace on top, as in the game: it lies there and hangs over the edge
     put("lace", (M) => { const n = 150, m = 20, L = .44, hang = .150, X = w - .045; for (let j = 0; j <= m; j++) for (let i = 0; i <= n; i++) { const x = (i/n*2 - 1)*X, s = j/m*L, top = L - hang, over = s - top, fold = over > 0 ? .010*Math.sin(x*31)*Math.sin(Math.min(1, over/.10)*1.57) : 0, p = over < 0 ? [x, H + .004, -.040 - over] : [x, H + .004 - over, -.043 - fold - .004], q = over < 0 ? [0, 1, 0] : unit([Math.cos(x*31)*.28, .05, -1]); M.v.push(...p, ...q, 20, L - s, hang + 9, 0, ...p); const a = M.v.length - 13; M.v[a + 7] = over < 0 ? 0 : over; M.v[a + 8] = hang; if (i < n && j < m) { const k = j*(n + 1) + i; M.i.push(k, k + 1, k + n + 1, k + 1, k + n + 2, k + n + 1); } } });
   },
-  enter() { Object.assign(this, { t: 0, a: 6.5, to: 6.5, v: 0, grab: null, on: 0, gap: 0, seen: 0, visits: 0, near: 0, wasNear: -1, slap: 0, first: 0, done: 0, tear: 0, roll: 0, rollV: 0, gone: 0, burst: 0, sway: { x: 0, v: 0 }, rise: { x: 0, v: 0 }, eyeK: { x: 0, v: 0 }, shake: 0, seed: 0, flash: 0, hum: 0, best: -1, unsaid: 0 }); if (this.R.film?.el) { this.R.film.el.currentTime = 0; this.R.film.play(); } },
+  enter() { this.E?.still(); Object.assign(this, { t: 0, a: 6.5, to: 6.5, v: 0, grab: null, on: 0, gap: 0, seen: 0, visits: 0, near: 0, wasNear: -1, slap: 0, first: 0, done: 0, tear: 0, roll: 0, rollV: 0, gone: 0, burst: 0, sway: { x: 0, v: 0 }, rise: { x: 0, v: 0 }, eyeK: { x: 0, v: 0 }, shake: 0, seed: 0, flash: 0, hum: 0, best: -1, unsaid: 0 }); if (this.R.film?.el) { this.R.film.el.currentTime = 0; this.R.film.play(); } },
 
   // ---- the hand: on the knob it turns with it, anywhere else sideways; a tap goes on by half a channel
   angle(x, y) { const S = this.S, [cx, cy] = this.at || [.6, .7]; return [Math.atan2((x - cx)*S.w/S.h, (cy - y)*.95), Math.hypot((x - cx)*S.w/S.h, cy - y)]; },
@@ -122,6 +122,9 @@ export default {
     else if (e.type === "up" && this.grab) { const G = this.grab; this.grab = null; if (G.way < .012 && this.t - G.t < .5) { if (this.done && G.t > this.done + .6 && G.y < this.at[1] - .16) { S.go && S.go(this.href); return; } this.next(); } else { const n = clamp(Math.round(this.to), 1, 9); if (Math.abs(this.to - n) < .27) this.to = n; else this.to = Math.floor(this.to) + .5; } }
   },
   next() { this.to = Math.floor(this.to*2 + 1.001)/2; if (this.to > 9.5) this.to = 1; },
+
+  // the knob is turned; everywhere else the dial goes with a stroke to the side
+  takes(S, x, y) { return !this.done && !this.gone && !!this.at && this.angle(x, y)[1] < (S.tall ? .085 : .125); },
 
   frame(S, time, dt) {
     const gl = S.gl, R = this.R, P = this.P, a = S.w/S.h, tall = S.tall, H = S.hand, knob = (k, d) => (S.knob ? S.knob(this, k) : d); this.t += dt; const t = this.t; if (this.gone) this.gone += dt; const X = this.gone;
