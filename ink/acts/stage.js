@@ -29,7 +29,7 @@ export function createStage(canvas, opt = {}) {
   S.program = (fs, vs = QUAD, name = "") => {
     const make = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src.startsWith("#version") ? src : HEAD + src); gl.compileShader(s); return s; };
     const p = gl.createProgram(), a = make(gl.VERTEX_SHADER, vs), b = make(gl.FRAGMENT_SHADER, fs); gl.attachShader(p, a); gl.attachShader(p, b); gl.linkProgram(p);
-    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) { const log = [gl.getShaderInfoLog(a), gl.getShaderInfoLog(b), gl.getProgramInfoLog(p)].filter(Boolean).join("\n"); console.error("shader " + name + ": " + log); throw new Error("shader " + name); }
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) { const log = [gl.getShaderInfoLog(a), gl.getShaderInfoLog(b), gl.getProgramInfoLog(p)].filter(Boolean).join("\n"); console.error("shader " + name + ": " + log); throw new Error("shader " + name); } gl.deleteShader(a); gl.deleteShader(b);   // from now on they go with their program
     const u = {}; for (let i = 0, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i < n; i++) { const f = gl.getActiveUniform(p, i), k = f.name.replace("[0]", ""); u[k] = { at: gl.getUniformLocation(p, f.name), type: f.type, size: f.size }; }
     return { p, u };
   };

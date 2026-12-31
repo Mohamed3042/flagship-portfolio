@@ -13,14 +13,15 @@ void main(){ vec4 c = texture(a, uv); if(edges > .5) c.rgb = even(c.rgb); vec2 e
 
 export const breathe = () => new Promise((r) => { const t = setTimeout(r, 60); requestAnimationFrame(() => { clearTimeout(t); r(); }); });
 // Programs without a long wait. First all are translated side by side, while the page goes on. But a card finishes a program only when it is drawn with for the first time (an iPhone: a third of a second for a big one):
-// so each draws one point, one every second picture, and no picture waits for all. list: name -> [fragment, vertex, draw(program) or several: one for each kind of target it is used on]; returns name -> program, the same as S.program gives
+// so each draws one point, one every second picture, and no picture waits for all. The act that plays meanwhile has its own points and pictures bound: with those the card refuses the draw and the program stays unfinished, so they are put aside for it. list: name -> [fragment, vertex, draw(program) or several: one for each kind of target it is used on]; returns name -> program, the same as S.program gives
 export async function programs(S, list, tag) {
   const gl = S.gl, x = gl.getExtension("KHR_parallel_shader_compile"), out = {}, half = {};
   if (x) { for (const k in list) { const p = half[k] = gl.createProgram(); [[gl.VERTEX_SHADER, list[k][1] || QUAD], [gl.FRAGMENT_SHADER, list[k][0]]].forEach(([t, s]) => { const h = gl.createShader(t); gl.shaderSource(h, s.startsWith("#version") ? s : HEAD + s); gl.compileShader(h); gl.attachShader(p, h); gl.deleteShader(h); }); gl.linkProgram(p); }
     for (let n = 0; n < 400 && !Object.values(half).every((p) => gl.getProgramParameter(p, x.COMPLETION_STATUS_KHR)); n++) await new Promise((r) => setTimeout(r, 15)); }
+  const bare = gl.createVertexArray();
   for (const k in list) { const p = half[k], u = {}; if (p && gl.getProgramParameter(p, gl.LINK_STATUS)) { for (let i = 0, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i < n; i++) { const f = gl.getActiveUniform(p, i); u[f.name.replace("[0]", "")] = { at: gl.getUniformLocation(p, f.name), type: f.type, size: f.size }; } out[k] = { p, u, name: tag + " " + k }; } else { p && gl.deleteProgram(p); out[k] = S.program(list[k][0], list[k][1], tag + " " + k); }
-    await breathe(); for (const draw of [list[k][2]].flat()) { gl.enable(gl.SCISSOR_TEST); gl.scissor(0, 0, 1, 1); draw(out[k]); gl.disable(gl.SCISSOR_TEST); gl.flush(); await breathe(); await breathe(); } }
-  return out;
+    await breathe(); for (const draw of [list[k][2]].flat()) { const was = gl.getParameter(gl.VERTEX_ARRAY_BINDING); gl.bindVertexArray(bare); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, null); gl.enable(gl.SCISSOR_TEST); gl.scissor(0, 0, 1, 1); draw(out[k]); gl.disable(gl.SCISSOR_TEST); gl.bindVertexArray(was); gl.flush(); await breathe(); await breathe(); } }
+  gl.deleteVertexArray(bare); return out;
 }
 // true when the film has a picture that was not taken yet: a film of 30 pictures a second is not copied 60 times. By its clock: requestVideoFrameCallback pulled an iPhone down to 19 pictures a second
 export const pictures = (film, fps = 30) => { let seen = -1; return () => { const n = Math.floor(film.el.currentTime*fps + .01); if (n === seen || !film.update()) return false; seen = n; return true; }; };
