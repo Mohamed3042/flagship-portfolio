@@ -57,6 +57,7 @@ li i { font-style: normal; white-space: nowrap; font-variant-numeric: tabular-nu
 
 #matter { position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100lvh; z-index: 2; pointer-events: none; visibility: hidden; touch-action: none; }
 .wet { -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; overscroll-behavior: none; touch-action: none; overflow: hidden; }   /* the place of the scroll bar is kept by shell.js, or the letters would jump */
+.wet, .wet * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }   /* two quick touches, or a long one, and an iPhone marks the picture as if it were text: blue, with a magnifier, and the mark stays */
 .wet #matter { visibility: visible; }
 html.dark, html.act { background: #000; }
 @media (hover: none) { #floor { position: fixed; inset: auto 0 0; height: 14px; z-index: 4; background: #000; pointer-events: none; } }   /* an iPhone colours its lower bar after what is fixed at the edge, has a colour of its own, is at least 14 px high and was put into the page anew (shell.js) */
