@@ -44,12 +44,12 @@ export function sheets({ live, now, near, order, lang, cv, on }) {
   const W = { at: null, plays: true, y: 0, run: null, held: false }; let melting = null, lifting = null;   // at: the work whose sheet stands here (null: the one that plays). plays: the act itself can still be seen
   const moving = () => !!(W.run || W.at || W.held);   // anything but the act alone at its place
   const mark = (on) => document.documentElement.classList.toggle("moving", on);   // while sheets move, the dark behind the words of the act goes: every glimpse brings its own (page.css)
-  const at = () => W.at ?? now(), H = () => innerHeight, HL = () => live()[0].clientHeight || innerHeight, off = (d) => (d > 0 ? H() : HL()), t = (y) => (y ? `translate3d(0, ${y.toFixed(2)}px, 0)` : "none");
+  const at = () => W.at ?? now(), H = () => innerHeight, t = (y) => (y ? `translate3d(0, ${y.toFixed(2)}px, 0)` : "none");
   function fit(p) { p.name.style.fontSize = ""; const s = getComputedStyle(p.say), room = p.say.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight), w = p.name.offsetWidth; if (w > room) p.name.style.fontSize = Math.floor(parseFloat(getComputedStyle(p.name).fontSize) * room / w * 10) / 10 + "px"; }   // an address is longer than a name
   addEventListener("resize", () => { for (const p of panes.values()) fit(p); });
   function pane(id) {
     let p = panes.get(id); if (p) return p; const w = id === "cv" ? { name: cv, line: "" } : about(id, lang), name = el("b", "", el("bdi", "", w.name)), line = el("p", "", w.line), say = el("div", "say", name, line), pic = el("div", "pic", still(id === "cv" ? "home" : id));
-    p = { id, el: el("div", "pane", pic, say), pic, say, name, line }; p.el.style.visibility = "hidden"; root.append(p.el); panes.set(id, p); fit(p); return p;
+    p = { id, el: el("div", id === "cv" || id === "home" ? "pane full" : "pane", pic, say), pic, say, name, line }; p.el.style.visibility = "hidden"; root.append(p.el); panes.set(id, p); fit(p); return p;
   }
   // where things stand: every sheet by its distance from its place. A glimpse that comes from below uncovers its words, they stand still; one from above brings them along
   const parts = (id) => { if (W.plays && id === now()) { const [c, plate, words] = live(), fade = (o) => Math.max(0, 1 - Math.abs(o) / (o < 0 ? H() * .5 : 120)); return [[c, (o) => ({ transform: t(o) })], [plate, (o) => ({ transform: t(o) })], [words, (o) => ({ transform: t(o), opacity: String(fade(o)) })]]; } const p = pane(id); return [[p.el, (o) => ({ transform: t(o) })], [p.say, (o) => ({ transform: t(-Math.max(0, o)) })]]; };
@@ -58,10 +58,10 @@ export function sheets({ live, now, near, order, lang, cv, on }) {
   function seen(ids) {   // what is not on the screen now rests; when the act is not among it, it has been left
     for (const p of panes.values()) if (!ids.includes(p.id) && p !== melting) p.el.style.visibility = "hidden"; if (W.plays && !ids.includes(now())) { W.at ??= at(); W.plays = false; plain(); live()[2].style.opacity = "0"; on.covered(); }
   }
-  function draw() { const a = at(), n = W.y < 0 ? near(a, 1) : W.y > 0 ? near(a, -1) : null; set(a, W.y); if (n) set(n, W.y < 0 ? W.y + H() : W.y - HL()); seen(n ? [a, n] : [a]); }
+  function draw() { const a = at(), n = W.y < 0 ? near(a, 1) : W.y > 0 ? near(a, -1) : null; set(a, W.y); if (n) set(n, W.y < 0 ? W.y + H() : W.y - H()); seen(n ? [a, n] : [a]); }
   function run(to, d, ms, v = 0) {   // to: the work that comes, or null: back to its place. Everything is computed ahead and handed to the browser, so that nothing an act does can make it stutter
-    const from = W.y, end = to ? -d * off(d) : 0, way = end - from, a = at(), m = Math.min(3, Math.max(way && v / way * ms > 0 ? 1.9 : v ? 1 : 0, way ? v * ms / way : 0)), go = new Map([[a, [from, end]]]); if (to) go.set(to, [from + d * off(d), 0]);
-    const other = from < 0 && !(to && d > 0) ? 1 : from > 0 && !(to && d < 0) ? -1 : 0, o = other && near(a, other); if (o && !go.has(o)) go.set(o, [from + (other > 0 ? H() : -HL()), end + (other > 0 ? H() : -HL())]);
+    const from = W.y, end = to ? -d * H() : 0, way = end - from, a = at(), m = Math.min(3, Math.max(way && v / way * ms > 0 ? 1.9 : v ? 1 : 0, way ? v * ms / way : 0)), go = new Map([[a, [from, end]]]); if (to) go.set(to, [from + d * H(), 0]);
+    const other = from < 0 && !(to && d > 0) ? 1 : from > 0 && !(to && d < 0) ? -1 : 0, o = other && near(a, other); if (o && !go.has(o)) go.set(o, [from + other * H(), end + other * H()]);
     const N = Math.max(8, Math.round(ms / 14)), us = Array.from({ length: N + 1 }, (_, i) => glide(i / N, m)), anims = [];
     for (const [id, [p, q]] of go) { set(id, p); for (const [e, f] of parts(id)) { anims.push(e.animate(us.map((u) => f(p + (q - p) * u)), { duration: ms, fill: "both" })); Object.assign(e.style, f(q)); } }
     seen([...go.keys()]); const r = W.run = { to, d, from, way, ms, m, anims, t: performance.now() }; let done = false; const end_ = () => { if (done || W.run !== r) return; done = true; rest(); }; anims[0].onfinish = end_; setTimeout(end_, ms + 120);
@@ -72,24 +72,24 @@ export function sheets({ live, now, near, order, lang, cv, on }) {
   }
   function settle(d) { if (W.plays && at() === now()) { W.at = null; plain(); mark(false); on.stay(); } else on.land(at(), d || 1); }
   function halt() {   // a hand comes while a sheet still runs: it is caught where it is. What was let go of has already happened
-    cool(); const r = W.run; if (!r) return; const y = r.from + r.way * glide((r.anims[0].currentTime ?? performance.now() - r.t) / r.ms, r.m); stop(r); if (r.to) { W.at = r.to; W.y = r.skip ? 0 : y + r.d * off(r.d); } else W.y = y; draw();
+    cool(); const r = W.run; if (!r) return; const y = r.from + r.way * glide((r.anims[0].currentTime ?? performance.now() - r.t) / r.ms, r.m); stop(r); if (r.to) { W.at = r.to; W.y = r.skip ? 0 : y + r.d * H(); } else W.y = y; draw();
   }
   function cool() { if (lifting) { lifting.forEach((a) => a.cancel()); lifting = null; seen([at()]); } if (melting) { const m = melting; melting = null; m.anims?.forEach((a) => a.cancel()); if (W.at !== m.id) m.el.style.visibility = "hidden"; mark(false); m.pic.style.opacity = m.say.style.opacity = ""; plain(); } }
-  const commit = (to, d, ms, v, skip) => { mark(true); on.leave(to, d); run(to, d, ms, v); W.run.skip = skip; };
+  const commit = (to, d, ms, v, skip) => { mark(true); on.leave(to, d, skip); run(to, d, ms, v); W.run.skip = skip; };
   return {
     get plays() { return W.plays; }, get held() { return W.held; }, get y() { return W.y; }, get at() { return W.at; }, get runs() { return !!W.run; },
     get moving() { return moving(); }, get id() { return W.run?.to || at(); }, get melts() { return !!melting; }, pane: (id) => pane(id),
     grab() { halt(); mark(true); W.held = true; W.y0 = W.y; },   // a finger lies on it
-    drag(dy) { if (!W.held) return; const y = W.y0 + dy, d = y < 0 ? 1 : -1; W.y = near(at(), d) ? Math.max(-H(), Math.min(HL(), y)) : y * .22; draw(); },
+    drag(dy) { if (!W.held) return; const y = W.y0 + dy, d = y < 0 ? 1 : -1; W.y = near(at(), d) ? Math.max(-H(), Math.min(H(), y)) : y * .22; draw(); },
     drop(moved, v) { if (!W.held) return; W.held = false; const d = goal(W.y, moved, v, H()), to = d && near(at(), d); if (to) return commit(to, d, 250, v); if (W.y) run(null, 0, 240, v); else settle(0); if (d) on.edge(d); },
     turn(d, ms = 380) { if (W.held) return; halt(); const to = near(at(), d); to ? commit(to, d, ms, 0) : on.edge(d); },   // Next, the wheel, the keys
     jump(id, ms = 380) { if (W.held || id === (W.run?.to ?? at())) return; halt(); commit(id, order(id) < order(at()) ? -1 : 1, ms, 0, true); },   // the rail
-    stand(id) { halt(); mark(true); on.leave(id, 1); W.at = id; W.y = 0; W.plays && (W.plays = false, plain(), live()[2].style.opacity = "0", on.covered()); set(id, 0); seen([id]); },   // the list closes into it
+    stand(id) { halt(); mark(true); on.leave(id, 1, true); W.at = id; W.y = 0; W.plays && (W.plays = false, plain(), live()[2].style.opacity = "0", on.covered()); set(id, 0); seen([id]); },   // the list closes into it
     settle: () => settle(1),
     play() { const p = panes.get(at()); if (p && p.id !== "cv") p.line.textContent = about(p.id, lang).line; W.at = null; W.plays = true; W.y = 0; melting = p || null; },   // the act has begun under its glimpse
     melt(name, line) {   // and the glimpse melts into it: its words go to the place where the words of the act stand
       const p = melting; if (!p) return plain(); const go = (e, k, o) => e.animate(k, { fill: "both", ...o }), box = (e) => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect(); }, fly = (a, b, more = {}) => { if (!a?.textContent || !b?.textContent) return []; const x = box(a), y = box(b); return x.width && y.width ? [go(a, [{ transform: "none" }, { transform: `translate(${y.left - x.left}px, ${y.top - x.top}px) scale(${y.height / x.height})`, ...more }], { duration: 340, easing: "cubic-bezier(.3, 0, .1, 1)" })] : []; }, words = live()[2];
-      p.anims = [go(p.pic, [{ opacity: 1 }, { opacity: 0 }], { duration: 300, easing: "linear" }), ...fly(p.name, name, { fontWeight: 600, letterSpacing: "0em" }), ...fly(p.line, line), go(p.say, [{ opacity: 1 }, { opacity: 1, offset: .68 }, { opacity: 0 }], { duration: 440 })]; words.style.opacity = ""; words.style.transform = ""; p.anims.push(go(words, [{ opacity: 0 }, { opacity: 0, offset: .6 }, { opacity: 1 }], { duration: 440 })); const m = p; p.anims.at(-1).onfinish = () => { if (melting === m) cool(); };
+      const none = { backgroundColor: "transparent" }; p.anims = [go(p.el, [none, none], { duration: 440 }), go(p.el, [{ opacity: 1 }, { opacity: 0 }], { duration: 300, pseudoElement: "::after" }), go(p.pic, [{ opacity: 1 }, { opacity: 0 }], { duration: 300, easing: "linear" }), ...fly(p.name, name, { fontWeight: 600, letterSpacing: "0em" }), ...fly(p.line, line), go(p.say, [{ opacity: 1 }, { opacity: 1, offset: .68 }, { opacity: 0 }], { duration: 440 })]; words.style.opacity = ""; words.style.transform = ""; p.anims.push(go(words, [{ opacity: 0 }, { opacity: 0, offset: .6 }, { opacity: 1 }], { duration: 440 })); const m = p; p.anims.at(-1).onfinish = () => { if (melting === m) cool(); };
     },
     lift(px) {   // once: the sheet rises a little and settles, so that the edge of the next one is seen
       const a = at(), n = near(a, 1); if (!n || moving() || melting) return false; const k = [0, .1, .42, .82, 1, 1, .9, .55, .2, .05, 0]; set(n, H()); lifting = []; const end = () => cool();

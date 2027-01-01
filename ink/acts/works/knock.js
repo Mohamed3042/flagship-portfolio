@@ -127,6 +127,9 @@ export default {
   // a tap and a hold reach it from everywhere: it needs no stroke, so every flick leads on
   takes: () => false,
 
+  // the fingertip on the picture (ghost.js)
+  hintAt(S, step) { const P = this.P, C = this.cam; if (!C || this.open || this.gone || this.shown || this.t < 1.2) return null; const D = this.doorAt(P), r = P.rooms[S.tall ? 0 : 3]; return { do: "tap", at: [this.spot(P, S.w/S.h, ...(step ? [D[0], D[1] + .28] : [r[2] + .025, (r[1] + r[3])/2]), C)] }; },
+
   frame(S, time, dt) {
     const gl = S.gl, R = this.R, P = this.P, a = S.w/S.h, tall = S.tall, H = S.hand, knob = (k, d) => (S.knob ? S.knob(this, k) : d); this.t += dt; this.idle += dt; const t = this.t; if (this.gone) this.gone += dt; const X = this.gone, D = this.doorAt(P), door = [D[0], D[1] + .28], c = this.speed();
     // ---- what is still to come: the answer, the word, the door

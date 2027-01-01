@@ -159,7 +159,7 @@ const cross = (a, b) => [a[1]*b[2] - a[2]*b[1], a[2]*b[0] - a[0]*b[2], a[0]*b[1]
 export default {
   id: "fold", work: "mk-job-orbit-paper-city", gesture: { en: "lift the corner", ar: "ارفع الزاوية" }, get href() { return page("/cinema/mk-job-orbit-paper-city"); },
   words: { en: ["Paper City", "A film. Every window is a job."], ar: ["مدينة من ورق", "فيلم. كل نافذة فيها وظيفة."] },
-  steps: { en: ["Lift the glowing corner.", "One chair is empty. Tap that window."], ar: ["ارفع الزاوية المضيئة.", "كرسي واحد فارغ. المس نافذته."] },
+  steps: { en: ["Pull the glowing corner.", "One chair is empty. Tap that window."], ar: ["اسحب الزاوية المضيئة.", "كرسي واحد فارغ. المس نافذته."] },
   open: { en: "Watch the film · 1:20", ar: "شاهد الفيلم · 1:20" },
   knobs: { lights: { en: "How many windows are lit", ar: "عدد النوافذ المضيئة", min: .3, max: 1, step: .05, is: .85 }, warm: { en: "How warm the light is", ar: "دفء الضوء", min: 0, max: 1, step: .05, is: .5 }, moon: { en: "How bright the night is", ar: "سطوع الليل", min: .4, max: 1.8, step: .1, is: 1 } },
   get demo() { const P = SET[innerHeight > innerWidth ? "tall" : "wide"], a = innerWidth/innerHeight, w = this.spotOf(P, a), c = innerHeight > innerWidth ? [.80, .30] : [.74, .22]; return [[1.3, ...c, "down"], [2.0, c[0] - .05, c[1] + .08, "move"], [3.0, c[0] - .16, c[1] + .36, "move"], [3.2, c[0] - .17, c[1] + .37, "up"], [6.4, ...w, "down"], [6.5, ...w, "up"], [11.4, .5, .5, "move"]]; }, still: 6.1,
@@ -201,10 +201,13 @@ export default {
   corner(S) { const P = this.P, C = this.cam; if (!C || this.stood || this.gone) return null; const r = this.ext.x*.70711, see = (k) => onPic(S, C.eye, C.cam[0], [P.W - r*k, .06, P.Z + P.H - r*k]); return [see(0), see(1.5)]; },
   takes(S, x, y) { return on(S, x, y, this.corner(S), 40); },
 
+  // the fingertip on the picture (ghost.js)
+  hintAt(S, step) { if (step) return this.stood && !this.go && !this.gone && this.cam ? { do: "tap", at: [this.spotOf(this.P, S.w/S.h, this.mine, this.cam)] } : null; const l = this.t > 1.1 && !this.drag && this.corner(S); return l ? { do: "stroke", at: [l[1], [l[1][0] - .12, l[1][1] + .30]] } : null; },
+
   frame(S, time, dt) {
     const gl = S.gl, R = this.R, P = this.P, a = S.w/S.h, tall = S.tall, H = S.hand, knob = (k, d) => (S.knob ? S.knob(this, k) : d); this.t += dt; this.idle += dt; const t = this.t; if (this.gone) this.gone += dt; const G = this.gone;
     // ---- the sheet: it lags behind the hand, it falls back when it is let go too early, it snaps upright
-    if (!this.stood && !this.drag && this.want < .3 && this.nudge && t - this.nudge > .5) { this.want = 0; this.nudge = 0; } let goal = this.want; if (!this.stood && !this.drag && !goal && t > 1.2 && !G) { const k = (this.idle % 3.4)/3.4; goal = .045*Math.pow(Math.max(0, Math.sin(k*3.1416)), 3); } if (G) goal = 0;
+    if (!this.stood && !this.drag && this.want < .3 && this.nudge && t - this.nudge > .5) { this.want = 0; this.nudge = 0; } let goal = this.want; if (!this.stood && !this.drag && !goal && t > 1.2 && !G) { const k = (this.idle % 3.4)/3.4; goal = S.tip ? .36*S.tip.k : .045*Math.pow(Math.max(0, Math.sin(k*3.1416)), 3); } if (G) goal = 0;
     const F = this.T, k = G ? (G > .42 ? 46 : 0) : this.want === 1 && !this.drag ? 30 : goal < F.x ? 15 : 62; if (G ? G > .42 : true) spring(F, goal, k, G ? 9 : goal === 1 ? 7.2 : goal < F.x ? 6 : 13, dt); if (F.x < 0) { F.x = 0; if (F.v < -.5) this.slap(); F.v *= -.12; } F.x = Math.min(F.x, 1.07); const T = F.x;
     if (!this.stood && this.want === 1 && T > .965) { this.stood = t; this.drag = null; S.step?.(1); S.say?.(SAY[S.lang] || SAY.en); this.thud(); } const clock = this.stood ? t - this.stood + .25 : this.want === 1 ? Math.max(0, (T - .80)*1.2) : 0;
     this.call = Math.max(0, (this.call || 0) - dt); if (this.slam[0] >= 0) { this.slam[1] += dt; if (this.slam[1] > 2) this.slam = [-1, 9]; }

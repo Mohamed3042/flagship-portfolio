@@ -132,6 +132,9 @@ export default {
   },
   go(S, sign) { if (this.caught) return; this.caught = S.time || 1e-6; this.fallAt = this.caught + .30; this.sign = sign; S.step?.(null); },
 
+  // the fingertip on the picture (ghost.js)
+  hintAt(S, step) { return step || this.caught || this.on || this.grab || this.gone || S.time - this.t0 < 1.9 ? null : { do: "stroke", at: [[.30, .56], [.50, .64], [.72, .60]] }; },
+
   frame(S, time, dt) {
     const gl = S.gl, P = this.place(S), age = time - this.t0, left = this.gone ? time - this.gone : 0, h = this.move(S); this.last = h;
     if (age <= .034 || this.gone && left > .34) { S.pass(this.rest, null, { hand: h, lit: this.gone ? smooth(.36, 1.25, left) : 1 }); return; }

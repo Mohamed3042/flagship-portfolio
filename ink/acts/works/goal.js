@@ -70,7 +70,7 @@ function man(M, x, s, mat, far, part) {
 export default {
   id: "goal", work: "orbit-match", gesture: { en: "flick a shot", ar: "سدّد الكرة" }, get href() { return filmUrl("orbit-match"); },
   words: { en: ["Orbit Match", "A match about jobs. Every number is true."], ar: ["ماتش أوربت", "مباراة عن الوظائف، وكل رقم فيها حقيقي."] },
-  low: 26,   // the ball lies right above the words: so many px down into them a thumb is still the act's (shell.js, begun)
+  thumb: 26,   // the ball lies right above the words: so many px down into them a thumb is still the act's (shell.js, begun)
   steps: { en: ["Flick the ball up.", "Shoot once more."], ar: ["اسحب الكرة بسرعة إلى أعلى.", "سدّد مرة أخرى."] },
   open: { en: "Watch the film · 1:07", ar: "شاهد الفيلم · 1:07" },
   knobs: { spin: { en: "How freely the rod spins", ar: "سهولة دوران العمود", min: .3, max: 3, step: .1, is: 1 }, wet: { en: "How wet the field is", ar: "بلل الملعب", min: 0, max: 1.6, step: .1, is: 1 }, mist: { en: "How much light hangs in the air", ar: "الضوء العالق في الهواء", min: 0, max: 2.5, step: .1, is: 1 } },
@@ -119,6 +119,9 @@ export default {
   foot(S) { if (this.goals > 1 || this.go || this.gone || !this.cam) return null; const P = this.P, a = S.w/S.h, see = (x, y, z) => this.spot(P, a, x, y, z, this.cam); return [see(SIDE, BALL, this.z0), see(SIDE*.5, P.rod[1] + .16, P.rod[0])]; },
   takes(S, x, y) { const l = this.foot(S); if (!l) return false; const b = l[0]; return on(S, x, y, [[b[0], b[1] + 44/S.canvas.clientHeight], ...l], S.tall ? 46 : 60); },
 
+  // the fingertip on the picture (ghost.js)
+  hintAt(S) { const l = this.ball.mode === "wait" && !this.grab && this.t > 1.2 && this.foot(S); return l ? { do: "flick", s: .22, at: [l[0], [l[0][0] + .02, l[0][1] - .30]] } : null; },
+
   frame(S, time, dt) {
     const gl = S.gl, R = this.R, P = this.P, a = S.w/S.h, tall = S.tall, H = S.hand, knob = (k, d) => (S.knob ? S.knob(this, k) : d), [gz, gw, gh, gd] = P.goal, [wz, wy, ww, wh] = P.wall, B = this.ball; this.t += dt; this.idle += dt; const t = this.t; if (this.gone) this.gone += dt; const X = this.gone;
     // ---- what is still to come
@@ -145,7 +148,7 @@ export default {
     // ---- leaving: a hole opens under the ball
     if (X && this.slotZ === null) { if (B.mode !== "wait" && B.mode !== "roll") { B.p = [SIDE, BALL, this.z0]; } B.mode = "slot"; this.slotZ = B.p[2]; } if (B.mode === "slot") { B.p[1] = BALL - 5.5*Math.max(0, X - .22)**2; if (B.p[1] < -.24 && !this.clunk) { this.clunk = 1; this.thud(1, 1); } } const slot = [SIDE, this.slotZ ?? this.z0, X ? .145*smooth(.06, .20, X)*(1 - smooth(.60, .74, X)) : 0];
     // ---- the eye
-    const come = smooth(0, 1.05, t), back = smooth(.48, 1.32, X), par = come*(1 - back)*(1 - .8*smooth(0, 1, this.go)); spring(this.sway, (H.x - .5)*par, 9, 6, dt); spring(this.rise, (H.y - .5)*par, 9, 6, dt); let C = [...P.cam]; C[3] += .95*Math.max(0, 1 - innerHeight/S.canvas.clientHeight); /* an iPhone's bar hides the foot of the picture: the ball stays above the words */ C[0] += this.sway.x*(tall ? .26 : .55); C[1] -= this.rise.x*.16; C[2] += .10*smooth(0, 10, t);
+    const come = smooth(0, 1.05, t), back = smooth(.48, 1.32, X), par = come*(1 - back)*(1 - .8*smooth(0, 1, this.go)); spring(this.sway, (H.x - .5)*par, 9, 6, dt); spring(this.rise, (H.y - .5)*par, 9, 6, dt); let C = [...P.cam]; C[0] += this.sway.x*(tall ? .26 : .55); C[1] -= this.rise.x*.16; C[2] += .10*smooth(0, 10, t);
     if (this.go) { this.from ||= [...C]; const k = smooth(0, 2.35, this.go)*(1 - smooth(.05, .8, X)), z0 = wz - this.from[2], z = wz - Math.exp(mix(Math.log(z0), Math.log(P.fill), k)), e = mix(k, 1 - (wz - z - P.fill)/(z0 - P.fill), .3); C = [mix(this.from[0], 0, smooth(0, .8, e)), mix(this.from[1], wy + wh/2, smooth(0, .75, e)), z, mix(this.from[3], P.up, e)]; } const rest = [0, .85, 0, .30]; C = C.map((v, i) => mix(mix(rest[i], v, come), rest[i], back)); this.cam = C;
     // ---- to the card
     const born = smooth(.02, .92, t), sunk = smooth(.62, 1.32, X), sink = (1 - born)*P.deep + sunk*(P.deep + .1), there = born > .001 && sunk < .999, Ls = new Float32Array(8); P.L.forEach((l, i) => Ls.set([l[0], l[1] - sink, l[2], lamp[i]], i*4)); const hd = this.move(S, t > .3); hd[2] *= 1 - come;

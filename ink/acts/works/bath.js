@@ -3,6 +3,7 @@
 import { ROOM } from "../stage.js";
 import { SEA, seaHand } from "./rest.js";
 import { onPic, free_, still } from "./tools-c.js";
+import { programs } from "./lens-a.js";
 
 const CV = {
   en: { name: "A. N. Other", tag: "a made-up CV", lines: [["Team player"], ["Led a team of 40"], ["Forklift licence, valid to 2028", "licence"], ["Fluent in five languages"], ["English, level C1", "test result"], ["Doubled sales in one year"], ["Eight years at one company", "their letter"], ["Expert in Excel"], ["Works well under pressure"], ["First aid course, 2025", "certificate"], ["Passionate about people"]] },
@@ -105,15 +106,16 @@ export default {
   id: "bath", href: "https://atlas.mkcloudapp.com",
   work: "talent-atlas", gesture: { en: "push the CV under", ar: "ادفع السيرة تحت الحبر" },
   words: { en: ["Talent Atlas", "It checks every CV against its papers."], ar: ["Talent Atlas", "يقارن كل سيرة ذاتية بأوراقها."] },
-  steps: { en: ["Push the CV all the way under.", "Let go. See what is left."], ar: ["ادفع السيرة كلها تحت الحبر.", "اتركها، وانظر ماذا بقي."] },
+  steps: { en: ["Push the whole CV under.", "Let go. See what is left."], ar: ["ادفع السيرة كلها تحت الحبر.", "اتركها، وانظر ماذا بقي."] },
   open: { en: "Try it yourself", ar: "جرّبه بنفسك" },
   knobs: { thick: { en: "How thick the ink is", ar: "كثافة الحبر", min: .6, max: 1.8, step: .1, is: 1 }, zoom: { en: "How close the eye goes", ar: "اقتراب العين", min: 0, max: 1.6, step: .1, is: 1 } },
   demo: [[1.9, .52, .42, "down"], [3.6, .51, .80, "move"], [5.0, .50, .82, "move"], [5.3, .50, .82, "up"], [10.5, .50, .82, "move"]], still: 8.4,
 
   async load(S) {
-    const gl = S.gl; this.p = {}; for (const [k, fs, vs] of [["sea", BATH], ["sheet", SHEET_FS, SHEET_VS], ["pool", POOL], ["slope", SLOPE], ["bed", BED], ["flow", FLOW], ["soft", SOFT], ["drip", DRIP_FS, DRIP_VS]]) { this.p[k] = S.program(fs, vs, "bath " + k); await 0; }
+    const onto = (t) => (p) => S.pass(p, t(), {}), pic = () => null;
     this.pond = S.pair(POND, POND, { fmt: "rg16f" }); this.slope = S.target(POND, POND, { fmt: "rgba16f" }); this.film = S.pair(...FILM, { fmt: "rgba16f" }); this.bed = S.target(...FILM, { fmt: "rgba16f" }); this.seen = S.target(...FILM, { fmt: "rgba16f" });
-    await Promise.race([new Promise((k) => setTimeout(k, 1500)), Promise.all(FACES.map(async ([n, f]) => { if (document.fonts.check(`20px "${n}"`) && [...document.fonts].some((x) => x.family.replace(/"/g, "") === n)) return; try { const x = new FontFace(n, `url(${face(f)})`, n === "Amiri" ? { unicodeRange: "U+0600-06FF,U+FB50-FEFC" } : { unicodeRange: "U+0000-02DD,U+2000-206F" }); document.fonts.add(await x.load()); } catch {} }))]);   // a font that hangs does not hold the act back
+    const type = Promise.race([new Promise((k) => setTimeout(k, 1500)), Promise.all(FACES.map(async ([n, f]) => { if (document.fonts.check(`20px "${n}"`) && [...document.fonts].some((x) => x.family.replace(/"/g, "") === n)) return; try { const x = new FontFace(n, `url(${face(f)})`, n === "Amiri" ? { unicodeRange: "U+0600-06FF,U+FB50-FEFC" } : { unicodeRange: "U+0000-02DD,U+2000-206F" }); document.fonts.add(await x.load()); } catch {} }))]);   // a font that hangs does not hold the act back
+    this.p = await programs(S, { sea: [BATH, undefined, onto(pic)], sheet: [SHEET_FS, SHEET_VS, onto(pic)], pool: [POOL, undefined, onto(() => this.pond.write)], slope: [SLOPE, undefined, onto(() => this.slope)], bed: [BED, undefined, onto(() => this.bed)], flow: [FLOW, undefined, onto(() => this.film.write)], soft: [SOFT, undefined, onto(() => this.seen)], drip: [DRIP_FS, DRIP_VS, onto(pic)] }, "bath"); await type;
     this.type = null; this.compose(S); this.hollow = seaHand();
   },
   compose(S) {   // the page itself, set in type; two layouts: the phone gets a larger hand
@@ -145,12 +147,16 @@ export default {
   sheet(S) { const c = this.cam, r = this.rows; if (!c || !r || this.low || this.left) return null; let a = null, b = null; for (let j = 0; j <= ROWS; j++) { if (r[j*4 + 1] <= 0) break; const q = onPic(S, c.eye, -c.pitch, [r[j*4], r[j*4 + 1], r[j*4 + 2]], c.lens); q[2] = this.dim[0]/2*c.lens/(r[j*4 + 2] - c.eye[2])/(S.w/S.h); a ||= q; b = q; } return a && [a, b]; },
   takes(S, x, y) { const l = !free_(x, y) && this.sheet(S); if (!l) return false; const [a, b] = l, m = 24/S.canvas.clientHeight; return y > a[1] - m && y < b[1] + m && Math.abs(x - a[0]) < Math.max(a[2], b[2]) + 24/S.canvas.clientWidth; },
 
+  // the fingertip on the picture (ghost.js): on the paper, where two rows have nothing written at their end, and the paper goes along
+  hintAt(S, step) { const l = !step && this.t > 1.3 && !this.grab && this.sheet(S); if (!l) return null; const [a, b] = l, x = a[0] + (S.lang === "ar" ? -.56 : .56)*a[2], y = a[1] + (b[1] - a[1])*.655; if (!S.tip?.hand) this.tip0 = y; return { do: "stroke", s: .9, stay: .3, keep: true, at: [[x, y], [x, y + (S.tall ? .075 : .09)]] }; },
+
   frame(S, time, dt) {
     const gl = S.gl, [W, L] = this.dim, H = S.hand; this.t += dt; this.quiet += dt; const full = L + .16, L1 = this.left, out = L1 ? smooth(0, .62, L1) : 0, fall = L1 > .66 ? (L1 - .66)/.34 : 0;
     // ---- where the hand wants it: held = down (or where it is dragged), let go = it comes up by itself
     let to = .026, force = 0; const come = this.t < 1.5;
     if (this.grab) { const g = this.grab; g.t += dt; const drag = (H.y - g.y)*L*2.1; to = g.moved > .035 ? g.d + drag + Math.max(0, g.t - .5)*.10 : g.d + g.t*g.t*.6 + g.t*.55; to = clamp(to, .03, full); }
     else if (this.wet > .5) to = S.tall ? -.06 : -.12;                                         // once wet it is lifted clear, so that it can run off
+    else if (!this.touched && S.tip) to = .026 + (S.tip.hand ? Math.min(this.foot - .066, Math.max(0, S.tip.hand[1] - this.tip0)*(S.tall ? 1.8 : 1.3)) : 0);   // under the fingertip it dips its own foot
     else if (!this.touched && this.quiet > 4) { const k = (this.quiet - 4)%5; to = .026 + (this.foot - .066)*smooth(0, .5, k)*(1 - smooth(.9, 1.9, k)); } // nobody touches it: it dips its own foot, only the blank part, no line is lost without a hand
     const deep = clamp(this.D.x/L, 0, 1), heavy = this.wet*(.35 + .65*deep), D = this.D; if (come) to = .026;
     { const up = to < D.x, k = up ? 26 : 60, c = up ? 15 + 34*heavy : 12 + 9*deep; D.v += ((to - D.x)*k - D.v*c)*dt; const lim = (come ? 1 : 1/(S.knob ? S.knob(this, "thick") : 1))*(come ? 1.5 : up ? OUT*(D.x > full*.93 ? .45 : 1) : IN); D.v = clamp(D.v, -(this.wet > .1 ? lim : 1.5), lim); D.x += D.v*dt; force = D.v; }

@@ -137,7 +137,7 @@ const BITS = 120;
 export default {
   id: "bulb", work: "not-the-bulb", gesture: { en: "follow the wire", ar: "تتبّع السلك" }, get href() { return page("/films/?film=not-the-bulb"); },
   words: { en: ["Not the Bulb", "A film. The lamp flickers. Ask why."], ar: ["العيب مش في اللمبة", "فيلم. مصباح يرتعش، وواحد يسأل: لماذا؟"] },
-  steps: { en: ["The lamp flickers. Tap to change it.", "Same again. Follow the wire up.", "A loose wire. Press it together."], ar: ["المصباح يرتعش. المسه لتغيّره.", "ما زال يرتعش. تتبّع السلك إلى أعلى.", "السلك مرتخٍ. اضغط عليه."] },
+  steps: { en: ["Tap to change the bulb.", "Same again. Follow the wire up.", "A loose wire. Press it together."], ar: ["المس المصباح لتغيّره.", "ما زال يرتعش. تتبّع السلك إلى أعلى.", "السلك مرتخٍ. اضغط عليه."] },
   open: { en: "Watch the film · 1:59", ar: "شاهد الفيلم · 1:59" },
   knobs: { nervous: { en: "How nervous the lamp is", ar: "مقدار ارتعاش المصباح", min: 0, max: 1, step: .05, is: .6 }, warm: { en: "How warm the light is", ar: "دفء الضوء", min: 0, max: 1, step: .05, is: .55 }, waves: { en: "How restless the ink is", ar: "حركة الحبر", min: 0, max: 1, step: .05, is: .4 } },
   demo: [[2.3, .5, .42, "down"], [2.4, .5, .42, "up"], [4.5, .5, .42, "down"], [4.6, .5, .42, "up"], [6.7, .52, .62, "down"], [7.4, .52, .20, "move"], [7.5, .52, .20, "up"], [8.9, .5, .5, "down"], [9.2, .5, .5, "up"], [13.5, .5, .5, "move"]], still: 12.6,
@@ -182,6 +182,9 @@ export default {
   // the lamp is changed by a tap. Its wire is followed upwards: the lamp and the cord, and up there only the loose place
   wire(S) { if (this.n < 2 || this.fixed || this.gone || !this.eye || !this.at) return null; const see = (p) => onPic(S, this.eye, this.pitch, p), top = [this.at[0], TOP, LZ]; return this.rise.x > .72 && this.want > .5 ? { joint: see([.012, this.jy, LZ]) } : { lamp: [see(this.tip), see(this.at)], cord: [see(this.at), see([this.at[0]*.5, this.jy, LZ]), see(top)] }; },
   takes(S, x, y) { const w = this.wire(S); return !!w && (w.joint ? on(S, x, y, [w.joint], 44) : on(S, x, y, w.lamp, S.tall ? 62 : 90) || on(S, x, y, w.cord, 30)); },
+
+  // the fingertip on the picture (ghost.js)
+  hintAt(S, step) { const b = this.bulb, w = this.wire(S); if (this.fixed || this.gone || !this.at || !this.eye) return null; if (step > 1) return w?.joint ? { do: "tap", at: [w.joint] } : null; if (b.off || b.ink > -LONG*.9) return null; const q = onPic(S, this.eye, this.pitch, this.tip.map((v, i) => mix(v, this.at[i], .4))); return !step ? { do: "tap", at: [q] } : w?.lamp ? { do: "stroke", at: [q, [q[0], .13]] } : null; },
 
   frame(S, time, dt) {
     const gl = S.gl, R = this.R, tall = S.tall, a = S.w/S.h, H = S.hand; this.t += dt; this.idle += dt; const t = this.t, b = this.bulb, knob = (k, d) => (S.knob ? S.knob(this, k) : d), rnd = this.rnd;

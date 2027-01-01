@@ -3,6 +3,7 @@
 import { ROOM } from "../stage.js";
 import { SEA, seaHand } from "./rest.js";
 import { still } from "./tools-c.js";
+import { programs, breathe } from "./lens-a.js";
 
 // What comes back: words, because the public front page shows no count. A number would stand here like this: { en: ["1234"], ar: ["1234"] }
 const FOUND = { en: ["a job", "that fits you"], ar: ["وظيفة", "تناسبك"] }, LINE = { en: "And nothing is sent without your yes.", ar: "ولا يُرسل شيء إلا بموافقتك." };
@@ -99,7 +100,7 @@ export default {
   id: "hunt", href: "https://orbit.mkcloudapp.com",
   work: "job-orbit", gesture: { en: "set a light down", ar: "ضع نورًا" },
   words: { en: ["Job Orbit", "It finds the jobs that fit your CV."], ar: ["Job Orbit", "يجد الوظائف التي تناسب سيرتك."] },
-  steps: { en: ["Press the sand. Set down a light.", "Let go. Something comes for it."], ar: ["المس الرمل وضع عليه نورًا.", "اترك النور. شيء قادم إليه."] },
+  steps: { en: ["Press the sand for light.", "Let go. Something comes for it."], ar: ["المس الرمل لتضع نورًا.", "اترك النور. شيء قادم إليه."] },
   open: { en: "Find your jobs", ar: "ابحث عن وظائفك" },
   knobs: { size: { en: "How big the thing in the sand is", ar: "حجم ما تحت الرمل", min: .7, max: 1.35, step: .05, is: 1 }, haste: { en: "How fast it comes for the light", ar: "سرعته نحو النور", min: .7, max: 1.6, step: .05, is: 1 } },
   demo: [[2.6, .40, .66, "down"], [3.1, .43, .68, "move"], [3.6, .43, .68, "up"], [12.5, .43, .68, "move"]], still: 9.6,
@@ -108,14 +109,15 @@ export default {
 
   async load(S) {
     if (typeof FontFace !== "undefined") await Promise.race([new Promise((k) => setTimeout(k, 1500)), Promise.all(FACES.map(async ([n, f]) => { try { const x = new FontFace(n, `url(${face(f)})`); document.fonts.add(await x.load()); } catch {} }))]);   // a font that hangs does not hold the act back
-    this.p = {}; for (const [k, fs] of [["dunes", DUNES], ["push", PUSH], ["ground", GROUND], ["night", NIGHT]]) { this.p[k] = S.program(fs, undefined, "hunt " + k); await 0; }
-    this.type = null; this.hollow = seaHand(); this.make(S); this.sign(S);
+    this.p = this.type = null; this.hollow = seaHand(); this.make(S); await breathe();
+    this.p = await programs(S, { dunes: [DUNES, undefined, (p) => S.pass(p, this.resting, {})], push: [PUSH, undefined, (p) => S.pass(p, this.moved.write, {})], ground: [GROUND, undefined, (p) => S.pass(p, this.ground, {})], night: [NIGHT, undefined, (p) => S.pass(p, null, {})] }, "hunt"); this.lay(S); await breathe(); this.sign(S);
   },
   wideAt: (S) => Math.max(S.tall ? .33 : .80, S.w/S.h*.5/1.15*1.05),
   make(S) {
     for (const x of ["resting", "moved", "ground"]) this[x] && this[x].free(); this.was = S.tall; const k0 = S.tall ? .33 : .80, k = this.wideAt(S), w = Math.min(1600, Math.round((S.tall ? 384 : 768)*k/k0/8)*8), h = S.tall ? 960 : 1152; this.K = [k, .30];   // as wide as the picture sees, at every depth
-    this.resting = S.target(w, h); this.moved = S.pair(w, h); this.ground = S.target(w, h); S.pass(this.p.dunes, this.resting, { K: this.K, cell: [.9/w, .9/h] });
+    this.resting = S.target(w, h); this.moved = S.pair(w, h); this.ground = S.target(w, h); if (this.p) this.lay(S);
   },
+  lay(S) { const { w, h } = this.resting; S.pass(this.p.dunes, this.resting, { K: this.K, cell: [.9/w, .9/h] }); },
   sign(S) {   // the number: red sharp, green soft, blue softer still
     const gl = S.gl, c = Object.assign(document.createElement("canvas"), { width: 1024, height: 512 }), x = c.getContext("2d"), t = FOUND[S.lang] || FOUND.en, ar = S.lang === "ar"; x.direction = ar ? "rtl" : "ltr"; x.textAlign = "center"; x.textBaseline = "alphabetic";
     const font = (px) => `${px}px Stix, Amiri, Georgia, serif`; let px = (t.length > 1 ? 230 : 430)*(ar ? .86 : 1); x.font = font(px); px = Math.min(px, px*860/Math.max(...t.map((l) => x.measureText(l).width))); x.font = font(px);
@@ -125,9 +127,10 @@ export default {
     const an = gl.getExtension("EXT_texture_filter_anisotropic"); if (an) gl.texParameterf(gl.TEXTURE_2D, an.TEXTURE_MAX_ANISOTROPY_EXT, 4); this.type = { t: tx, free() { gl.deleteTexture(tx); } };
   },
 
-  enter(S) { if (this.ear) still(this.ear.ctx, this.ear.low.g, this.ear.run.g);
+  enter(S, how = this.how) { this.how = how; if (this.ear) still(this.ear.ctx, this.ear.low.g, this.ear.run.g);
     const gl = S.gl; for (let i = 0; i < 2; i++) { gl.bindFramebuffer(gl.FRAMEBUFFER, this.moved.write.f); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); this.moved.swap(); }
-    this.t = 0; this.quiet = 0; this.left = 0; this.lamp = null; this.taken = 0; this.gave = 0; this.heard = 0; this.ember = 0; this.back = 0; this.dig = 0; this.told = false; this.times = 0; this.touched = this.fill = false; this.thump = this.top = 0; this.near = 2.7; this.rest(S, true);
+    this.t = how?.from && how.from !== "page" ? 4.4 : 0; this.quiet = 0; this.left = 0;   // from the page the sea sinks into the sand; from another work its picture has shown the dunes already, so they stay
+    this.lamp = null; this.taken = 0; this.gave = 0; this.heard = 0; this.ember = 0; this.back = 0; this.dig = 0; this.told = false; this.times = 0; this.touched = this.fill = false; this.thump = this.top = 0; this.near = 2.7; this.rest(S, true);
   },
   // somewhere far out it goes its own way; nobody sees more than a low back
   rest(S, first) { const w = S.tall ? 1 : 2.2, s = Math.random() < .5 || first ? -1 : 1; if (first || !this.head) { this.head = { x: s*(S.tall ? 1.6 : 4.2), z: S.tall ? 6.0 : 6.2, a: s < 0 ? 1.45 : -1.45, v: .75 }; this.trail = Array.from({ length: LINKS }, (_, i) => ({ x: this.head.x - Math.sin(this.head.a)*i*GAP, z: this.head.z - Math.cos(this.head.a)*i*GAP, up: 0 })); this.gone = 0; } this.big = .35; this.swell = 0; this.phase = 0; this.wide = w; },
@@ -142,6 +145,9 @@ export default {
 
   // a tap and a hold reach it from everywhere: it needs no stroke, so every flick leads on
   takes: () => false,
+
+  // the fingertip on the picture (ghost.js)
+  hintAt(S, step) { const L = this.lamp; return step || this.left || this.t < 1.6 || L && !L.spark && !L.sunk ? null : { do: "hold", s: .9, at: [[.42, .66]] }; },
 
   frame(S, time, dt) {
     if (this.was !== S.tall) { this.make(S); this.enter(S); } this.t += dt; this.quiet += dt; if (this.left) this.left = Math.min(1, this.left + dt/1.9);

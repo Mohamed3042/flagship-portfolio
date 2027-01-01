@@ -77,7 +77,7 @@ const RIPS = `in vec2 uv; out vec4 o; uniform sampler2D a; uniform vec4 area, fe
 export default {
   id: "herd", work: "mk-farm", gesture: { en: "drive them home", ar: "سُقها إلى الحظيرة" }, href: "https://mohamed3042.github.io/mk-farm-prototype/",
   words: { en: ["MK Farm", "A sheep farm's day, in Arabic, on one phone."], ar: ["MK Farm", "يوم مزرعة الأغنام كله بالعربي على هاتف واحد."] },
-  steps: { en: ["Drive the sheep through the gate.", "Look for it behind the hill."], ar: ["سُق الأغنام عبر البوابة.", "ابحث عنها خلف التلّ."] },
+  steps: { en: ["Herd them through the gate.", "Look for it behind the hill."], ar: ["سُق الأغنام عبر البوابة.", "ابحث عنها خلف التلّ."] },
   open: { en: "See the app", ar: "شاهد التطبيق" },
   knobs: { shy: { en: "How shy they are", ar: "سرعة خوفها", min: .7, max: 1.5, step: .1, is: 1 }, glow: { en: "How bright the number is", ar: "سطوع الرقم", min: .6, max: 1.5, step: .1, is: 1 } },
   get demo() { const T = innerHeight > innerWidth; return T ? [[2.3, .10, .66, "down"], [3.3, .80, .66, "move"], [4.4, .25, .60, "move"], [5.4, .85, .55, "move"], [6.4, .30, .50, "move"], [7.4, .60, .46, "move"], [7.6, .60, .46, "up"], [9.0, .14, .42, "down"], [9.6, .10, .385, "move"], [9.8, .10, .385, "up"], [13.2, .6, .6, "move"]] : [[2.3, .30, .74, "down"], [3.3, .70, .72, "move"], [4.4, .36, .60, "move"], [5.4, .72, .56, "move"], [6.4, .42, .50, "move"], [7.4, .60, .46, "move"], [7.6, .60, .46, "up"], [9.0, .25, .36, "down"], [9.6, .24, .33, "move"], [9.8, .24, .33, "up"], [13.2, .5, .6, "move"]]; },
@@ -169,6 +169,9 @@ export default {
   seat(p, h = .10) { const S = this.S, q = project(this.cam, [p[0], h, p[1]]); return [.5 + q[0]/(S.w/S.h), .5 - q[1]]; },
   hill() { const P = this.set; return this.miss && !this.found && !this.gone && this.cam ? [this.seat(P.hill, .12), this.seat(P.hide, .12)] : null; },
   takes(S, x, y) { if (this.full || this.gone || !this.cam) return false; const h = this.hill(), low = 76/S.canvas.clientHeight; if (h) return on(S, x, y, h, 44); return this.L.some((b) => { if (b.in || b.lost && !this.found) return false; const q = this.seat([b.x, b.z]); return on(S, x, y, [q, [q[0], q[1] + low]], S.tall ? 30 : 40); }); },
+
+  // the fingertip on the picture (ghost.js): behind the last one, and on to the gate
+  hintAt(S, step) { if (!this.cam || this.gone || this.full || this.t < 1.2) return null; if (step) { const h = this.hill(); return h && { do: "tap", at: [h[0]] }; } const out = this.L.filter((b) => !b.in && !b.lost); if (!out.length) return null; if (!out.includes(this.last_)) this.last_ = out.reduce((m, b) => (b.z < m.z ? b : m)); const q = this.seat([this.last_.x, this.last_.z]), g = this.seat(this.set.gate); return { do: "stroke", s: 1.3, at: [[q[0], q[1] + 40/S.canvas.clientHeight], [g[0], g[1] + .02]] }; },
 
   frame(S, time, dt) {
     const gl = S.gl, R = this.R, P = this.set, knob = (k, d) => (S.knob ? S.knob(this, k) : d); this.t += dt; const t = this.t; this.idle += dt; if (this.gone) this.gone += dt; const G = this.gone, L = this.L; this.shy = knob("shy", 1);

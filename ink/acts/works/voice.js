@@ -81,7 +81,7 @@ export default {
   id: "voice", href: "https://voice.mkcloudapp.com",
   work: "mk-voice", gesture: { en: "hold, then slide", ar: "اضغط ثم حرّك" },
   words: { en: ["MK Voice", "You speak, and another voice comes out."], ar: ["MK Voice", "تتكلّم، فيخرج صوتك صوتًا آخر."] },
-  steps: { en: ["Press the black and hold.", "Keep holding. Slide for another voice."], ar: ["اضغط على الحبر واستمر.", "استمر في الضغط، وتحرّك ليتغيّر الصوت."] },
+  steps: { en: ["Press and hold the ink.", "Keep holding. Slide for another voice."], ar: ["اضغط مطوّلًا على الحبر.", "استمر في الضغط، وتحرّك ليتغيّر الصوت."] },
   open: { en: "Try it yourself", ar: "جرّبه بنفسك" },
   knobs: { high: { en: "How high the spikes stand", ar: "ارتفاع الأشواك", min: .6, max: 1.25, step: .05, is: 1 }, calls: { en: "Seconds until it stirs by itself", ar: "كم ثانية حتى يتحرّك وحده", min: 3.2, max: 9, step: .2, is: 4.4 } },
   demo: [[.9, .47, .62, "down"], [2.5, .48, .62, "move"], [3.3, .66, .60, "move"], [5.0, .67, .61, "move"], [5.8, .85, .60, "move"], [7.6, .84, .61, "move"], [8.2, .84, .61, "up"], [9.2, .84, .61, "move"]], still: 4.1,
@@ -123,6 +123,9 @@ export default {
 
   // a tap and a hold reach it from everywhere: it needs no stroke, so every flick leads on
   takes: () => false,
+
+  // the fingertip on the picture (ghost.js)
+  hintAt(S, step) { return step || this.on || this.gone ? null : { do: "hold", at: [[.48, .62]] }; },
 
   frame(S, time, dt) {
     const gl = S.gl, V = this.V, R = S.tall ? .60 : 1.32; this.wideR = R;

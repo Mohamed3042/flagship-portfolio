@@ -3,6 +3,7 @@
 import { ROOM } from "../stage.js";
 import { SEA, seaHand } from "./rest.js";
 import { mix, clamp, smooth, page, within, free, ears } from "./tools-c.js";
+import { programs } from "./lens-a.js";
 
 const R = .158, NECK = .0012, EYE = 5, LENS = 5, DEPTH = 1.25, END = -.32, WIDE = 1.02, HALL = 6/7;   // radius of the drop (inside the dive; before it a little more, see frame) and of the hair it hangs on; where the eye stands, how long its lens is; how far behind the drop the World lies; where the dive ends, and its lens there; shape of the picture of the hall
 const DIVE = 3.0;                                                                       // seconds from the tap to the World
@@ -61,11 +62,11 @@ export default {
   id: "drop", get href() { return page("/world"); },
   work: "the-world", gesture: { en: "fall through the drop", ar: "اسقط داخل القطرة" },
   words: { en: ["The World", "My work hangs in a dark hall."], ar: ["العالم", "أعمالي معلّقة في قاعة مظلمة."] },
-  steps: { en: ["Move, and look through the drop.", "Tap it, and you fall in."], ar: ["تحرّك وانظر داخل القطرة.", "المسها فتسقط إلى الداخل."] },
+  steps: { en: ["Move the drop. Look inside.", "Tap it, and you fall in."], ar: ["حرّك القطرة وانظر داخلها.", "المسها فتسقط إلى الداخل."] },
   open: { en: "Walk in · 3:25", ar: "ادخل · 3:25" },
   knobs: { swing: { en: "How much it swings", ar: "تأرجح القطرة", min: .5, max: 1.7, step: .1, is: 1 }, fall: { en: "Seconds of the fall", ar: "ثواني السقوط", min: 2, max: 5, step: .2, is: 3 } },
   demo: [[1.8, .50, .45, "move"], [2.8, .62, .42, "move"], [3.8, .40, .46, "move"], [4.8, .52, .42, "move"], [5.6, .52, .42, "down"], [5.7, .52, .42, "up"], [8.6, .52, .42, "move"]], still: 4.6,
-  async load(S) { const r = this.R = {}; this.move = seaHand(); r.glassP = S.program(GLASS, undefined, "glass"); await new Promise((k) => setTimeout(k)); r.water = S.program(WATER, undefined, "water"); r.hall = await S.picture("pictures/the-hall.webp"); this.size(S); this.reset(); },
+  async load(S) { const r = this.R = {}, one = S.target(4, 4, { mips: true }), hall = S.picture("pictures/the-hall.webp"); hall.catch(() => {}); this.move = seaHand(); Object.assign(r, await programs(S, { glassP: [GLASS, undefined, (p) => S.pass(p, one, {})], water: [WATER, undefined, (p) => S.pass(p, null, {})] }, "drop")); one.free(); r.hall = await hall; this.size(S); this.reset(); },
   // one still view of its hall, the same for every window: a room that moves cannot be told from a smear in so small a drop
   size(S) { const r = this.R; for (const k of ["glass", "fast"]) r[k] && r[k].free(); r.glass = S.target(S.w, S.h, { mips: true }); r.fast = S.target(S.w*.86, S.h*.86, { mips: true }); },
   reset() { Object.assign(this, { t: 0, x: 0, y: .04, vx: 0, vy: 0, ax: 0, avx: 0, st: 1, vst: 0, lean: 0, vl: 0, wave: 0, dive: 0, diving: false, went: false, fall: 0, fy: 0, end: 0, splash: null, blink: null, idle: 0, known: false, met: 0, seen: false, from: null, tx: 0, ty: 0 }); },
@@ -80,10 +81,14 @@ export default {
   // first the whole picture moves the drop. Once that has been seen it wants a tap, and every flick leads on
   takes() { return !this.seen && !this.diving && !this.end; },
 
+  // the fingertip on the picture (ghost.js)
+  hintAt(S, step) { if (this.diving || this.end || this.t < 1.5) return null; return step ? { do: "tap", at: [[.5 + this.x/(S.w/S.h), .5 - this.y]] } : { do: "stroke", s: 1.7, move: true, at: [[.5, .46], [.66, .43], [.36, .47], [.54, .44]] }; },
+
   frame(S, time, dt) {
     const r = this.R, a = S.w/S.h, tall = S.tall; dt = Math.min(dt, .04); this.t += dt; this.idle += dt; const calm = smooth(.1, 1.7, this.t)*(1 - smooth(.42, 1, this.end)), low = tall ? -.255 : -.205;
     // weight: the bulb hangs on a spring and is late, the neck follows it, everything rings on once and is quiet
-    if (this.idle > 4 && !this.diving && !this.end) { const u = (this.idle - 4)%6; if (u < dt) { this.vst += 1.1; this.wave = .018; } if (!this.known) this.tx = Math.sin((this.idle - 4)*.55)*.10*Math.min(1, a); }
+    if (this.idle > 4 && !this.diving && !this.end) { const u = (this.idle - 4)%6; if (u < dt) { this.vst += 1.1; this.wave = .018; } if (!this.known && !S.tip) this.tx = Math.sin((this.idle - 4)*.55)*.10*Math.min(1, a); }
+    if (S.tip && !this.seen && !this.diving && !this.end) { const g = S.tip.hand; this.tx = g ? clamp((g[0] - .5)*a*.62, -a*.32, a*.32) : 0; this.ty = g ? (.5 - g[1])*.20 : 0; }   // under the fingertip that shows it, it goes along
     this.listen(this.dive); if (this.met && S.time - this.met > 2.5) { this.met = 0; this.seen = true; S.step?.(1); } const swing = (S.knob ? S.knob(this, "swing") : 1), steps = 4, h = dt/steps, home = (tall ? .075 : .065) + .006*Math.sin(time*.9); for (let i = 0; i < steps; i++) { const fx = (mix(this.tx, this.ax, .75) - this.x)*46 - this.vx*4.2/swing, fy = (home + this.ty - this.y)*60 - this.vy*5; this.vx += fx*h; this.vy += fy*h; this.x += this.vx*h; if (!this.fall) this.y += this.vy*h; this.avx += ((this.tx - this.ax)*90 - this.avx*15)*h; this.ax += this.avx*h; const goal = 1.03 + clamp(-this.vy*.35, -.12, .16); this.vst += ((goal - this.st)*170 - this.vst*5.5)*h; this.st += this.vst*h*.55; this.vl += (((this.ax - this.x)*1.3 - this.lean)*120 - this.vl*7)*h; this.lean += this.vl*h; }
     this.st = clamp(this.st, .8, 1.4); this.wave = Math.max(this.wave*Math.exp(-dt*3.2), Math.min(.02, Math.abs(this.vx)*.012));
     // the way in: it sinks down on its neck, still ink, and goes clear from below. The way out: the neck thins, it falls, and the ring is white

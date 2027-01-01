@@ -4,7 +4,7 @@
 import { ROOM, QUAD } from "../stage.js";
 import { SEA, seaHand } from "./rest.js";
 import { createLens, programs, pictures } from "./lens-a.js";
-import { mix, clamp, smooth, dice, ears } from "./tools-c.js";
+import { mix, clamp, smooth, dice, ears, onPic } from "./tools-c.js";
 
 const N = 16, MAX = 48, LONG = 12.5, GRAV = 3.4;                     // streams; pieces of ink at once; seconds until it is full when nobody touches it; how fast ink falls here
 const SET = { wide: { W: 1.52, H: .76, z: 2.3, yaw: -.10, base: .035, eye: [.80, .100], tip: 1.20, sag: [1.05, .62], r: .0078, grid: [280, 44], half: 2.1 }, tall: { W: 1.05, H: .525, z: 2.9, yaw: -.06, base: .035, eye: [.80, .150], tip: 1.27, sag: [.62, .50], r: .0068, grid: [180, 40], half: 1.15 } };
@@ -66,7 +66,7 @@ const COPY = `in vec2 uv; out vec4 o; uniform sampler2D a; void main(){ o = vec4
 export default {
   id: "flow", work: "mk-downloader", gesture: { en: "stop it, let go", ar: "أوقفه ثم اتركه" }, href: "https://mohamed3042.github.io/mk-downloader-site/",
   words: { en: ["MK Downloader", "Downloads big files. Carries on after a stop."], ar: ["MK Downloader", "ينزّل الملفات الكبيرة، ويكمل بعد التوقّف."] },
-  steps: { en: ["Press a stream and hold it.", "Let go. It carries on from there."], ar: ["اضغط مطوّلًا على أحد الخيوط.", "اتركه، فيكمل من المكان نفسه."] },
+  steps: { en: ["Press and hold a stream.", "Let go. It carries on from there."], ar: ["اضغط مطوّلًا على أحد الخيوط.", "اتركه، فيكمل من المكان نفسه."] },
   open: { en: "See the app", ar: "شاهد التطبيق" },
   knobs: { quick: { en: "How fast it runs", ar: "سرعة الجريان", min: .6, max: 1.8, step: .1, is: 1 }, thick: { en: "How thick the streams are", ar: "سُمك الخيوط", min: .7, max: 1.6, step: .1, is: 1 }, heavy: { en: "How low the ink hangs", ar: "مقدار تدلّي الحبر", min: .6, max: 1.3, step: .05, is: 1 } },
   get demo() { const T = innerHeight > innerWidth; return T ? [[3.1, .36, .32, "down"], [4.0, .36, .32, "up"], [4.7, .04, .30, "down"], [5.7, .97, .33, "move"], [6.9, .95, .33, "move"], [7.0, .95, .33, "up"], [12.8, .6, .5, "move"]] : [[3.1, .40, .32, "down"], [4.0, .40, .32, "up"], [4.7, .27, .30, "down"], [5.7, .74, .33, "move"], [6.9, .73, .33, "move"], [7.0, .73, .33, "up"], [12.8, .6, .5, "move"]]; },
@@ -111,6 +111,9 @@ export default {
 
   // pressing and holding stops a stream, and so does a sweep to the side: a flick up or down leads on
   takes: () => false,
+
+  // the fingertip on the picture (ghost.js)
+  hintAt(S, step) { const C = this.cam; if (step || !C || this.full || this.gone || this.hold || this.t < 1.4) return null; const r = this.runs.reduce((m, q) => (Math.abs(q.x - .06) < Math.abs(m.x - .06) ? q : m)); return { do: "hold", at: [onPic(S, C.eye, C.cam[0], [C.O[0] + C.U[0]*r.x, C.O[1] + mix(this.top(), this.set.tip, .55), C.O[2] + C.U[2]*r.x])] }; },
 
   frame(S, time, dt) {
     const gl = S.gl, R = this.R, P = this.set, H = S.hand, a = S.w/S.h, tall = S.tall, knob = (k, d) => (S.knob ? S.knob(this, k) : d); this.t += dt; this.idle += dt; const t = this.t; if (this.gone) this.gone += dt; const G = this.gone;

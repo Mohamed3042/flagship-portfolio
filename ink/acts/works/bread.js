@@ -40,11 +40,13 @@ vec3 shade(vec3 p, vec3 d, vec3 n, vec2 m, vec4 c, float w, float dep, vec2 q){
   if(fin > .01){ vec2 f = (q - pane.xy)/pane.zw; vec3 hall = textureLod(film, clamp(f*.5 + .5, 0., 1.), 0.).rgb*1.75 + HOT*.012; vec2 k = smoothstep(vec2(1.06), vec2(.90), abs(f)); float on = smoothstep(.15, .8, fin)*got, g = on*smoothstep(.02, .07, dep)*k.x*k.y; fire = mix(fire*mix(1., .050 + .11*smoothstep(.70, 1.25, r), on), hall*(.94 + .16*hit), g); }
   return mix(col, fire + HOT*.02*power, in_)*dry + (1. - dry)*room(reflect(d, n), .03)*fresnel(max(dot(n, -d), 0.), .045); }
 vec2 swell(vec2 p){ vec2 s = vec2(0.); for(int i = 0; i < 3; i++){ vec4 r = rings[i]; if(r.w <= .001) continue; vec2 d = p - mid.xz; float l = length(d) + 1e-4, x = l - r.z*.75 - .5, k = .05 + r.z*.12; s += d/l*r.w*exp(-x*x/(k*k))*sin(x*34./(1. + r.z*2.))/(1. + r.z*2.4); } return s; }
-void main(){ vec2 q = (uv - .5)*vec2(aspect, 1.); vec3 d = normalize(vec3(q.x, 0., 0.) + up*q.y + fwd), n; vec2 m; vec4 c; float w, dep, z = 40., l = hash12(gl_FragCoord.xy); vec3 col = vec3(0.);
-  float ts = d.y < -.004 ? -eye.y/d.y : 1e5, t = rise > .01 ? hits(eye, d, 30., .5, n, m, c, w, dep) : -1.; bool loaf = t > 0. && t < ts;
-  if(loaf){ vec3 p = eye + d*t; col = shade(p, d, n, m, c, w, dep, q)*smoothstep(-.005, .06, p.y); z = t*dot(d, normalize(fwd)); }
-  else if(ts < 1e4){ vec2 p = eye.xz + d.xz*ts; vec3 g = seaN(p, ts); vec2 e = (p - mid.xz)/size.xz; float r = length(e), calm = exp(-max(r - 1., 0.)*1.6)*rise; g.xz = g.xz*(1. - .75*calm) + swell(p) - e/max(r, .1)*.55*exp(-max(r - .955, 0.)*26.)*rise; g = normalize(g); vec3 f = reflect(d, g); f.y = max(f.y, .002); float soft = .015 + ts*.010;
-    col = room(f, soft)*mix(1., .55, rise)*exp(-ts*.045); vec3 o3 = vec3(p.x, .001, p.y), n2; vec2 m2; vec4 c2; float w2, d2, t2 = rise > .01 && r < 2.6 ? hits(o3, f, 18., .4 + .2*l, n2, m2, c2, w2, d2) : -1.; if(t2 > 0.) col = shade(o3 + f*t2, f, n2, m2, c2, w2, d2, q)*.9; col *= fresnel(max(dot(g, -d), 0.), .045); col += HOT*heat*(parts.x + parts.y + parts.z + fin)*(.10 + .25*hit)*.030*exp(-max(r - 1., 0.)*5.)*rise; z = ts*dot(d, normalize(fwd)); }
+void main(){ vec2 q = (uv - .5)*vec2(aspect, 1.); vec3 d = normalize(vec3(q.x, 0., 0.) + up*q.y + fwd), n; vec2 m; vec4 c; float w, dep, z = 40., l = hash12(gl_FragCoord.xy), r = 9.; vec3 col = vec3(0.), g = vec3(0., 1., 0.);
+  float ts = d.y < -.004 ? -eye.y/d.y : 1e5, t = rise > .01 ? hits(eye, d, 30., .5, n, m, c, w, dep) : -1.; bool loaf = t > 0. && t < ts, sea = !loaf && ts < 1e4, lit = loaf; vec3 at = eye + d*t, ray = d;    // the loaf itself, or what the ink mirrors of it: lit by one call for both, the card translates it only once
+  if(sea){ vec2 p = eye.xz + d.xz*ts; g = seaN(p, ts); vec2 e = (p - mid.xz)/size.xz; r = length(e); float calm = exp(-max(r - 1., 0.)*1.6)*rise; g.xz = g.xz*(1. - .75*calm) + swell(p) - e/max(r, .1)*.55*exp(-max(r - .955, 0.)*26.)*rise; g = normalize(g); vec3 f = reflect(d, g); f.y = max(f.y, .002); float soft = .015 + ts*.010;
+    col = room(f, soft)*mix(1., .55, rise)*exp(-ts*.045); vec3 o3 = vec3(p.x, .001, p.y); float t2 = rise > .01 && r < 2.6 ? hits(o3, f, 18., .4 + .2*l, n, m, c, w, dep) : -1.; lit = t2 > 0.; at = o3 + f*t2; ray = f; }
+  vec3 crust_ = lit ? shade(at, ray, n, m, c, w, dep, q) : vec3(0.);
+  if(loaf){ col = crust_*smoothstep(-.005, .06, at.y); z = t*dot(d, normalize(fwd)); }
+  else if(sea){ if(lit) col = crust_*.9; col *= fresnel(max(dot(g, -d), 0.), .045); col += HOT*heat*(parts.x + parts.y + parts.z + fin)*(.10 + .25*hit)*.030*exp(-max(r - 1., 0.)*5.)*rise; z = ts*dot(d, normalize(fwd)); }
   // steam: two thin sheets that stand over the loaf, lit from the cracks
   if(steam > .01) for(int i = 0; i < 2; i++){ float zz = mid.z + (float(i) - .5)*.35, s = (zz - eye.z)/d.z; if(s < 0. || (loaf && s > t + .05)) continue; vec3 p = eye + d*s; float y = p.y - .30; if(y < -.1 || y > 1.5) continue; float x = p.x/(.34 + y*.34); if(abs(x) > 1.6) continue; vec2 v = vec2(p.x*2.6 + float(i)*7. + .35*sin(y*3. - time*.6), y*1.7 - time*(.30 + .05*float(i))); v += .7*vec2(noise(v*1.3 + 4.), noise(v*1.1 + 11.)); float f = fbm(v*1.6); f = smoothstep(.46, .86, f + .10*exp(-x*x*3.)); f *= exp(-x*x*1.8)*smoothstep(-.1, .12, y)*exp(-y*1.9); col += f*steam*(HOT*heat*(.10 + .22*hit + .25*fin)*exp(-y*2.6) + vec3(.020)*amb); }
   o = vec4(col, z); }`.replace("u_(p)", "normalize((p - mid)/size)");
@@ -57,7 +59,7 @@ const LONG = 26;
 export default {
   id: "bread", work: "the-bread", gesture: { en: "conduct the bread", ar: "قُد الأوركسترا" }, get href() { return page("/films/?film=the-bread"); },
   words: { en: ["The Bread", "A film. An orchestra plays a family fight."], ar: ["العيش", "فيلم. خناقة على العيش تعزفها أوركسترا."] },
-  steps: { en: ["Press and wave slowly. The strings begin.", "Wave wider. Now the brass.", "Wider still. Bring in the drums."], ar: ["اضغط ولوّح ببطء، فتبدأ الكمنجات.", "وسّع حركتك، فتدخل الأبواق.", "أوسع! أدخِل الطبول."] },
+  steps: { en: ["Press and wave slowly.", "Wave wider. Now the brass.", "Wider still. Bring in the drums."], ar: ["اضغط ولوّح ببطء.", "وسّع حركتك، فتدخل الأبواق.", "أوسع! أدخِل الطبول."] },
   open: { en: "Watch the film · 1:10", ar: "شاهد الفيلم · 1:10" },
   knobs: { crust: { en: "How far the crust opens", ar: "مقدار انفتاح القشرة", min: 0, max: 1, step: .05, is: .5 }, heat: { en: "How hot it glows inside", ar: "حرارة الضوء في الداخل", min: 0, max: 1, step: .05, is: .55 }, steam: { en: "How much steam", ar: "كمية البخار", min: 0, max: 1, step: .05, is: .5 } },
   demo: (() => { const d = [[1.9, .5, .50, "down"]]; let t = 1.9, up = true; for (const [n, size, beat] of [[5, .07, .46], [5, .14, .44], [11, .235, .42]]) for (let i = 0; i < n; i++) { t += beat; up = !up; d.push([+t.toFixed(3), +(.5 + (i % 2 ? -.03 : .03)).toFixed(3), +(.50 + (up ? -size : size)/2*(up ? 1.2 : .8)).toFixed(3), "move"]); } d.push([+(t + .1).toFixed(3), .5, .5, "up"], [+(t + 2.6).toFixed(3), .5, .5, "move"]); return d; })(), still: 11.7,
@@ -90,6 +92,9 @@ export default {
   // the loaf is waved over, up and down
   loaf(S) { if (this.stage_ > 2 || this.gone || !this.view) return null; const a = S.w/S.h, see = (x, y, z) => { const q = project(this.view, [x, y, z]); return [.5 + q[0]/a, .5 - q[1]]; }, [x, y, z] = LOAF, [w, h, d] = SIZE; return { x: .5, y: (see(x, y + h, z)[1] + see(x, 0, z - d*.8)[1])/2, w: see(x + w, y, z)[0] - .5, h: (see(x, 0, z - d*.8)[1] - see(x, y + h, z)[1])/2 }; },
   takes(S, x, y) { const l = !free_(x, y) && this.loaf(S); return !!l && Math.hypot((x - l.x)/(l.w + 24/S.canvas.clientWidth), (y - l.y)/(l.h + 24/S.canvas.clientHeight)) < 1; },
+
+  // the fingertip on the picture (ghost.js)
+  hintAt(S, step) { const k = [.045, .085, .125][step]; return !k || !this.loaf(S) || this.t < 1.4 ? null : { do: "stroke", s: 1.7, at: Array.from({ length: 7 }, (_, i) => [.5 + (i ? i % 2 ? -.03 : .03 : 0), .5 + (i ? i % 2 ? -k : k : 0)]) }; },
 
   frame(S, time, dt) {
     const gl = S.gl, R = this.R, a = S.w/S.h, H = S.hand, knob = (k, d) => (S.knob ? S.knob(this, k) : d); this.t += dt; this.idle += dt; const t = this.t;

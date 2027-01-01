@@ -116,6 +116,9 @@ export default {
     else if (e.type === "up" && this.on) { this.on = false; const tap = S.time - this.down[2] < .4 && Math.hypot(S.hand.x - this.down[0], S.hand.y - this.down[1]) < .03; if (tap && this.head >= this.total && this.open > .9) { const w = SAY[S.lang] || SAY.en; if (!this.loud) { this.loud = true; this.film.loud(true); S.say && S.say(w.loud); } else if (S.go) S.go(this.href); } }
   },
 
+  // the fingertip on the picture (ghost.js)
+  hintAt(S, step) { if (step || this.run || this.on || this.gone || S.time - this.t0 < 1.4) return null; const p = this.pts[M*.42 | 0].p, x = .5 + p[0]*FOC/p[2]/(S.w/S.h), y = .5 - ((p[1] - EYE)*FOC/p[2] + PITCH)/.95; return { do: "stroke", at: [[x, y], [x + .03, y + .26]] }; },
+
   frame(S, time, dt) {
     const gl = S.gl, T = this.total, w = this.w, Z = this.Z, age = time - this.t0;
     if (S.w !== this.sw || S.h !== this.sh) { if (this.sw) { const k = this.head/T; this.size(S); this.head = k >= 1 ? this.total : Math.floor(k*this.total); } this.sw = S.w; this.sh = S.h; return this.frame(S, time, dt); }

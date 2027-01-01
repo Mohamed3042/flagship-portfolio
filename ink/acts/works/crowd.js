@@ -108,7 +108,7 @@ async function soon(S, list) {
 const act = {
   id: "crowd", get href() { return P + (document.documentElement.lang === "ar" ? "ar" : "en") + (off(P + "en/darkroom") ? "/films" : "/darkroom"); }, work: "", gesture: { en: "press and tear", ar: "اضغط ومزّق" },
   words: { en: ["Everything else", "The rest of my work, under one skin."], ar: ["وكل الباقي", "بقية أعمالي تحت جلد واحد."] },
-  steps: { en: ["Press one. It comes up.", "Press it again and it opens."], ar: ["اضغط على واحد فيصعد إليك.", "اضغط مرة ثانية فيُفتح."] },
+  steps: { en: ["Press a shape. It rises.", "Press it again and it opens."], ar: ["اضغط على شكل فيصعد إليك.", "اضغط مرة ثانية فيُفتح."] },
   open: { en: "Walk past all of it", ar: "تجوّل بينها كلها" },
   extra: { en: ["The whole list", "Close"], ar: ["كلها في قائمة", "إغلاق"], on: false, press() { act.whole?.(!act.extra.on); } },   // the plain list of everything
   knobs: { turns: { en: "Seconds until the next one knocks", ar: "كم ثانية حتى يطرق التالي", min: 3.2, max: 9, step: .2, is: 5.2 }, heave: { en: "How hard they push", ar: "قوة الدفع من الداخل", min: .4, max: 1.6, step: .1, is: 1 } },
@@ -182,6 +182,9 @@ const act = {
   // a tap and a hold reach it from everywhere: it needs no stroke, so every flick leads on
   takes: () => false,
 
+  // the fingertip on the picture (ghost.js)
+  hintAt(S, step) { const t = this.things[step ? this.chosen : this.star]; return !t || this.out || this.rip || this.t < 1.6 ? null : { do: "tap", at: [[.5 + (t.x + t.ox)/(S.w/S.h), .5 - t.y - t.oy]] }; },
+
   frame(S, time, dt) {
     const L = this.things, A = S.w/S.h, H = S.hand; this.t += dt; if (this.out) this.out += dt; this.idle += dt;
     const k = smooth(0, 2.3, this.t)*(1 - smooth(.5, 2.0, this.out)), up = smooth(.7, 2.2, this.t)*(1 - smooth(.35, 1.5, this.out)); this.k = k;
@@ -249,7 +252,7 @@ const act = {
     };
   },
   leave(S) { if (this.bed) { const [ax, g, , , deep] = this.bed; deep.gain.setTargetAtTime(0, ax.currentTime, .3); g.gain.setTargetAtTime(0, ax.currentTime, .5); } this.out = .001; this.chosen = -1; this.look = -1; return new Promise((r) => setTimeout(r, 2100)); },
-  free(S) { if (this.bed) { this.bed[2].stop(); this.bed[3].stop(); this.bed = this.play = null; } for (const p of ["pO", "pC", "pF", "pH", "pG", "pS"]) S.gl.deleteProgram(this[p].p); for (const x of ["A", "O", "F1", "F2", "H", "G", "I"]) this[x].free(); S.gl.deleteTexture(this.noise.t); },
+  free(S) { if (this.bed) { this.bed[2].stop(); this.bed[3].stop(); this.bed = this.play = null; } for (const p of ["pO", "pC", "pF", "pH", "pG", "pS"]) this[p] && S.gl.deleteProgram(this[p].p); for (const x of ["A", "O", "F1", "F2", "H", "G", "I"]) this[x]?.free(); this.noise && S.gl.deleteTexture(this.noise.t); },   // also when it was only half made
   test() { return { act: "crowd", works: N, up: this.chosen >= 0 ? WORKS[this.chosen][0] : "", torn: !!this.rip }; },
 };
 export default act;

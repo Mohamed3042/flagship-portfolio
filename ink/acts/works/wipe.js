@@ -4,7 +4,7 @@
 import { ROOM, QUAD } from "../stage.js";
 import { SEA, seaHand } from "./rest.js";
 import { createLens, programs } from "./lens-a.js";
-import { mix, clamp, smooth, dice, ears, free_ } from "./tools-c.js";
+import { mix, clamp, smooth, dice, ears, free_, onPic } from "./tools-c.js";
 
 const THICK = .10, REL = .022;                                       // the glass; one unit of tar height in metres
 const PANE = { wide: { W: 2.6, H: 1.28, z: 2.3, x: 0, yaw: -.10, eye: [.70, .115], cells: [640, 315] }, tall: { W: 1.02, H: 1.48, z: 2.9, x: 0, yaw: -.07, eye: [.80, .127], cells: [320, 464] } };
@@ -89,7 +89,7 @@ const L_ = 48, M_ = 24;                                              // the smal
 export default {
   id: "wipe", work: "mk-cleaner", gesture: { en: "wipe it clean", ar: "امسح حتى يصفو" }, href: "https://media.mkcloudapp.com/motion/mk-cleaner/window-1.mp4",
   words: { en: ["MK Cleaner", "Frees your disk. What is yours stays."], ar: ["MK Cleaner", "يوفّر مساحة على جهازك، وما يخصّك يبقى."] },
-  steps: { en: ["Wipe the tar off the glass.", "Keep wiping. Your things stay."], ar: ["امسح القطران عن الزجاج.", "واصل المسح. أشياؤك تبقى."] },
+  steps: { en: ["Wipe the glass clean.", "Keep wiping. Your things stay."], ar: ["امسح السواد عن الزجاج.", "واصل المسح. أشياؤك تبقى."] },
   open: { en: "Watch it work · 0:51", ar: "شاهده يعمل · 0:51" },
   knobs: { hand: { en: "How wide the hand wipes", ar: "عرض المسحة", min: .7, max: 1.5, step: .05, is: 1 }, heavy: { en: "How heavy the tar is", ar: "ثقل القطران", min: .4, max: 1.6, step: .1, is: 1 }, light: { en: "How bright it is behind the glass", ar: "قوة الضوء خلف الزجاج", min: .6, max: 1.5, step: .05, is: 1 } },
   get demo() { return innerHeight > innerWidth ? [[1.9, .22, .20, "down"], [2.6, .80, .17, "move"], [3.3, .20, .29, "move"], [4.0, .82, .33, "move"], [4.8, .18, .42, "move"], [5.5, .84, .47, "move"], [6.0, .70, .52, "up"], [6.7, .14, .56, "down"], [7.5, .86, .60, "move"], [8.3, .20, .66, "move"], [8.8, .50, .68, "up"], [13, .5, .6, "move"]]
@@ -136,6 +136,9 @@ export default {
   // a stroke on the glass wipes it
   takes(S, x, y) { const P = this.pane, p = this.told < 2 && !this.gone && !free_(x, y) && this.at(x, y); return !!p && p[0] > 0 && p[0] < P.W && p[1] > 0 && p[1] < P.H; },
 
+  // the fingertip on the picture (ghost.js): at the top, and later where most of the tar is left
+  hintAt(S, step) { const C = this.cam, P = this.pane; if (!C || this.done || this.gone || this.t < 1.5) return null; const left = (c) => { let s = 0; for (let j = 0; j < M_; j++) if (Math.abs((j + .5)/M_ - c) < .18) for (let i = 0; i < L_; i++) s += this.cells[j*L_ + i]; return s; }, k = step ? .70 - [.70, .50, .30].reduce((m, c) => (left(c) > left(m) ? c : m)) : 0; return { do: "stroke", s: 1.5, at: [[.2, .82], [.8, .76], [.2, .60], [.8, .54]].map(([x, y]) => onPic(S, C.eye, C.cam[0], [C.O[0] + C.U[0]*(x - .5)*P.W, C.O[1] + (y - k)*P.H, C.O[2] + C.U[2]*(x - .5)*P.W])) }; },
+
   frame(S, time, dt) {
     const gl = S.gl, R = this.R, P = this.pane, H = S.hand, knob = (k, d) => (S.knob ? S.knob(this, k) : d); this.t += dt; this.idle += dt; const t = this.t, tall = S.tall; if (this.gone) this.gone += dt; const G = this.gone;
     // ---- the camera, the pane coming up out of the ink and going back
@@ -145,7 +148,7 @@ export default {
     const r = (tall ? .125 : .172)*knob("hand", 1), base = this.U = { size: this.size3() }; let aim = null, rad = r;
     if (this.auto) { const A = this.auto; A.t += dt; const k = smooth(0, 1, A.t/.95); aim = [P.W/2 + A.s*(k - .5)*(P.W + .1), A.y + .02*Math.sin(k*9)]; if (A.t > 1) { this.auto = null; this.row++; if (this.row > (tall ? 5 : 4)) this.row = 0; aim = null; } }
     else if (this.on && H.down) { this.press = Math.min(1, (this.press || .55) + dt*5); aim = this.at(H.x, H.y); rad = r*this.press; }
-    else if (!this.touched && !this.done && !G && this.idle > 3.4) { this.hint += dt; const k = this.hint % 5.2; if (k < 2.3) { const n = Math.floor(this.hint/5.2); aim = [P.W*[.62, .34, .78][n % 3] + .012*Math.sin(k*5), P.H*(.93 - .30*k*k*.45 - .10*k)]; rad = r*.27; } }   // nobody touches it: a lump lets go by itself and shows what is behind
+    else if (!this.touched && !this.done && !G && S.tip) { if (S.tip.hand) { aim = this.at(...S.tip.hand); rad = r*.22; } } else if (!this.touched && !this.done && !G && this.idle > 3.4) { this.hint += dt; const k = this.hint % 5.2; if (k < 2.3) { const n = Math.floor(this.hint/5.2); aim = [P.W*[.62, .34, .78][n % 3] + .012*Math.sin(k*5), P.H*(.93 - .30*k*k*.45 - .10*k)]; rad = r*.27; } }   // nobody touches it: a lump lets go by itself and shows what is behind
     if (aim && !this.done) { aim = [clamp(aim[0], -.12, P.W + .12), clamp(aim[1], -.10, P.H + .10)]; if (!this.P) { this.P = aim; this.stroke(S, aim, aim, rad, .9); } const k = 1 - Math.exp(-dt*(30/(1 + Math.min(this.V, .6)*1.5*knob("heavy", 1)))), a = this.P, b = [mix(a[0], aim[0], k), mix(a[1], aim[1], k)]; this.vx = Math.hypot(b[0] - a[0], b[1] - a[1])/Math.max(dt, .004); this.stroke(S, a, b, rad, 1); this.P = b; this.rad = rad; } else { this.vx = 0; if (this.P) this.put(S, this.rad || r); }
     if (this.done && this.on && H.down) { const p = this.at(H.x, H.y); if (p) { this.stroke(S, this.Q || p, p, r, 1); this.V = 0; this.Q = p; } } else this.Q = null;
     // ---- the tar runs. When most is free, the rest lets go by itself, from the top
@@ -157,7 +160,7 @@ export default {
     const h = this.move(S, !!G || t > .4); h[2] *= 1 - come; const rings = new Float32Array(16); this.rings.forEach((x, i) => rings.set([x[0], x[1], x[2], (x[2] > 2.6 ? 0 : x[3]*(1 - smooth(1.2, 2.6, x[2])))*(G ? 1 - smooth(.9, 1.35, G) : 1)], i*4));
     this.lens.begin(true); S.set(R.main, { ...geo, ...pics, rings, hand: h, amb: mix(1, .055, come), flat_: mix(1, .55, come), hall: smooth(.1, .9, t)*(1 - smooth(.5, 1.2, G)), dust: .26*come, wet_: 1 }); gl.drawArrays(gl.TRIANGLES, 0, 3); this.lens.end({ sharp: P.z, power: come*1.1, taps: tall ? 12 : 16, wide: .011 });
     // ---- how far
-    if (this.told < 1 && this.free_ > .16) { this.told = 1; S.step?.(1); } if (!this.done && this.free_ > .45) { this.done = t; this.sigh(); if (this.told < 1) S.step?.(1); this.told = 1; } if (this.done && this.told < 2 && t - this.done > 2.3 && this.free_ > .975) { this.told = 2; S.say?.((SAID[S.lang] || SAID.en)(Math.min(99, Math.round(this.free_*100)))); S.step?.(2); } if (this.told === 1 && this.done && t - this.done > 4) { this.told = 2; S.say?.((SAID[S.lang] || SAID.en)(Math.round(this.free_*100))); S.step?.(2); }
+    if (this.told < 1 && this.free_ > .16 && this.touched) { this.told = 1; S.step?.(1); } if (!this.done && this.free_ > .45) { this.done = t; this.sigh(); if (this.told < 1) S.step?.(1); this.told = 1; } if (this.done && this.told < 2 && t - this.done > 2.3 && this.free_ > .975) { this.told = 2; S.say?.((SAID[S.lang] || SAID.en)(Math.min(99, Math.round(this.free_*100)))); S.step?.(2); } if (this.told === 1 && this.done && t - this.done > 4) { this.told = 2; S.say?.((SAID[S.lang] || SAID.en)(Math.round(this.free_*100))); S.step?.(2); }
     this.listen();
   },
   // how much of the glass is free, read from the picture itself, a moment later, without holding up the card

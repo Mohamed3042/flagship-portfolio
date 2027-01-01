@@ -9,7 +9,7 @@ import { programs, breathe } from "./lens-a.js";
 
 const RISE = 2.0, COUNT = 4, HELD = 1.25, F = 1.15;                                      // seconds until the pad stands; where the clock begins; how long the clamps hold the burning rocket
 const LIGHTS = 7, PADS = { far: [-1.4, 1.4, -.4, 47], back: [-8, 12.6, -.6, 41], arm: [1.4, 7.2, 11.6, 24.2], rocket: [-5.6, 5.6, 4, 38], front: [-12.6, 7.4, -.6, 23], button: [-3, 3, -.4, 2.9], dome: [-1.5, 1.5, .2, 2.4] };   // windows of the pictures: metres (button and dome: radii of the button)
-const LAMPS = [2.009, 1.68, 1.351], LX = -.912, BOARD = [-.9130, .8853, .0583, .0595, .1646], RB = .12, NEAR = 2.0;             // heights of the lamps; board: middle x, y, step across, step down, half the distance of the two numbers; size of the button and how near it is
+const LAMPS = [2.009, 1.68, 1.351], LX = -.912, BOARD = [-.9130, .8853, .0583, .0595, .1646], RB = .12;             // heights of the lamps; board: middle x, y, step across, step down, half the distance of the two numbers; size of the button
 const DIGIT = ["01110100011001110101110011000101110", "00100011000010000100001000010001110", "01110100010000100010001000100011111", "11111000100010000010000011000101110", "00010001100101010010111110001000010", "11111100001111000001000011000101110", "00110010001000011110100011000101110", "11111000010001000100010000100001000", "01110100011000101110100011000101110", "01110100011000101111000010001001100"];
 
 const CAM = `uniform vec4 cam; uniform float Z, aspect;       // cam: height of the eye, slide, focal length, squeeze
@@ -75,7 +75,7 @@ const line = (k) => [0, -.1, 0, 0, ...k];
 export default {
   id: "hold", work: "the-hold", gesture: { en: "decide when", ar: "قرّر متى" }, get href() { return page("/cinema/the-hold"); },
   words: { en: ["The Hold", "A short film about waiting for proof."], ar: ["The Hold", "فيلم قصير عن الانتظار حتى يكتمل الدليل."] },
-  steps: { en: ["Press when all three lamps are green.", "All green. Press the button."], ar: ["اضغط الزر حين تخضرّ المصابيح الثلاثة.", "المصابيح خضراء. اضغط الزر الآن."] },
+  steps: { en: ["Press when all are green.", "All green. Press the button."], ar: ["اضغط حين تخضرّ كل المصابيح.", "المصابيح خضراء. اضغط الزر الآن."] },
   open: { en: "Watch the film · 0:58", ar: "شاهد الفيلم · 0:58" },
   knobs: {
     wait: { en: "How long the last lamp keeps you waiting (seconds)", ar: "كم ثانية يتأخر المصباح الأخير", min: .8, max: 8, step: .1, is: 1.9 },
@@ -97,7 +97,7 @@ export default {
     this.k = new Float32Array(LIGHTS*4); this.on = new Float32Array(70); this.want = new Float32Array(70); this.move = seaHand(); this.reset(S); this.S = S;
   },
   vol(S, p) { const gl = S.gl, u = p.u.block; if (!u) return; gl.activeTexture(gl.TEXTURE0 + 12); gl.bindTexture(gl.TEXTURE_3D, this.R.block.t); gl.uniform1i(u.at, 12); gl.activeTexture(gl.TEXTURE0); },
-  sizes(S) { const R = this.R; for (const k of ["plate", "air", "a0", "a1", "b0", "b1", "over"]) R[k] && R[k].free(); R.plate = S.target(S.w, S.h); const q = S.tall ? 4 : 3; for (const k of ["air", "a0", "a1", "b0", "b1"]) R[k] = S.target(S.w/q, S.h/q); this.kept = 0; R.over = S.target(S.w/2, S.h/2, { mips: true }); this.shape = S.tall ? { Z: 8.0, water: .385, eye: .45, star: .80, goes: .66 } : { Z: 7.3, water: .325, eye: .45, star: .82, goes: .60 }; },
+  sizes(S) { const R = this.R; for (const k of ["plate", "air", "a0", "a1", "b0", "b1", "over"]) R[k] && R[k].free(); R.plate = S.target(S.w, S.h); const q = S.tall ? 4 : 3; for (const k of ["air", "a0", "a1", "b0", "b1"]) R[k] = S.target(S.w/q, S.h/q); this.kept = 0; R.over = S.target(S.w/2, S.h/2, { mips: true }); this.shape = S.tall ? { Z: 8.0, water: .385, eye: .34, near: 2.2, star: .80, goes: .66 } : { Z: 7.3, water: .325, eye: .45, near: 2.0, star: .82, goes: .60 };   /* upright the eye is lower and the button a little farther away: so it lies above the words */ },
   size(S) { this.sizes(S); },
   reset(S) { const h = this.shape; Object.assign(this, { oldStar: 0, kept: 0, state: "rise", t: 0, up: 0, sink: 1, dive: 0, lamp: [0, 0, 0], green: [0, 0, 0], flood: [0, 0, 0], press: 0, pressV: 0, down: false, ember: 0, tl: -1, y: 0, z: 0, v: 0, lean: 0, leanV: 0, fire: 0, arm: 0, shake: 0, count: -1, shown: -1, slide: .30, slideV: 0, cam: 0, rings: [[0, 8, 9, 0], [0, 8, 9, 0], [0, 8, 9, 0]], ring: 0, frames: 0, star: 0, starAge: 0, gone: 0, tries: 0, near: 0, told: 0, idle: 0, quake: 0, fail: 0, still: 0, wasUp: false }); this.on.fill(0); void h; },
   enter(S) { this.ears?.still(); this.reset(S); S.step?.(0); },
@@ -118,6 +118,9 @@ export default {
 
   // a press reaches it from everywhere: it needs no stroke, so every flick leads on
   takes: () => false,
+
+  // the fingertip on the picture (ghost.js)
+  hintAt(S, step) { const b = this.spot; return !b || this.gone || this.state !== "count" ? null : { do: step ? "tap" : "wait", r: Math.max(23, b[2]*S.canvas.clientHeight*1.2), at: [[b[0], 1 - b[1]]] }; },
 
   frame(S, time, dt) {
     const gl = S.gl, R = this.R, h = this.shape, knob = (k) => S.knob ? S.knob(this, k) : this.knobs[k].is, heavy = knob("weight"), mist = knob("mist"); this.t += dt; this.idle += dt; this.frames++; let st = this.state;
@@ -148,7 +151,7 @@ export default {
     // ---- where the picture stands: it follows the fire up and comes back down with it
     const K = mix(.95, 1, this.cam), E = mix(.85, h.eye, this.cam), Zr = h.Z + this.z, base = (h.water - .5)*K + E*F/h.Z, ry = .45 + this.y, seenY = (ry + (this.z > 0 ? 1.2*h.Z/Zr : 1.2) - E)*F/Zr, follow = (h.goes - .5)*K - seenY, sway = st === "go" ? 1 : 0, want = this.gone ? .30 : mix(base, Math.min(base, follow), sway); { const k = this.gone ? 30 : st === "go" ? 26 : 13, c = 2*Math.sqrt(k)*.92; this.slideV += ((want - this.slide)*k - this.slideV*c)*dt; this.slide += this.slideV*dt; }
     this.shake += dt; const q = this.quake*(st === "go" || st === "fail" ? 1 : 0), jit = (a, b) => (Math.sin(this.shake*a) + Math.sin(this.shake*b + 1))*.5, sx = jit(83, 57)*.0016*q, sy = jit(97, 61)*.0022*q; const cam = [E, this.slide + sy, F, K];
-    const bz = NEAR, bs = RB*(S.tall ? 1.06 : 1), hold = this.move(S, this.gone > 0); this.spot = [.5, .5 + (cam[1] + (.95*bs - E)*F/bz)/K, bs*F/bz]; for (const r of this.rings) r[2] += dt; this.listen(dt, this.fire, st); if (S.dry) { this.kept = 0; return; }   // dry: only what happens, nothing drawn (the bench goes to a moment that way)
+    const bz = h.near, bs = RB*(S.tall ? 1.06 : 1), hold = this.move(S, this.gone > 0); this.spot = [.5, .5 + (cam[1] + (.95*bs - E)*F/bz)/K, bs*F/bz]; for (const r of this.rings) r[2] += dt; this.listen(dt, this.fire, st); if (S.dry) { this.kept = 0; return; }   // dry: only what happens, nothing drawn (the bench goes to a moment that way)
     // ---- light
     const f = this.fire*(st === "go" || st === "star" || st === "fail" ? 1 : 0), low = f*Math.exp(-this.y*.85), hi = f*smooth(.3, 1.2, this.y)*Math.exp(-this.z*.25)/(1 + .12*this.y*this.y), eyes = 1/(1 + .5*f*Math.exp(-this.z*.1)), up = smooth(.25, .95, 1 - this.sink)*(this.gone ? 1 - smooth(.3, 1.0, this.gone) : 1), wake = st === "rise" ? smooth(.1, 1.2, this.t) : 1;
     const col = (i) => { const g = this.green[i], a = this.lamp[i]*(1 + .5*g*(1 - g)*4)*eyes; return [0, 1, 2].map((c) => mix(RED[c], GREEN[c]*.8, g)*a); }, lamps = [0, 1, 2].map(col), K7 = (rim, fl, fi, hg, l = 1) => { const k = this.k; for (let c = 0; c < 3; c++) { k[c] = WHITE[c]*rim*eyes; k[4 + c] = WHITE[c]*fl*flood*eyes; for (let i = 0; i < 3; i++) k[8 + i*4 + c] = lamps[i][c]*l; k[20 + c] = WARM[c]*fi*eyes; k[24 + c] = WARM[c]*hg*eyes; } return k; };

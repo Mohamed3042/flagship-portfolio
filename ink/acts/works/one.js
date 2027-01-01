@@ -56,7 +56,7 @@ void main(){
 export default {
   id: "one", work: "mk-cloud", gesture: { en: "bring them together", ar: "اجمعها معًا" }, get href() { return document.documentElement.lang === "ar" ? "https://mkcloudapp.com/ar/" : "https://mkcloudapp.com"; },
   words: { en: ["MK Cloud", "The account behind all the apps."], ar: ["MK Cloud", "الحساب الذي يجمع التطبيقات."] },
-  steps: { en: ["Hold, and gather all the drops.", "Turn the key."], ar: ["اضغط مطولًا حتى تجتمع القطرات.", "أدر المفتاح."] },
+  steps: { en: ["Hold to gather the drops.", "Turn the key."], ar: ["اضغط مطوّلًا لتجتمع القطرات.", "أدر المفتاح."] },
   open: { en: "Open MK Cloud", ar: "افتح MK Cloud" },
   knobs: { pull: { en: "How strong the pull is", ar: "قوة الجذب", min: .5, max: 2, step: .1, is: 1 }, light: { en: "How bright the light inside is", ar: "سطوع الضوء في الداخل", min: .4, max: 1.8, step: .1, is: 1 }, thick: { en: "How thick the liquid is", ar: "كثافة السائل", min: .4, max: 2.4, step: .1, is: 1 } },
   demo: [[1.0, .52, .56, "down"], [2.2, .50, .58, "move"], [5.0, .50, .56, "up"], [7.2, .42, .50, "down"], [7.8, .56, .50, "move"], [7.9, .57, .50, "up"], [12.0, .60, .60, "move"]], still: 10.4,
@@ -119,6 +119,9 @@ export default {
   // holding gathers the drops from everywhere. The key is turned where it lies
   key(S) { const G = this.big, C = this.cam; if (!(this.together > .7) || this.opened || this.gone || !G?.b || !C) return null; const y = this.high(G.b); return [-.575, .58].map((x) => onPic(S, C, C[3], [G.b.x + x*G.R, y, G.b.z])); },
   takes(S, x, y) { const l = this.key(S); return !!l && on(S, x, y, l, 26 + (l[1][0] - l[0][0])*.18*S.canvas.clientWidth); },
+
+  // the fingertip on the picture (ghost.js): the one end of the key, and down round its middle
+  hintAt(S, step) { const C = this.cam, l = step && this.key(S); if (!step) return !C || this.together || this.hold || this.gone || this.t < 1 ? null : { do: "hold", at: [onPic(S, C, C[3], [this.P.at[0], .12, this.P.at[1]])] }; if (!l || this.want === 1) return null; const a = S.w/S.h, m = [(l[0][0] + l[1][0])/2, (l[0][1] + l[1][1])/2], x = (l[0][0] - m[0])*a, y = l[0][1] - m[1]; return { do: "stroke", at: Array.from({ length: 9 }, (_, i) => { const c = Math.cos(i*.15), s = -Math.sin(i*.15); return [m[0] + (x*c - y*s)/a, m[1] + x*s + y*c]; }) }; },
 
   frame(S, time, dt) {
     const gl = S.gl, R = this.R, P = this.P, a = S.w/S.h, tall = S.tall, h = S.hand, knob = (k, d) => (S.knob ? S.knob(this, k) : d); this.t += dt; this.idle += dt; const t = this.t; if (this.gone) this.gone += dt; const X = this.gone;

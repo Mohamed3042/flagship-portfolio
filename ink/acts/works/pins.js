@@ -74,7 +74,7 @@ const upright = () => typeof innerHeight === "number" && innerHeight > innerWidt
 export default {
   id: "pins", work: "same-pins", gesture: { en: "set the pins", ar: "ثبّت المسامير" }, href: "/flagship-portfolio/motion/films/same-pins.mp4",
   words: { en: ["Same Pins", "A film about a music box that breaks."], ar: ["نفس المسامير", "فيلم عن صندوق موسيقى انكسر وظلّ لحنه."] },
-  steps: { en: ["Tap the drum to set notes.", "Set eight pins and hear your tune."], ar: ["المس الأسطوانة لتضع نغماتك.", "ضع ثمانية مسامير واسمع لحنك."] },
+  steps: { en: ["Tap notes onto the drum.", "Set eight pins and hear your tune."], ar: ["المس الأسطوانة لتضع نغماتك.", "ضع ثمانية مسامير واسمع لحنك."] },
   open: { en: "Watch the film · 0:53", ar: "شاهد الفيلم · 0:53" },
   knobs: {
     beat: { en: "How fast it turns (beats a minute)", ar: "سرعة الدوران (نبضة في الدقيقة)", min: 50, max: 150, step: 2, is: 92 },
@@ -122,6 +122,9 @@ export default {
 
   // a tap and a hold reach it from everywhere: it needs no stroke, so every flick leads on
   takes: () => false,
+
+  // the fingertip on the picture (ghost.js)
+  hintAt(S, step) { if (this.state === "rise" || this.gone || step > 1) return null; const [x, y] = step ? [.44, .40] : [.58, .36]; return { do: "tap", at: [S.tall ? [.5 + (x - .5)*1.78, .555 + (y - .465)*.5] : [x, y]] }; },
 
   frame(S, time, dt) {
     const gl = S.gl, R = this.R, V = this.view0, knob = (k) => S.knob ? S.knob(this, k) : this.knobs[k].is; this.t += dt; this.all += dt; this.idle += dt; if (this.gone) this.gone += dt; const st = this.state;

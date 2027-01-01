@@ -39,7 +39,7 @@ export function createLens(S, samples = 4) {
       if (samples > 1) { gl.bindFramebuffer(gl.READ_FRAMEBUFFER, F.f); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, F.t.f); gl.blitFramebuffer(0, 0, F.w, F.h, 0, 0, F.w, F.h, gl.COLOR_BUFFER_BIT, gl.NEAREST); }
       const u = { sharp: L.sharp, power: L.power, taps: L.taps, wide: F.a.h*L.wide, near_: L.near }; S.pass(need("half", HALF), F.a, { ...u, a: F.t }); S.pass(need("gather", GATHER), F.b, { ...u, a: F.a }); S.pass(need("lay", LAY), null, { ...u, a: F.t, b: F.b, edges: samples === 1 || L.edges ? 1 : 0 });
     },
-    list: () => ({ half: [HALF, QUAD, (p) => { make(); S.pass(p, F.a, { a: F.t, near_: 1 }); }], gather: [GATHER, QUAD, (p) => S.pass(p, F.b, { a: F.a, sharp: 1, power: 0, taps: 1, wide: 1 })], lay: [LAY, QUAD, (p) => S.pass(p, null, { a: F.t, b: F.b, sharp: 1, power: 0, near_: 1 })] }),
+    list: () => ({ half: [HALF, QUAD, (p) => { make(); S.pass(p, F.a, { a: F.t, near_: 1 }); }], gather: [GATHER, QUAD, (p) => { make(); S.pass(p, F.b, { a: F.a, sharp: 1, power: 0, taps: 1, wide: 1 }); }], lay: [LAY, QUAD, (p) => { make(); S.pass(p, null, { a: F.t, b: F.b, sharp: 1, power: 0, near_: 1 }); }] }),
     take(all) { for (const k of ["half", "gather", "lay"]) P[k] = all[k]; },
     free() { drop(); for (const k in P) { gl.deleteProgram(P[k].p); delete P[k]; } },
   };

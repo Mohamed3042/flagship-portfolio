@@ -133,7 +133,7 @@ const sheetMesh = () => { const M = { v: [], i: [] }, X = 20, Y = 12; for (let j
 export default {
   id: "door", work: "says-who", gesture: { en: "slide the bolt", ar: "اسحب المزلاج" }, get href() { return page("/films/?film=says-who"); },
   words: { en: ["Says who?", "A film. A CV brags. The doorman asks once."], ar: ["مين قال؟", "فيلم. سيرة تتفاخر، والبوّاب عنده سؤال."] },
-  steps: { en: ["He claims it. Tap: says who?", "Somebody else signed. Slide the bolt left."], ar: ["هذا كلامه. المس واسأل: مين قال كده؟", "وقّعها شخص آخر. اسحب المزلاج إلى اليسار."] },
+  steps: { en: ["Tap to ask: says who?", "Somebody else signed. Slide the bolt left."], ar: ["المس واسأل: مين قال كده؟", "وقّعها شخص آخر. اسحب المزلاج إلى اليسار."] },
   open: { en: "Watch the film · 1:20", ar: "شاهد الفيلم · 1:20" },
   knobs: { lamp: { en: "How bright the lamp outside is", ar: "قوة المصباح في الخارج", min: 0, max: 1, step: .05, is: .5 }, pride: { en: "How puffed up they are", ar: "مقدار انتفاخهم", min: 0, max: 1, step: .05, is: .6 }, weight: { en: "How heavy the bolt is", ar: "ثقل المزلاج", min: 0, max: 1, step: .05, is: .45 } },
   demo: [[3.5, .5, .36, "down"], [3.6, .5, .36, "up"], [7.4, .68, .68, "down"], [8.4, .38, .68, "move"], [8.5, .36, .68, "up"], [13.2, .5, .5, "move"]], still: 12.4,
@@ -178,6 +178,9 @@ export default {
   bar(S) { if (!this.look || this.V?.card !== 3 || !this.canOpen()) return null; const L = this.L, x1 = L.w + .055 - this.bolt.x*L.way, h = x1 - L.long*.52, see = (x, y) => onPic(S, ...this.look, [x, y, DZ - .08]); return [see(x1 - L.long, BOLT), see(x1, BOLT), see(h, BOLT), see(h, BOLT - .118)]; },
   takes(S, x, y) { return on(S, x, y, this.bar(S), 30); },
 
+  // the fingertip on the picture (ghost.js): he is asked by a knock on the door, under his card
+  hintAt(S, step) { if (!this.look || this.gone || this.V?.is !== "show") return null; const l = step && this.bar(S); if (step) return l ? { do: "stroke", keep: true, at: [l[3], [l[3][0] - .30, l[3][1]]] } : null; return this.V.card === 3 ? null : { do: "tap", at: [onPic(S, ...this.look, [0, 1.22, DZ - .08])] }; },
+
   frame(S, time, dt) {
     const gl = S.gl, R = this.R, L = this.L, tall = S.tall, a = S.w/S.h, H = S.hand, knob = (k, d) => (S.knob ? S.knob(this, k) : d); this.t += dt; this.idle += dt; if (this.gone) this.gone += dt; const t = this.t, G = this.gone, near = (x, to, k) => mix(x, to, 1 - Math.exp(-dt*k));
     // ---- the door comes up, the shutter runs up, somebody comes
@@ -189,7 +192,7 @@ export default {
     spring(V.up, is === "go" || is === "come" ? 0 : 1, 120, 12, dt); const nag = is === "show" && this.idle > 4 ? Math.max(0, Math.sin((this.idle - 4)*2.4))**4 : 0; if (nag > .6 && !this.nagged) { this.nagged = true; this.knock(.35); this.shake.v += .10; } if (nag < .1) this.nagged = false;
     spring(V.over, is === "asked" && (!proof || V.t < 1.9) || is === "go" ? 1 : 0, 95, 11.5, dt); if (is === "asked" && V.t > (proof ? 2.5 : 1.55)) { this.phase(proof ? "show" : "go"); if (!proof) this.rustle(.25); } if (is === "go" && V.t > .72) this.next(S);
     // ---- the bolt: heavy, it sticks, it scrapes
-    const B = this.bolt, W = mix(.6, 1.7, knob("weight", .45)); if (this.pull && this.canOpen()) this.aim = Math.min(1, this.aim + dt*1.4); if (is === "in" && V.t > 3.35 || is === "won") this.aim = is === "won" ? 1 : 0; let want = this.aim; if (proof && is === "show" && !this.drag && this.aim < .1 && this.idle > 3) want = .16*nag;
+    const B = this.bolt, W = mix(.6, 1.7, knob("weight", .45)); if (this.pull && this.canOpen()) this.aim = Math.min(1, this.aim + dt*1.4); if (is === "in" && V.t > 3.35 || is === "won") this.aim = is === "won" ? 1 : 0; let want = this.aim; if (proof && is === "show" && !this.drag && this.aim < .1 && (S.tip || this.idle > 3)) want = S.tip ? .38*S.tip.k : .16*nag;
     if (Math.abs(want - B.x) > .012*W || Math.abs(B.v) > .05) { const k = 230/W; B.v += ((want - B.x)*k - B.v*Math.sqrt(k)*1.7)*dt; B.x += B.v*dt; } else B.v = 0; if (B.x > 1) { B.x = 1; B.v *= -.2; } if (B.x < 0) { if (B.v < -.6) this.clunk(.4); B.x = 0; B.v *= -.2; }
     if (B.x > .95 && this.canOpen()) { this.clunk(1); this.shake.v -= .30; this.pull = false; this.drag = null; this.aim = 1; this.phase(proof ? "won" : "in"); this.creak(); if (proof) { this.tell(S, 2); S.say && S.say(TELL.open[S.lang] || TELL.open.en); } else this.boast++; }
     // ---- the door: swings heavily towards whoever stands inside

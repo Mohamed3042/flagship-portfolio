@@ -4,8 +4,9 @@ const VS = `#version 300 es
 precision highp float; layout(location = 0) in vec4 a; layout(location = 1) in vec4 b; uniform float aspect; out vec4 c; out float side; void main(){ c = b; side = a.z; gl_Position = vec4(a.xy*vec2(2./aspect, 2.), 0., 1.); }`;
 const FS = `in vec4 c; in float side; out vec4 o; void main(){ float e = 1. - side*side; o = vec4(c.rgb*c.a*(.35*e + .65*e*e*e), 0.); }`;
 const N = 120;
-export function createSmoke(S, count) {
-  const gl = S.gl, P = S.program(FS, VS, "smoke"), vao = gl.createVertexArray(), buf = gl.createBuffer(), data = new Float32Array(count*(N*2 + 2)*8);
+export const SMOKE = [FS, VS];   // for programs()
+export function createSmoke(S, count, P = S.program(FS, VS, "smoke")) {
+  const gl = S.gl, vao = gl.createVertexArray(), buf = gl.createBuffer(), data = new Float32Array(count*(N*2 + 2)*8);
   gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, data.byteLength, gl.DYNAMIC_DRAW); for (const i of [0, 1]) { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, 4, gl.FLOAT, false, 32, i*16); } gl.bindVertexArray(S.vao || null);
   const lines = Array.from({ length: count }, (_, i) => ({ on: false, x: 0, y: 0, amount: 0, warm: 0, seed: i*17.3 + 3, pts: [], t: 0 }));
   // the air: slow and straight near the source, then it starts to roll

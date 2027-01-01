@@ -98,7 +98,7 @@ function grow(M, x, y, z) {
 export default {
   id: "isle", work: "kandeel", gesture: { en: "shelter the flame", ar: "احمِ الشعلة" }, href: "https://play.mkcloudapp.com",
   words: { en: ["Kandeel", "An island at night, and you carry the light."], ar: ["قنديل", "جزيرة في الليل، والضوء معك."] },
-  steps: { en: ["Hold beside the flame, against the wind.", "Drag the light to the hut."], ar: ["اضغط بجانب الشعلة واحمها من الريح.", "اسحب الضوء إلى الكوخ."] },
+  steps: { en: ["Press and shield the flame.", "Drag the light to the hut."], ar: ["اضغط بجانب الشعلة لتحميها.", "اسحب الضوء إلى الكوخ."] },
   open: { en: "Play Kandeel", ar: "العب قنديل" },
   knobs: { wind: { en: "How hard the wind blows", ar: "قوة الريح", min: .3, max: 1.4, step: .1, is: 1 }, moon: { en: "How bright the moon is", ar: "سطوع القمر", min: 0, max: 2, step: .1, is: 1 }, mist: { en: "How much light hangs in the air", ar: "الضوء العالق في الهواء", min: 0, max: 2, step: .1, is: 1 } },
   get demo() { const P = SET[innerHeight > innerWidth ? "tall" : "wide"], f = this.spot(P, innerWidth/innerHeight), x = f[0] - (innerHeight > innerWidth ? .17 : .055), y = f[1]; return [[1.0, x - .14, y + .06, "move"], [2.1, x - .02, y + .01, "move"], [2.3, x, y, "down"], [6.4, x + .004, y, "up"], [7.9, .46, .62, "down"], [9.4, .60, .44, "move"], [9.6, .61, .43, "up"], [13.5, .62, .42, "move"]]; }, still: 12.4,
@@ -153,6 +153,9 @@ export default {
   // the hand beside the flame is held still, from everywhere. The lantern is taken by its light
   light(S) { const C = this.cam, b = this.old; return this.came > .5 && this.want < 1 && !this.gone && C && b && this.at ? [this.at, onPic(S, C, C[3], [b[0], b[1] + .02, b[2]])] : null; },
   takes(S, x, y) { return on(S, x, y, this.light(S), 40); },
+
+  // the fingertip on the picture (ghost.js)
+  hintAt(S, step) { const at = this.at, C = this.cam, P = this.P; if (!at || !C || this.gone || this.t < 1.1) return null; if (!step) return this.came || this.down ? null : { do: "hold", at: [[at[0] - (S.tall ? .17 : .055), at[1]]] }; const l = this.light(S); return l && { do: "stroke", s: 1.2, at: [l[0], onPic(S, C, C[3], [P.hook[0] + .195, height(P, ...P.hook) + .765, P.hook[1] - .098])] }; },
 
   frame(S, time, dt) {
     const gl = S.gl, R = this.R, P = this.P, a = S.w/S.h, tall = S.tall, H = S.hand, knob = (k, d) => (S.knob ? S.knob(this, k) : d); this.t += dt; this.idle += dt; const t = this.t; if (this.gone) this.gone += dt; const X = this.gone;
